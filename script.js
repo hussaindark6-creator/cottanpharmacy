@@ -824,7 +824,9 @@ function renderCurrentActiveView() {
   else if (currentView === 'product' && currentProductId) {
     const p = findProduct(currentProductId);
     if (p) renderProductDetailDOM(p);
-  }
+  } else if (currentView === 'dpage' && window.DSV2) window.DSV2.renderCurrent();
+  // 🎨 أقسام التصميم المنشور (v2) أعلى صفحات النظام (الرئيسية تُدار داخل DS.applyBlocks)
+  if (window.DSV2 && currentView !== 'home') window.DSV2.applyExtra(currentView);
 }
 
 function renderHome() {
@@ -1005,10 +1007,14 @@ function renderProductGrid(targetId, list, emptyMsg) {
   }
 
   if (displayList.length === 0) {
+    if (window.DSV2 && window.DSV2.releaseGrid) window.DSV2.releaseGrid(el);   // يعيد صنف الشبكة الأصلي إن كان بطاقة v2 قبلها
     el.innerHTML = `<div class="no-results">${sanitizeText(emptyMsg) || 'لا توجد منتجات مطابقة حالياً.'}</div>`;
     return;
   }
-  
+  // 🎨 بطاقة v2 مخصّصة لهذا الدور (الأكثر مبيعاً/العروض/ذات الصلة/القائمة…): تُرسم هنا وإلا يستمر المسار الأصلي
+  if (window.DSV2 && window.DSV2.renderGridInto && window.DSV2.renderGridInto(targetId, displayList)) return;
+  if (window.DSV2 && window.DSV2.releaseGrid) window.DSV2.releaseGrid(el);
+
   el.innerHTML = displayList.map(p => {
     if (activeThemeModule && typeof activeThemeModule.renderProductCard === 'function') {
       try {
@@ -1418,6 +1424,8 @@ async function loadStorefrontSnapshot() {
       const iso = n.createdAt;
       return { ...n, createdAt: iso ? { toDate: () => new Date(iso) } : null };
     }));
+    // 🎨 التصميم المنشور (v2) من نفس اللقطة — بلا طلب إضافي. غيابه = المتجر يعمل كما كان.
+    if (window.DSV2) window.DSV2.setDesign(data.design || null, data.designMeta || null);
     return true;
   } catch (e) {
     console.warn('Storefront snapshot fallback to Firestore:', e);
