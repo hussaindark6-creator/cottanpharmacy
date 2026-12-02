@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cards gallery</title>
+<style>body{margin:0;padding:12px;background:#fafafa;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}.sec{margin:0 0 22px}.sec>h4{margin:0 0 8px;font:700 13px system-ui;color:#555}</style></head>
+<body><div id="out"></div>
+<script src="/look-registry.js"></script><script src="/design-schema.js"></script><script src="/design-renderer.js"></script><script src="/design-cards.js"></script>
+<script>
+const S = DesignSchema, q = new URLSearchParams(location.search), only = q.get('layout');
+const ids = Object.keys(S.CARD_LAYOUTS);
+const design = S.normalizeDesign({ tokens: { 'color.primary': q.get('accent') || '#3F5B47' }, cards: ids.filter((l) => l !== 'classic').map((l) => ({ id: 'c-' + l, layout: l, name: S.CARD_LAYOUTS[l].label })) }).design;
+const DC = DesignCards.create(S, {}), R = DesignRenderer.create(S, {});
+let css = R.baseCss(design) + DC.css(design); const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+const out = document.getElementById('out'); const n = +(q.get('n') || 4);
+design.cards.filter((c) => !only || c.layout === only).forEach((card) => {
+  const list = DC.renderList(card, DC.SAMPLE.slice(0, n).concat(n > 4 ? DC.SAMPLE : []));
+  const sec = document.createElement('div'); sec.className = 'sec'; sec.id = 'sec-' + card.layout;
+  sec.innerHTML = '<h4>' + card.layout + ' — ' + S.CARD_LAYOUTS[card.layout].label + '</h4><div class="dn-page dn-embed"><div class="' + list.cls + '" style="' + list.style + '">' + list.html + '</div></div>';
+  out.appendChild(sec);
+});
+window.__ready = true;
+</script></body></html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Builder harness</title>
+<style>html,body{margin:0;height:100%}</style></head>
+<body><div id="host"></div>
+<script src="/look-registry.js"></script><script src="/design-schema.js"></script><script src="/builder-core.js"></script><script src="/design-renderer.js"></script><script src="/design-cards.js"></script><script src="/admin-builder-cards.js"></script><script src="/admin-builder.js"></script>
+<script>
+// خادم API وهمي بذاكرة الصفحة: يحاكي مسارات الووركر (التحقق/التعارض/السجل) لاختبار الواجهة فعلياً
+const S = window.DesignSchema;
+window.__log = [];
+window.__closed = false;
+window.__srv = { draft: null, published: null, rev: 0, version: 0, history: [], forceConflict: false, failSaves: 0, delay: 0 };
+const seed = S.fromLegacy({ primaryColor: '#445566', homeBlocks: [{ id: 'hero', on: true }, { id: 'categories', on: true }, { id: 'best-sellers', on: true }] });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ok = (json) => ({ ok: true, status: 200, json: Object.assign({ success: true }, json) });
+const bad = (status, json) => ({ ok: false, status, json: Object.assign({ success: false }, json) });
+const api = {
+  async load() { await wait(window.__srv.delay); window.__log.push(['load']); const s = window.__srv; return ok({ schemaVersion: 2, draft: s.draft, published: s.published, seed: (!s.draft && !s.published) ? { design: seed.design, from: 'legacy' } : null }); },
+  async saveDraft(design, baseRev) {
+    const s = window.__srv; window.__log.push(['saveDraft', baseRev]); await wait(window.__srv.delay);
+    if (s.failSaves > 0) { s.failSaves--; return bad(500, { message: 'خطأ خادم تجريبي' }); }
+    if (s.forceConflict || baseRev !== s.rev) return bad(409, { error: 'conflict', currentRev: s.rev + (s.forceConflict ? 1 : 0) });
+    const r = S.migrate(design, null); if (!r.ok) return bad(400, { error: 'invalid' });
+    s.rev++; s.draft = { rev: s.rev, design: r.design }; return ok({ rev: s.rev, design: r.design, updatedAt: new Date().toISOString() });
+  },
+  async publish(expectRev, note) {
+    const s = window.__srv; window.__log.push(['publish', expectRev, note]);
+    if (!s.draft || expectRev !== s.draft.rev) return bad(409, { error: 'conflict', currentRev: s.rev });
+    s.version++; s.published = { version: s.version, publishedAt: new Date().toISOString(), design: s.draft.design };
+    s.history.unshift({ version: s.version, at: new Date().toISOString(), by: 'o@x.com', note: note || '', size: 1 });
+    s.hist = s.hist || {}; s.hist[s.version] = s.draft.design; return ok({ version: s.version, publishedAt: s.published.publishedAt });
+  },
+  async history() { return ok({ items: window.__srv.history }); },
+  async restore(version) {
+    const s = window.__srv; window.__log.push(['restore', version]); const d = s.hist && s.hist[version]; if (!d) return bad(404, { error: 'not_found' });
+    s.rev++; s.draft = { rev: s.rev, design: d }; return ok({ rev: s.rev, design: d, restoredVersion: version });
+  }
+};
+const q = new URLSearchParams(location.search);
+window.__ui = window.BuilderUI.mount(document.getElementById('host'), { S, BC: window.BuilderCore, DR: window.DesignRenderer, R: window.LookRegistry, api, autosaveMs: 40, onClose: () => { window.__closed = true; } });
+</script></body></html>

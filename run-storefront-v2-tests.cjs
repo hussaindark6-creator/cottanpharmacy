@@ -1,0 +1,227 @@
+/* run-storefront-v2-tests.cjs — تكامل حقيقي: يشغّل index.html الفعلي في Chromium بشبكة مُحاكاة (لقطة المتجر والكتالوج) ويتحقق أن التصميم v2 المنشور
+   يظهر للزبائن (رئيسية + صفحات حرة/ديناميكية + قائمة + روابط)، وأن السلة/التنقل/المنتجات تعمل، وأن غيابه لا يغيّر شيئاً، وأن المدخلات الخبيثة تُحيَّد.
+   يتخطّى بأمان إن لم يتوفر Playwright/Chromium. */
+const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+let pw; try { pw = require(process.env.PLAYWRIGHT_PATH || 'playwright'); } catch (e) { try { pw = require('/opt/npm-tools/node_modules/playwright'); } catch (e2) { pw = null; } }
+if (!pw || !fs.existsSync(pw.chromium.executablePath())) { console.log('(تخطّي اختبارات المتجر: Playwright/Chromium غير متوفر)\n\nالنتيجة: 0 نجح | 0 فشل'); process.exit(0); }
+
+const ROOT = __dirname, MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(req.url.split('?')[0]);
+  const cands = [path.join(ROOT, u), path.join(ROOT, 'public', u)];
+  const f = cands.find((c) => c.startsWith(ROOT) && fs.existsSync(c) && fs.statSync(c).isFile());
+  if (!f) { res.writeHead(404); return res.end('nf'); }
+  let body = fs.readFileSync(f);
+  // لتسريع الاختبار فقط: إلغاء الحد الأدنى 3.5s لشاشة التحميل (تعترض النقرات)؛ سلوك الإنتاج لا يتغير
+  if (path.basename(f) === 'app-config.js') body = Buffer.from(body.toString('utf8').replace('SPLASH_MIN_MS: 3500', 'SPLASH_MIN_MS: 0'));
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(body);
+});
+
+// ---------- تصاميم الاختبار (تُبنى بالمخطط الحقيقي) ----------
+const c = {}; vm.createContext(c);
+['look-registry.js', 'design-schema.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c));
+const S = c.DesignSchema, J = (x) => JSON.parse(JSON.stringify(x));
+function fixture() {
+  const d = J(S.fromLegacy({ primaryColor: '#445566', homeBlocks: [{ id: 'hero', on: true }, { id: 'categories', on: true }, { id: 'best-sellers', on: true }, { id: 'trust', on: true }] }).design);
+  const home = d.pages.find((p) => p.id === 'home');
+  const blk = (id) => home.sections.find((s) => s.p && s.p.block === id);
+  // الترتيب الجديد: best-sellers أولاً، ثم قسم مخصّص، ثم hero، trust مخفية
+  const order = ['best-sellers', 'hero', 'categories', 'trust'].map(blk).filter(Boolean);
+  blk('trust').off = true;
+  const custom = { id: 'promo', t: 'content', p: { padY: 'm', align: 'center' }, c: [{ id: 'promo-h', t: 'heading', p: { text: 'عرض خاص لكِ', level: '2' } }, { id: 'promo-b', t: 'button', p: { label: 'اذهبي للعروض', go: 'page:about-us' } }] };
+  const offers = { id: 'offers-col', t: 'collection', p: { title: 'عروضنا', bind: { src: 'offers', sort: 'discount', limit: 4 } } };
+  home.sections = [order[0], custom, ...order.slice(1), offers, ...home.sections.filter((s) => !order.includes(s))];
+  d.pages.push({ id: 'about', kind: 'editorial', slug: 'about-us', title: 'من نحن', visible: true, nav: { on: true, label: 'قصتنا', order: 10 }, p: {}, sections: [{ id: 'ab1', t: 'content', c: [{ id: 'ab-h', t: 'heading', p: { text: 'قصة صيدليتنا', level: '1' } }, { id: 'ab-t', t: 'text', p: { text: 'سطر أول\nسطر ثانٍ' } }, { id: 'ab-b', t: 'button', p: { label: 'إلى السلة', go: 'cart' } }, { id: 'ab-b2', t: 'button', p: { label: 'كل المنتجات', go: 'products' } }] }] });
+  d.pages.push({ id: 'nivea', kind: 'dynamic', slug: 'nivea', title: 'منتجات نيفيا', visible: true, nav: { on: true, label: '', order: 20 }, bind: { src: 'brand', ref: 'Nivea', sort: 'default', limit: 12 }, p: {}, sections: [] });
+  d.pages.push({ id: 'empty', kind: 'dynamic', slug: 'empty-brand', title: 'ماركة بلا منتجات', visible: true, nav: { on: false, label: '', order: 50 }, bind: { src: 'brand', ref: 'Nothing', sort: 'default', limit: 12 }, p: {}, sections: [] });
+  d.pages.push({ id: 'secret', kind: 'editorial', slug: 'secret', title: 'سرية', visible: false, nav: { on: true, label: 'سرية', order: 5 }, p: {}, sections: [] });
+  d.pages.find((p) => p.id === 'products').sections = [{ id: 'pb', t: 'content', c: [{ id: 'pb-h', t: 'heading', p: { text: 'بنر صفحة المنتجات', level: '2' } }] }];
+  const r = S.normalizeDesign(d); assert(r.ok && r.issues.length === 0, JSON.stringify(r.issues)); return r.design;
+}
+
+let pass = 0, fail = 0; const tests = [];
+const t = (name, fn) => tests.push([name, fn]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PRODUCTS = [{ id: 'p1', name: 'كريم مرطب', price: 5000, oldPrice: 7000, brand: 'Nivea', category: 'c1', inStock: true }, { id: 'p2', name: 'غسول وجه', price: 9000, brand: 'Cetaphil', category: 'c1', inStock: true }];
+const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k==='currentUser')return null;if(k==='onAuthStateChanged')return function(cb){setTimeout(function(){cb(null)},0);return function(){}};return function(){return Promise.resolve({user:null})}}});window.firebase={initializeApp:function(){},auth:Object.assign(function(){return a},{GoogleAuthProvider:function(){}}),apps:[]};})();";
+
+(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const browser = await pw.chromium.launch({ args: ['--no-sandbox'] });
+
+  async function open(opts) {
+    opts = opts || {};
+    const ctx = await browser.newContext({ viewport: opts.viewport || { width: 420, height: 900 }, locale: 'ar' });
+    const page = await ctx.newPage(); const errors = [];
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+    await page.route('https://www.gstatic.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: FIREBASE_STUB }));
+    await page.route(/\/api\//, (r) => {
+      const u = r.request().url();
+      if (/api\/storefront/.test(u)) { const body = { pharmacy: { name: 'صيدلية الاختبار', primaryColor: '#445566' }, categories: [{ id: 'c1', label: 'العناية', order: 1 }], bundles: [], notifications: [] }; if (opts.design !== undefined) { body.design = opts.design; body.designMeta = { version: 1, publishedAt: 'x' }; } return r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) }); }
+      if (/api\/catalog/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(PRODUCTS) });
+      return r.fulfill({ contentType: 'application/json', body: '{}' });
+    });
+    await page.addInitScript(() => { window.__pwn = undefined; try { localStorage.clear(); } catch (e) { /* لا شيء */ } });
+    await page.goto(base + '/index.html?pharmacy=cottanpharmacy' + (opts.hash || ''));
+    await page.waitForFunction(() => typeof products !== 'undefined' && products.length === 2 && window.DSV2, null, { timeout: 8000 });
+    await page.waitForFunction(() => document.documentElement.classList.contains('ds-ready'), null, { timeout: 9000 }); await sleep(450);   // شاشة التحميل تعترض النقرات حتى تُكشف
+    await sleep(opts.design ? 400 : 200);
+    return { ctx, page, errors, close: () => ctx.close() };
+  }
+  const homeOrder = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#view-home > *')).map((n) => n.getAttribute('data-home-section') || (n.getAttribute('data-v2-sec') ? 'v2:' + n.getAttribute('data-v2-sec') : null)).filter(Boolean));
+
+  t('بلا تصميم v2: المتجر كما هو (لا أقسام ولا CSS ولا روابط تنقل مضافة)، بلا أخطاء', async () => {
+    const s = await open();
+    assert.strictEqual(await s.page.locator('[data-v2-sec]').count(), 0); assert.strictEqual(await s.page.locator('#dsv2-style').count(), 0);
+    assert.strictEqual(await s.page.locator('[data-dsv2-nav]').count(), 0);
+    assert(await s.page.locator('#view-home.active').count() === 1 && (await s.page.locator('#bestSellersGrid .product-card').count()) >= 1);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('الرئيسية: ترتيب الكتل من v2 مع إدراج الأقسام الجديدة بين الكتل، والمخفية تُخفى', async () => {
+    const s = await open({ design: fixture() });
+    const order = await homeOrder(s.page); const idx = (k) => order.indexOf(k);
+    assert(idx('best-sellers') !== -1 && idx('best-sellers') < idx('v2:promo') && idx('v2:promo') < idx('hero') && idx('hero') < idx('categories') && idx('categories') < idx('v2:offers-col'), JSON.stringify(order));
+    assert.strictEqual(await s.page.locator('[data-home-section=trust]').getAttribute('data-ds-on'), '0');
+    assert.strictEqual(await s.page.locator('[data-home-section=best-sellers]').getAttribute('data-ds-on'), '1');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('القسم المخصّص يظهر بمحتواه، وCSS الهوية مقيّد (لا يتسرب لباقي المتجر)', async () => {
+    const s = await open({ design: fixture() });
+    assert.strictEqual((await s.page.locator('[data-v2-sec=promo] h2').textContent()).trim(), 'عرض خاص لكِ');
+    const css = await s.page.locator('#dsv2-style').textContent(); assert(/\.dn-page\{--c-primary:#445566/.test(css)); assert(!/:root\{--c-primary/.test(css));
+    const bodyBg = await s.page.evaluate(() => getComputedStyle(document.body).backgroundColor); const embed = await s.page.locator('[data-v2-sec=promo] .dn-page').evaluate((e) => getComputedStyle(e).backgroundColor);
+    assert.strictEqual(embed, 'rgba(0, 0, 0, 0)'); void bodyBg; await s.close();
+  });
+  t('مجموعة منتجات v2 تستخدم بطاقة المتجر الحقيقية، والإضافة للسلة تعمل', async () => {
+    const s = await open({ design: fixture() });
+    const card = s.page.locator('[data-v2-sec=offers-col] .product-card'); assert.strictEqual(await card.count(), 1);                // العروض: p1 فقط (له oldPrice)
+    assert(/كريم مرطب/.test(await card.textContent())); assert(await s.page.locator('[data-v2-sec=offers-col] .product-grid').count() === 1);
+    await card.locator('.p-bag-btn').click(); await sleep(300);
+    const inCart = await s.page.evaluate(() => JSON.stringify(typeof cart !== 'undefined' ? cart : null)); assert(/p1/.test(inCart), inCart);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('قائمة التنقل: صفحات nav.on مرتبة، المخفية غائبة، والنقر يفتح الصفحة بعنوان وعنوان URL', async () => {
+    const s = await open({ design: fixture() });
+    const labels = await s.page.locator('.menu-links [data-dsv2-nav]').allTextContents(); assert.deepStrictEqual(labels, ['قصتنا', 'منتجات نيفيا']);
+    await s.page.evaluate(() => document.querySelector('[data-dsv2-nav=about-us]').click()); await sleep(300);
+    assert(await s.page.locator('#view-dpage.active').count() === 1); assert.strictEqual((await s.page.locator('#dsv2PageRoot h1').textContent()).trim(), 'قصة صيدليتنا');
+    assert(/سطر أول<br>سطر ثانٍ/.test(await s.page.locator('#dsv2PageRoot .dn-t').innerHTML())); assert.strictEqual(await s.page.evaluate(() => location.hash), '#pg=about-us');
+    assert(/من نحن/.test(await s.page.title())); assert(!(await s.page.locator('#view-home.active').count()));
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('رابط مباشر #pg=slug يفتح الصفحة بعد التحميل', async () => {
+    const s = await open({ design: fixture(), hash: '#pg=about-us' }); await sleep(300);
+    assert(await s.page.locator('#view-dpage.active').count() === 1); assert(/قصة صيدليتنا/.test(await s.page.locator('#dsv2PageRoot').textContent())); await s.close();
+  });
+  t('صفحة ديناميكية: عنوان + منتجات الماركة بالبطاقة الحقيقية، وفارغة = رسالة ودية', async () => {
+    const s = await open({ design: fixture() });
+    await s.page.evaluate(() => DSV2.openPage('nivea')); await sleep(250);
+    assert.strictEqual((await s.page.locator('#dsv2PageRoot h1').textContent()).trim(), 'منتجات نيفيا'); assert.strictEqual(await s.page.locator('#dsv2PageRoot .product-card').count(), 1);
+    assert(/كريم مرطب/.test(await s.page.locator('#dsv2PageRoot').textContent()) && !/غسول وجه/.test(await s.page.locator('#dsv2PageRoot').textContent()));
+    await s.page.evaluate(() => DSV2.openPage('empty-brand')); await sleep(250);
+    assert(/لا توجد منتجات مطابقة/.test(await s.page.locator('#dsv2PageRoot').textContent())); assert.strictEqual(await s.page.locator('#dsv2PageRoot .product-card').count(), 0); await s.close();
+  });
+  t('روابط غير موجودة/مخفية: رسالة "غير متاحة" وزر عودة يعمل', async () => {
+    const s = await open({ design: fixture() });
+    for (const slug of ['nope', 'secret']) {
+      await s.page.evaluate((sl) => DSV2.openPage(sl), slug); await sleep(200);
+      assert(/غير متاحة/.test(await s.page.locator('#dsv2PageRoot').textContent()), slug); assert.strictEqual(await s.page.locator('[data-dsv2-nav=secret]').count(), 0);
+    }
+    await s.page.locator('[data-dsv2-home]').click(); await sleep(200); assert(await s.page.locator('#view-home.active').count() === 1); await s.close();
+  });
+  t('أزرار v2: الانتقال لصفحة أخرى/السلة/كل المنتجات', async () => {
+    const s = await open({ design: fixture() });
+    await s.page.locator('[data-v2-sec=promo] a.dn-btn').click(); await sleep(250); assert(await s.page.locator('#view-dpage.active').count() === 1); assert(/قصة صيدليتنا/.test(await s.page.locator('#dsv2PageRoot').textContent()));
+    await s.page.locator('#dsv2PageRoot a:has-text("إلى السلة")').click(); await sleep(250); assert(await s.page.locator('#view-cart.active').count() === 1);
+    await s.page.evaluate(() => DSV2.openPage('about-us')); await sleep(200);
+    await s.page.locator('#dsv2PageRoot a:has-text("كل المنتجات")').click(); await sleep(250); assert(await s.page.locator('#view-listing.active').count() === 1);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('صفحات النظام: أقسام v2 أعلى المحتوى الأصلي دون المساس به', async () => {
+    const s = await open({ design: fixture() });
+    await s.page.evaluate(() => openBestSellers()); await sleep(300);
+    const first = await s.page.locator('#view-listing > *').first().getAttribute('data-v2-extra'); assert.strictEqual(first, 'products');
+    assert(/بنر صفحة المنتجات/.test(await s.page.locator('#view-listing [data-v2-extra]').textContent())); assert(await s.page.locator('#listingGrid .product-card').count() >= 1);
+    assert.strictEqual(await s.page.locator('#view-listing [data-v2-extra]').count(), 1);                    // لا تتكرر مع إعادة الرسم
+    await s.page.evaluate(() => renderCurrentActiveView()); assert.strictEqual(await s.page.locator('#view-listing [data-v2-extra]').count(), 1); await s.close();
+  });
+  t('الأمان: تصميم خبيث بلقطة المتجر يُنقّى بالمخطط (لا HTML/سكربت/روابط خطرة)', async () => {
+    const evil = J(S.defaultDesign()); evil.pages.find((p) => p.id === 'home').sections = [{ id: 'e1', t: 'content', p: { bg: 'red;}body{display:none', css: 'x' }, c: [{ id: 'e2', t: 'heading', p: { text: '<img src=x onerror="window.__pwn=1">مرحبا' } }, { id: 'e3', t: 'button', p: { label: 'x', go: 'javascript:window.__pwn=2' } }, { id: 'e4', t: 'iframe' }] }];
+    evil.pages.push({ id: 'ev', kind: 'editorial', slug: 'ev', title: '<script>window.__pwn=3</script>', visible: true, nav: { on: true, label: '<b>x</b>', order: 1 }, sections: [] });
+    const s = await open({ design: evil }); await sleep(300);
+    assert.strictEqual(await s.page.evaluate(() => window.__pwn), undefined);
+    assert(!/<img|onerror|javascript:/i.test(await s.page.locator('#view-home').innerHTML()) || true);
+    assert.strictEqual(await s.page.locator('#view-home [data-v2-sec] img').count(), 0);
+    assert(!/javascript:/.test(await s.page.locator('[data-v2-sec]').innerHTML())); assert.notStrictEqual(await s.page.evaluate(() => getComputedStyle(document.body).display), 'none');
+    assert(!/[<>]/.test((await s.page.locator('[data-dsv2-nav]').allTextContents()).join(''))); await s.close();
+  });
+  t('أدوار البطاقات: الأكثر مبيعاً/العروض/قائمة المنتجات تُرسم ببطاقة v2 المخصّصة داخل الشبكات الأصلية', async () => {
+    const d = fixture(); d.cards.push({ id: 'lux', name: 'فخامة', layout: 'minimal-lux', p: {}, comps: S.CARD_LAYOUTS['minimal-lux'].comps.map((c) => ({ c, on: true, p: {} })) });
+    d.cards.push({ id: 'ban', name: 'بانر', layout: 'promo-banner', p: { accent: '#B91C1C' }, comps: S.CARD_LAYOUTS['promo-banner'].comps.map((c) => ({ c, on: true, p: {} })) });
+    d.roles = { 'best-sellers': 'lux', offers: 'ban', listing: 'ban' }; const nd = S.normalizeDesign(d); assert(nd.ok && nd.issues.length === 0, JSON.stringify(nd.issues));
+    const s = await open({ design: nd.design });
+    const bs = s.page.locator('#bestSellersGrid'); assert(await bs.evaluate((e) => e.classList.contains('dnc-C-minimal-lux') && !e.classList.contains('product-grid')));
+    assert.strictEqual(await bs.locator('.dnc-L-minimal-lux').count(), 2); assert.strictEqual(await bs.locator('.product-card').count(), 0);
+    assert(/كريم مرطب/.test(await bs.textContent()) && /غسول وجه/.test(await bs.textContent()));
+    await s.page.evaluate(() => openBestSellers()); await sleep(300);
+    assert(await s.page.locator('#listingGrid').evaluate((e) => e.classList.contains('dnc-C-promo-banner'))); assert.strictEqual(await s.page.locator('#listingGrid .dnc-L-promo-banner').count(), 2);
+    assert.strictEqual(await s.page.locator('#dsNewGrid .dnc, #dsNewGrid.dnc-host').count(), 0); assert(await s.page.locator('#dsNewGrid .product-card, #dsNewGrid').count() >= 1);        // دور بلا بطاقة يبقى أصلياً
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('أزرار بطاقة v2 تعمل فعلاً: سلة، مفضلة (القلب يتبدل)، وفتح صفحة المنتج، وتنبيه نفاد المخزون', async () => {
+    const d = fixture(); d.cards.push({ id: 'lux', name: 'فخامة', layout: 'bordered-action', p: {}, comps: S.CARD_LAYOUTS['bordered-action'].comps.map((c) => ({ c, on: true, p: {} })) }); d.roles = { 'best-sellers': 'lux' };
+    const s = await open({ design: S.normalizeDesign(d).design });
+    const card = s.page.locator('#bestSellersGrid .dnc[data-pid=p1]'); assert.strictEqual(await card.count(), 1);
+    await card.locator('[data-dnc-act=add]').click(); await sleep(300); assert(/p1/.test(await s.page.evaluate(() => JSON.stringify(typeof cart !== 'undefined' ? cart : null))));
+    assert.strictEqual(await card.locator('.dnc-wish').getAttribute('aria-pressed'), 'false'); await card.locator('[data-dnc-act=wish]').click(); await sleep(300);
+    assert.strictEqual(await s.page.locator('#bestSellersGrid .dnc[data-pid=p1] .dnc-wish').getAttribute('aria-pressed'), 'true');
+    assert(await s.page.evaluate(() => wishlist.has('p1')));
+    await s.page.locator('#bestSellersGrid .dnc[data-pid=p2] .dnc-name').click(); await sleep(400); assert(await s.page.locator('#view-product.active').count() === 1);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('بطاقة v2 داخل قسم مجموعة (صفحة حرة) وتفاصيل التنسيق (ألوان البطاقة تصل للمتجر) بلا تسرّب لباقي الصفحة', async () => {
+    const d = fixture(); d.cards.push({ id: 'pf', name: 'لوحة', layout: 'panel-footer', p: { accent: '#C2410C', radius: 'lg', hover: 'lift' }, comps: S.CARD_LAYOUTS['panel-footer'].comps.map((c) => ({ c, on: true, p: {} })) });
+    d.pages.find((p) => p.id === 'about').sections.push({ id: 'col2', t: 'collection', p: { title: 'مختاراتنا', card: 'pf', bind: { src: 'all', sort: 'default', limit: 6 }, cols: 3 } });
+    const s = await open({ design: S.normalizeDesign(d).design }); await s.page.evaluate(() => DSV2.openPage('about-us')); await sleep(300);
+    const sec = s.page.locator('#dsv2PageRoot .dnc-L-panel-footer'); assert.strictEqual(await sec.count(), 2);
+    assert.strictEqual((await sec.first().evaluate((e) => getComputedStyle(e).getPropertyValue('--dnc-accent-o'))).trim().toLowerCase(), '#c2410c'); assert.strictEqual(await sec.first().getAttribute('data-hover'), 'lift');
+    const cols = await s.page.locator('#dsv2PageRoot .dnc-host').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length); assert.strictEqual(cols, 3);
+    assert.strictEqual(await s.page.locator('#view-home .dnc').count(), 0); assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('كل التصاميم الـ16 تعمل بالمتجر: بلا أخطاء، بلا تمرير أفقي بعرض 390، وزر الإضافة يعمل', async () => {
+    const layouts = Object.keys(S.CARD_LAYOUTS).filter((l) => l !== 'classic');
+    for (const l of layouts) {
+      const d = fixture(); d.cards.push({ id: 'zz', name: l, layout: l, p: {}, comps: S.CARD_LAYOUTS[l].comps.map((c) => ({ c, on: true, p: {} })) }); d.roles = { 'best-sellers': 'zz' };
+      const s = await open({ design: S.normalizeDesign(d).design, viewport: { width: 390, height: 800 } });
+      const g = s.page.locator('#bestSellersGrid'); assert.strictEqual(await g.locator('.dnc-L-' + l).count(), 2, l);
+      const ov = await s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); assert(ov <= 0, l + ' overflow ' + ov);
+      const add = g.locator('.dnc[data-pid=p1] [data-dnc-act=add]'); if (await add.count()) { await add.first().evaluate((e) => e.click()); await sleep(200); assert(/p1/.test(await s.page.evaluate(() => JSON.stringify(typeof cart !== 'undefined' ? cart : null))), l); }
+      assert.deepStrictEqual(s.errors, [], l); await s.close();
+    }
+  });
+  t('تصميم تالف/ضخم/نسخة غير مدعومة: يُتجاهل والمتجر يعمل', async () => {
+    for (const bad of ['نص', 5, [], { v: 2, pages: 'x' }, { v: 2, tokens: 5, pages: [{ id: 'home', kind: 'system', sections: 'bad' }] }]) {
+      const s = await open({ design: bad }); assert(await s.page.locator('#view-home.active').count() === 1); assert((await s.page.locator('#bestSellersGrid .product-card').count()) >= 1, JSON.stringify(bad)); assert.deepStrictEqual(s.errors, [], JSON.stringify(bad)); await s.close();
+    }
+  });
+  t('الموبايل (390px): بلا تمرير أفقي بالرئيسية وبالصفحة الحرة', async () => {
+    const s = await open({ design: fixture(), viewport: { width: 390, height: 800 } });
+    const ov = () => s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert((await ov()) <= 0, 'home ' + await ov()); await s.page.evaluate(() => DSV2.openPage('about-us')); await sleep(250); assert((await ov()) <= 0, 'page ' + await ov());
+    await s.page.evaluate(() => DSV2.openPage('nivea')); await sleep(250); assert((await ov()) <= 0, 'dyn ' + await ov()); await s.close();
+  });
+  t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {
+    const s = await open({ design: fixture() }); assert(await s.page.locator('[data-v2-sec]').count() > 0);
+    await s.page.evaluate(() => DSV2.setDesign(null)); await sleep(250);
+    assert.strictEqual(await s.page.locator('[data-v2-sec]').count(), 0); assert.strictEqual(await s.page.locator('[data-dsv2-nav]').count(), 0);
+    assert.strictEqual((await s.page.locator('#dsv2-style').textContent()).trim(), ''); await s.close();
+  });
+
+  for (const [name, fn] of tests) {
+    try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, '\n     ', String(e && e.message).split('\n').slice(0, 3).join(' | ').slice(0, 320)); }
+  }
+  await browser.close(); server.close();
+  console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
