@@ -58,6 +58,8 @@
   function applyBlocks(profile) {
     var h = homeNodes(); if (!h.view) return;
     var p = profile || prof();
+    // تصميم v2 منشور: ترتيب/إخفاء الكتل منه (محتوى كل كتلة يبقى من homeBlocks)
+    if (window.DSV2 && window.DSV2.homeProfile) { var mp = window.DSV2.homeProfile(p); if (mp) p = mp; }
     legacyMode = !Array.isArray(p.homeBlocks);
     var blocks = legacyMode ? R.defaultHomeBlocks() : R.normalizeHomeBlocks(p.homeBlocks);
     lastBlocks = blocks;
@@ -103,6 +105,7 @@
       if (head) { head.style.display = (cb.title && !legacyMode) ? '' : 'none'; var h2 = head.querySelector('h2'); if (h2) h2.textContent = cb.title || ''; }
     }
     renderContentBlocks(blocks);
+    if (window.DSV2 && window.DSV2.applyHome) window.DSV2.applyHome();   // أقسام v2 الجديدة بين الكتل
   }
 
   // ---------- محتوى الكتل الجديدة ----------

@@ -403,6 +403,15 @@
         available: Object.keys(S.CARD_COMPONENTS).filter(function (k) { return !inList[k]; }).map(function (k) { return { c: k, label: S.CARD_COMPONENTS[k].label }; }) };
     }
 
+
+    // ---------- أدوات التسوق (صفحة المنتجات + شريط السلة) ----------
+    function setShopBlock(key, patch) {
+      var d = work(); d[key] = Object.assign({}, d[key], patch || {});
+      return commit(d, 'shop-' + key, 'shop:' + key + ':' + Object.keys(patch || {}).join(','), {});
+    }
+    function setListing(patch) { return setShopBlock('listing', patch); }
+    function setCartBar(patch) { return setShopBlock('cartBar', patch); }
+
     // ---------- أهداف الإفلات ----------
     // drag: { id } لنقل عنصر موجود، أو { type } لإضافة جديد. position: before | after | inside
     function dropTarget(drag, overId, position) {
@@ -522,7 +531,7 @@
       subscribe: subscribe, getDesign: function () { return cur; }, getState: getState, find: function (id) { return locate(cur, id); },
       select: select, setPage: setPage, setDevice: setDevice, setMode: setMode,
       add: add, move: move, duplicate: duplicate, remove: remove, setOff: setOff, setLocked: setLocked, rename: rename, setProp: setProp, resetProp: resetProp,
-      addCard: addCard, duplicateCard: duplicateCard, removeCard: removeCard, updateCard: updateCard, setCardProp: setCardProp, resetCardProp: resetCardProp, setCardComp: setCardComp, setCardCompProp: setCardCompProp,
+      setListing: setListing, setCartBar: setCartBar, addCard: addCard, duplicateCard: duplicateCard, removeCard: removeCard, updateCard: updateCard, setCardProp: setCardProp, resetCardProp: resetCardProp, setCardComp: setCardComp, setCardCompProp: setCardCompProp,
       addCardComp: addCardComp, removeCardComp: removeCardComp, moveCardComp: moveCardComp, setRole: setRole, cardInspector: cardInspector, cardUsage: function (id) { return cardUsage(cur, id); },
       addPage: addPage, updatePage: updatePage, removePage: removePage, duplicatePage: duplicatePage, pageMeta: pageMeta, pageRefs: pageRefs,
       moveUp: moveUp, moveDown: moveDown, indent: indent, outdent: outdent, dropTarget: dropTarget, inspectorFor: inspectorFor, tree: tree,

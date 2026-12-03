@@ -79,6 +79,7 @@
       return h('button', { 'data-mode': m[0], text: m[1], title: m[2], onclick: function () { core.setMode(m[0]); } });
     }));
     el.pages = h('button', { class: 'bld-btn', 'data-r': 'pages', text: '📄 الصفحات', onclick: function () { openPages(); } });
+    el.shop = h('button', { class: 'bld-btn hide-narrow', 'data-r': 'shop', text: '🛍️ أدوات التسوق', title: 'تصفية/ترتيب/ترقيم صفحة المنتجات وشريط السلة', onclick: function () { openShop(); } });
     el.cards = h('button', { class: 'bld-btn', 'data-r': 'cards', text: '🃏 البطاقات', title: 'استوديو بطاقات المنتجات', onclick: function () { openCards(); } });
     el.undo = h('button', { class: 'bld-btn', 'data-r': 'undo', text: '↶', title: 'تراجع (Ctrl+Z)', 'aria-label': 'تراجع', onclick: function () { core.undo(); } });
     el.redo = h('button', { class: 'bld-btn', 'data-r': 'redo', text: '↷', title: 'إعادة (Ctrl+Shift+Z)', 'aria-label': 'إعادة', onclick: function () { core.redo(); } });
@@ -86,7 +87,7 @@
     el.unpub = h('span', { class: 'bld-chip warn', 'data-r': 'unpub', text: 'تعديلات غير منشورة' });
     el.histBtn = h('button', { class: 'bld-btn hide-narrow', 'data-r': 'history', text: '🕘 السجل', onclick: function () { openHistory(); } });
     el.pub = h('button', { class: 'bld-btn primary', 'data-r': 'publish', text: '🚀 نشر', onclick: function () { openPublish(); } });
-    var top = h('div', { class: 'bld-top' }, [el.close, el.page, el.pages, el.cards, el.dev, el.mode, el.undo, el.redo, h('span', { class: 'bld-sp' }), el.status, el.unpub, el.histBtn, el.pub]);
+    var top = h('div', { class: 'bld-top' }, [el.close, el.page, el.pages, el.cards, el.shop, el.dev, el.mode, el.undo, el.redo, h('span', { class: 'bld-sp' }), el.status, el.unpub, el.histBtn, el.pub]);
     el.notice = h('div', { class: 'bld-notice', 'data-r': 'notice' }, [h('span', { text: 'ℹ️ المسودة تُحفظ تلقائياً. زر «نشر» يُظهر التصميم لزبائن المتجر: أقسام الرئيسية، الصفحات الجديدة (وروابطها بالقائمة)، وأقسام أعلى صفحات النظام.' }),
       h('button', { class: 'bld-btn', text: 'إخفاء', onclick: function () { el.notice.style.display = 'none'; } })]);
 
@@ -372,6 +373,34 @@
       ins.fields.forEach(function (f) { var c = fieldCtl[f.key]; if (c) { c.f = f; applyMeta(f, c.src, c.reset, st.device); } });
     }
 
+
+    // ---------- أدوات التسوق: صفحة المنتجات + شريط السلة ----------
+    function openShop() {
+      var d = core.getDesign(), body = h('div', { 'data-r': 'shop-body' }), m;
+      function fld(label, ctl) { return h('div', { class: 'bld-f' }, [h('label', null, [label]), ctl]); }
+      function sel(key, group, opts, apply) {
+        var c = h('select', { 'data-shop': group + '.' + key, onchange: function () { doOp(apply(key, c.value)); } });
+        opts.forEach(function (o) { c.appendChild(h('option', { value: o[0], text: o[1] })); }); c.value = String(d[group][key]); return c;
+      }
+      function chk(key, group, apply) { var c = h('input', { type: 'checkbox', 'data-shop': group + '.' + key, onchange: function () { doOp(apply(key, c.checked)); } }); c.checked = !!d[group][key]; return c; }
+      var L = function (k, v) { var p = {}; p[k] = v; return core.setListing(p); }, C = function (k, v) { var p = {}; p[k] = v; return core.setCartBar(p); };
+      body.appendChild(h('div', { class: 'bld-g', text: 'صفحة المنتجات (كل المنتجات / التصنيفات / البحث)' }));
+      body.appendChild(fld('تفعيل أدوات التصفية', chk('on', 'listing', L)));
+      body.appendChild(fld('تبويبات التصفية', sel('chips', 'listing', [['categories', 'حسب التصنيف'], ['brands', 'حسب الماركة'], ['off', 'بدون']], L)));
+      body.appendChild(fld('شكل التبويبات', sel('style', 'listing', [['pills', 'أقراص'], ['underline', 'خط سفلي'], ['boxed', 'مربعات']], L)));
+      body.appendChild(fld('عدد المنتجات بجانب كل تبويب', chk('counts', 'listing', L)));
+      body.appendChild(fld('قائمة الترتيب (الأحدث/السعر/الخصم)', chk('sort', 'listing', L)));
+      body.appendChild(fld('الترقيم', sel('pager', 'listing', [['pages', 'أرقام صفحات'], ['more', 'زر «عرض المزيد»'], ['off', 'بدون (الكل)']], L)));
+      var pp = h('input', { type: 'number', 'data-shop': 'listing.perPage', min: 4, max: 48, value: d.listing.perPage, oninput: function () { var n = Math.max(4, Math.min(48, Number(pp.value) || 12)); doOp(L('perPage', n)); } });
+      body.appendChild(fld('منتجات بالصفحة الواحدة', pp));
+      body.appendChild(h('div', { class: 'bld-g', text: 'شريط السلة الثابت (أسفل الشاشة)' }));
+      body.appendChild(fld('تفعيل الشريط', chk('on', 'cartBar', C)));
+      body.appendChild(fld('الشكل', sel('style', 'cartBar', [['bar', 'شريط عريض'], ['pill', 'حبّة عائمة'], ['compact', 'مدمج']], C)));
+      var lb = h('input', { type: 'text', 'data-shop': 'cartBar.label', maxlength: '20', value: d.cartBar.label, oninput: function () { if (lb.value.trim()) doOp(C('label', lb.value.trim())); } });
+      body.appendChild(fld('نص الزر', lb)); body.appendChild(fld('إظهار المجموع', chk('showTotal', 'cartBar', C)));
+      body.appendChild(h('div', { class: 'src', style: 'padding:8px 12px', text: 'تظهر هذه الأدوات في المتجر بعد «نشر». الشريط يظهر فقط حين تكون السلة غير فارغة.' }));
+      m = modal([h('h3', { text: 'أدوات التسوق' }), body, h('div', { class: 'acts' }, [h('button', { class: 'bld-btn primary', 'data-r': 'shop-close', text: 'تم', onclick: function () { m.close(); } })])]);
+    }
 
     // ---------- استوديو البطاقات ----------
     var cardsStudio = null;

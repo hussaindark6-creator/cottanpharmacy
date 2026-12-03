@@ -93,6 +93,16 @@
         layout: RS(E(['stack', 'row', 'grid', 'split'])), cols: RS({ t: 'int', min: 1, max: 4 }) }) }
     };
 
+    var ICONS = ['truck', 'shield', 'refresh', 'headset', 'leaf', 'star', 'gift', 'heart', 'clock', 'percent', 'pill', 'drop'];
+    function IT(max, fields) { return { t: 'items', max: max, fields: fields }; }
+    SECTIONS.announcement = { label: 'شريط إعلان', props: pick(['bg', 'fg', 'align', 'padY', 'hidden'], { text: TX(120), go: { t: 'go' } }) };
+    SECTIONS.banner = { label: 'بانر ترويجي', props: pick(['bg', 'fg', 'align', 'padY', 'radius', 'width', 'hidden'], { title: TX(80), text: TX(160), btn: TX(30), go: { t: 'go' }, img: { t: 'image' }, variant: E(['split', 'overlay']) }) };
+    SECTIONS.benefits = { label: 'شريط مزايا', props: pick(['bg', 'fg', 'align', 'padY', 'width', 'hidden'], { items: IT(6, { icon: E(ICONS), title: TX(30), text: TX(70) }), style: E(['plain', 'boxed', 'divided']) }) };
+    SECTIONS.tiles = { label: 'بلاطات / تصنيفات', props: pick(['bg', 'fg', 'padY', 'width', 'gap', 'hidden'], { title: TX(40), items: IT(10, { title: TX(30), text: TX(60), img: { t: 'image' }, go: { t: 'go' }, btn: TX(20) }),
+      variant: E(['circles', 'cards', 'overlay', 'pastel']), cols: RS({ t: 'int', min: 1, max: 6 }) }) };
+    SECTIONS.testimonials = { label: 'آراء العملاء', props: pick(['bg', 'fg', 'padY', 'width', 'hidden'], { title: TX(40), items: IT(8, { name: TX(30), role: TX(30), text: TX(180), rating: { t: 'int', min: 1, max: 5 } }), style: E(['cards', 'plain']) }) };
+    SECTIONS.gallery = { label: 'معرض صور', props: pick(['bg', 'padY', 'width', 'gap', 'hidden'], { title: TX(40), items: IT(12, { img: { t: 'image' }, alt: TX(80), go: { t: 'go' } }), variant: E(['strip', 'mosaic']), cols: RS({ t: 'int', min: 1, max: 6 }) }) };
+
     // ---------- بطاقة المنتج ----------
     // تصاميم بطاقة المنتج: كل واحد ببنية HTML/CSS مختلفة فعلياً (design-cards.js يرسمها). تصميم جديد = إضافته هنا + مُصيِّره في design-cards.js (اختبار يفرض التطابق).
     var CARD_LAYOUTS = {
@@ -184,6 +194,19 @@
         case 'go': return cleanGo(v);
         case 'bind': return cleanBinding(v);
         case 'font': return fontIds().indexOf(v) !== -1 ? v : undefined;
+        case 'items': { // قائمة عناصر: كل عنصر يحمل الحقول المعلنة فقط وبنفس التحقق، بحد أقصى للعدد
+          if (!Array.isArray(v)) return undefined;
+          var items = [];
+          v.slice(0, def.max || 12).forEach(function (it) {
+            if (!isObj(it)) return; var o = {};
+            Object.keys(def.fields).forEach(function (k) {
+              if (!has(it, k)) return; var x = cleanVal(def.fields[k], it[k], ctx);
+              if (x !== undefined && !(def.fields[k].t === 'text' && x === '')) o[k] = x;
+            });
+            if (Object.keys(o).length) items.push(o);
+          });
+          return items;
+        }
         case 'cardref': return (ctx && ctx.cardIds && has(ctx.cardIds, v)) ? v : undefined;
         case 'block': return (ctx && ctx.blockIds && ctx.blockIds.indexOf(v) !== -1) ? v : undefined;
       }
@@ -394,7 +417,7 @@
         if (typeof src.roles[k] === 'string' && has(ctx.cardIds, src.roles[k]) && src.roles[k] !== 'classic') roles[k] = src.roles[k];
         else if (src.roles[k] !== 'classic') ctx.issues.push({ path: 'roles.' + k, code: 'invalid_value' });
       });
-      var design = { v: VERSION, tokens: tokens, presets: presets, cards: cards, roles: roles, pages: pages, parts: parts };
+      var design = { v: VERSION, tokens: tokens, presets: presets, cards: cards, roles: roles, listing: normalizeBlock(LISTING_DEF, src.listing, ctx, 'listing'), cartBar: normalizeBlock(CARTBAR_DEF, src.cartBar, ctx, 'cartBar'), pages: pages, parts: parts };
       var size = JSON.stringify(design).length;
       var ok = size <= LIMITS.chars;
       if (!ok) ctx.issues.push({ path: '', code: 'too_large' });
@@ -478,6 +501,21 @@
       return out;
     }
 
+    // ---------- أدوات التسوق: تصفية/ترتيب/ترقيم صفحة المنتجات + شريط السلة الثابت ----------
+    var LISTING_DEF = { on: { t: 'bool', def: false }, chips: E(['off', 'categories', 'brands'], 'categories'), style: E(['pills', 'underline', 'boxed'], 'pills'), counts: { t: 'bool', def: true },
+      sort: { t: 'bool', def: true }, pager: E(['off', 'pages', 'more'], 'pages'), perPage: { t: 'int', min: 4, max: 48, def: 12 } };
+    var CARTBAR_DEF = { on: { t: 'bool', def: false }, style: E(['bar', 'pill', 'compact'], 'bar'), label: { t: 'text', max: 20, def: 'عرض السلة' }, showTotal: { t: 'bool', def: true } };
+    function normalizeBlock(defs, raw, ctx, path) {
+      var out = {}, src = isObj(raw) ? raw : {};
+      Object.keys(defs).forEach(function (k) {
+        var v = has(src, k) ? cleanVal(defs[k], src[k], ctx) : undefined;
+        if (has(src, k) && v === undefined) ctx.issues.push({ path: path + '.' + k, code: 'invalid_value' });
+        out[k] = (v === undefined || (defs[k].t === 'text' && !v)) ? defs[k].def : v;
+      });
+      Object.keys(src).forEach(function (k) { if (!has(defs, k)) ctx.issues.push({ path: path + '.' + k, code: 'unknown_prop' }); });
+      return out;
+    }
+
     // سلسلة ترحيل مستقبلية: MIGRATIONS[n] تحوّل من النسخة n إلى n+1
     var MIGRATIONS = {};
     function migrate(rawDesign, profile) {
@@ -493,7 +531,7 @@
 
     return {
       VERSION: VERSION, DEVICES: DEVICES, LIMITS: LIMITS, TOKEN_DEFS: TOKEN_DEFS, STYLE_PROPS: STYLE_PROPS, COMPONENTS: COMPONENTS, SECTIONS: SECTIONS,
-      SYSTEM_PAGES: SYSTEM_PAGES, RESERVED_SLUGS: RESERVED_SLUGS, CARD_COMPONENTS: CARD_COMPONENTS, CARD_LAYOUTS: CARD_LAYOUTS, CARD_ROLES: CARD_ROLES, BIND_SOURCES: BIND_SOURCES,
+      SYSTEM_PAGES: SYSTEM_PAGES, RESERVED_SLUGS: RESERVED_SLUGS, CARD_COMPONENTS: CARD_COMPONENTS, CARD_LAYOUTS: CARD_LAYOUTS, CARD_ROLES: CARD_ROLES, ICONS: ICONS, LISTING_DEF: LISTING_DEF, CARTBAR_DEF: CARTBAR_DEF, BIND_SOURCES: BIND_SOURCES,
       normalizeDesign: normalizeDesign, normalizeTokens: function (r) { return normalizeTokens(r, null, ''); }, cleanGo: cleanGo, cleanBinding: cleanBinding,
       STYLE_INHERIT: STYLE_INHERIT, inheritFor: inheritFor, PAGE_PROPS: PAGE_PROPS, CARD_PROPS: CARD_PROPS, resolveProps: resolveProps, setProp: setProp, resetProp: resetProp, isOverridden: isOverridden,
       validateSlug: validateSlug, slugify: slugify, fromLegacy: fromLegacy, migrate: migrate, MIGRATIONS: MIGRATIONS,

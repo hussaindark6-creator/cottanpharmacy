@@ -43,6 +43,7 @@ let pass = 0, fail = 0; const tests = [];
 const t = (name, fn) => tests.push([name, fn]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PRODUCTS = [{ id: 'p1', name: 'كريم مرطب', price: 5000, oldPrice: 7000, brand: 'Nivea', category: 'c1', inStock: true }, { id: 'p2', name: 'غسول وجه', price: 9000, brand: 'Cetaphil', category: 'c1', inStock: true }];
+const EXTRA = []; for (let i = 3; i <= 14; i++) EXTRA.push({ id: 'p' + i, name: 'منتج ' + i, price: 1000 * i, brand: i % 2 ? 'Nivea' : 'Cetaphil', category: i % 3 === 0 ? 'c2' : 'c1', inStock: true });
 const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k==='currentUser')return null;if(k==='onAuthStateChanged')return function(cb){setTimeout(function(){cb(null)},0);return function(){}};return function(){return Promise.resolve({user:null})}}});window.firebase={initializeApp:function(){},auth:Object.assign(function(){return a},{GoogleAuthProvider:function(){}}),apps:[]};})();";
 
 (async () => {
@@ -59,13 +60,13 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     await page.route('https://www.gstatic.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: FIREBASE_STUB }));
     await page.route(/\/api\//, (r) => {
       const u = r.request().url();
-      if (/api\/storefront/.test(u)) { const body = { pharmacy: { name: 'صيدلية الاختبار', primaryColor: '#445566' }, categories: [{ id: 'c1', label: 'العناية', order: 1 }], bundles: [], notifications: [] }; if (opts.design !== undefined) { body.design = opts.design; body.designMeta = { version: 1, publishedAt: 'x' }; } return r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) }); }
-      if (/api\/catalog/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(PRODUCTS) });
+      if (/api\/storefront/.test(u)) { const body = { pharmacy: { name: 'صيدلية الاختبار', primaryColor: '#445566' }, categories: [{ id: 'c1', label: 'العناية', order: 1 }, { id: 'c2', label: 'الشعر', order: 2 }], bundles: [], notifications: [] }; if (opts.design !== undefined) { body.design = opts.design; body.designMeta = { version: 1, publishedAt: 'x' }; } return r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) }); }
+      if (/api\/catalog/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(opts.many ? PRODUCTS.concat(EXTRA) : PRODUCTS) });
       return r.fulfill({ contentType: 'application/json', body: '{}' });
     });
     await page.addInitScript(() => { window.__pwn = undefined; try { localStorage.clear(); } catch (e) { /* لا شيء */ } });
     await page.goto(base + '/index.html?pharmacy=cottanpharmacy' + (opts.hash || ''));
-    await page.waitForFunction(() => typeof products !== 'undefined' && products.length === 2 && window.DSV2, null, { timeout: 8000 });
+    await page.waitForFunction((n) => typeof products !== 'undefined' && products.length === n && window.DSV2, opts.many ? 14 : 2, { timeout: 8000 });
     await page.waitForFunction(() => document.documentElement.classList.contains('ds-ready'), null, { timeout: 9000 }); await sleep(450);   // شاشة التحميل تعترض النقرات حتى تُكشف
     await sleep(opts.design ? 400 : 200);
     return { ctx, page, errors, close: () => ctx.close() };
@@ -200,6 +201,40 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
       const add = g.locator('.dnc[data-pid=p1] [data-dnc-act=add]'); if (await add.count()) { await add.first().evaluate((e) => e.click()); await sleep(200); assert(/p1/.test(await s.page.evaluate(() => JSON.stringify(typeof cart !== 'undefined' ? cart : null))), l); }
       assert.deepStrictEqual(s.errors, [], l); await s.close();
     }
+  });
+  t('أدوات صفحة المنتجات: تبويبات التصنيف بعدّاد، الترتيب، والترقيم (أرقام)، وإعادة الضبط عند تغيير الوضع', async () => {
+    const d = fixture(); d.listing = { on: true, chips: 'categories', style: 'underline', counts: true, sort: true, pager: 'pages', perPage: 4 };
+    const s = await open({ design: S.normalizeDesign(d).design, many: true }); await s.page.evaluate(() => openBestSellers()); await sleep(400);
+    assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 4); assert(/14 منتج/.test(await s.page.locator('#listingCount').textContent()));
+    const chips = await s.page.locator('.dsv2-chip').allTextContents(); assert(chips[0].startsWith('الكل') && /العناية/.test(chips[1]) && /الشعر/.test(chips.join()), chips.join('|')); assert(/14/.test(chips[0]) && /10|4/.test(chips[1]));
+    assert(await s.page.locator('.dsv2-chips-underline').count() === 1);
+    await s.page.locator('.dsv2-chip', { hasText: 'الشعر' }).click(); await sleep(250); assert(/4 منتج/.test(await s.page.locator('#listingCount').textContent())); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 4); assert.strictEqual(await s.page.locator('#dsv2ListingPager').count(), 0);
+    await s.page.locator('.dsv2-chip', { hasText: 'الكل' }).click(); await sleep(250);
+    await s.page.selectOption('.dsv2-sort', 'price-desc'); await sleep(250); assert(/منتج 14/.test(await s.page.locator('#listingGrid .product-card').first().textContent()));
+    assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '1');
+    await s.page.locator('.dsv2-pg', { hasText: /^2$/ }).click(); await sleep(250); assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '2'); assert(/منتج 10/.test(await s.page.locator('#listingGrid .product-card').first().textContent()));
+    await s.page.locator('.dsv2-pg[aria-label="التالي"]').evaluate((e) => e.click()); await sleep(250);   // الشريط السفلي قد يغطي أسفل الصفحة بعرض الجوال assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '3');
+    await s.page.evaluate(() => onSearch('منتج')); await sleep(400); assert(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent().then((t) => t === '1')); assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('أدوات المنتجات: زر «عرض المزيد»، تبويبات الماركات بنمط الأقراص، وعدم ظهور الأدوات عند التعطيل', async () => {
+    const d = fixture(); d.listing = { on: true, chips: 'brands', style: 'pills', counts: false, sort: false, pager: 'more', perPage: 5 };
+    const s = await open({ design: S.normalizeDesign(d).design, many: true }); await s.page.evaluate(() => openBestSellers()); await sleep(400);
+    assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 5); assert.strictEqual(await s.page.locator('.dsv2-sort').count(), 0);
+    assert.deepStrictEqual((await s.page.locator('.dsv2-chip').allTextContents()).sort(), ['Cetaphil', 'Nivea', 'الكل'].sort());
+    await s.page.locator('[data-dsv2-more]').evaluate((e) => e.click()); await sleep(250); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 10);
+    await s.page.locator('[data-dsv2-more]').evaluate((e) => e.click()); await sleep(250); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 14); assert.strictEqual(await s.page.locator('[data-dsv2-more]').count(), 0);
+    await s.page.evaluate(() => DSV2.setDesign(Object.assign({}, JSON.parse(JSON.stringify(DSV2.design)), { listing: { on: false } }))); await s.page.evaluate(() => openBestSellers()); await sleep(300);
+    assert.strictEqual(await s.page.locator('#dsv2ListingBar').count(), 0); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 14); await s.close();
+  });
+  t('شريط السلة الثابت: يظهر بعد الإضافة بالعدد والمجموع، يختفي بصفحة السلة، ويفتح السلة', async () => {
+    const d = fixture(); d.cartBar = { on: true, style: 'pill', label: 'اذهبي للسلة', showTotal: true };
+    const s = await open({ design: S.normalizeDesign(d).design }); assert.strictEqual(await s.page.locator('#dsv2CartBar').count(), 0);
+    await s.page.evaluate(() => { addToCart('p1'); addToCart('p2'); }); await sleep(300);
+    const bar = s.page.locator('#dsv2CartBar'); assert.strictEqual(await bar.count(), 1); assert(/2 منتجات بالسلة/.test(await bar.textContent())); assert(/اذهبي للسلة/.test(await bar.textContent())); assert(await bar.evaluate((e) => e.classList.contains('is-pill')));
+    assert(/١٤،٠٠٠|14,000|14000|١٤٬٠٠٠|١٤,٠٠٠/.test((await bar.textContent()).replace(/\s/g, '')) || (await bar.locator('span').count()) === 1);
+    await bar.locator('[data-dsv2-cartgo]').click(); await sleep(300); assert(await s.page.locator('#view-cart.active').count() === 1); assert.strictEqual(await s.page.locator('#dsv2CartBar').count(), 0);
+    await s.page.evaluate(() => showView('home')); await sleep(300); assert.strictEqual(await s.page.locator('#dsv2CartBar').count(), 1);
+    await s.page.evaluate(() => { Object.keys(cart).forEach((k) => delete cart[k]); updateCartBadge(); }); await sleep(200); assert.strictEqual(await s.page.locator('#dsv2CartBar').count(), 0); assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('تصميم تالف/ضخم/نسخة غير مدعومة: يُتجاهل والمتجر يعمل', async () => {
     for (const bad of ['نص', 5, [], { v: 2, pages: 'x' }, { v: 2, tokens: 5, pages: [{ id: 'home', kind: 'system', sections: 'bad' }] }]) {

@@ -501,6 +501,7 @@ function showListingView() {
   if (lView) lView.classList.add('active');
   currentView = 'listing';
   window.scrollTo(0, 0);
+  if (window.DSV2) window.DSV2.applyExtra('listing');   // أقسام التصميم المنشور (v2) أعلى صفحة المنتجات
 }
 
 function renderListing() {
@@ -538,6 +539,7 @@ function renderListing() {
 
   const countEl = document.getElementById('listingCount');
   if (countEl) countEl.textContent = list.length + ' منتج';
+  if (window.DSV2 && window.DSV2.listingTransform) list = window.DSV2.listingTransform(list);   // 🎨 تصفية/ترتيب/ترقيم v2 (إن فُعِّلت)
   renderProductGrid('listingGrid', list);
 }
 

@@ -213,6 +213,116 @@
   });
   root.addEventListener('hashchange', checkHash);
 
+
+  // ---------- أدوات التسوق: تصفية/ترتيب/ترقيم صفحة المنتجات + شريط السلة الثابت ----------
+  var SHOP_CSS = '.dsv2-bar{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}.dsv2-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.dsv2-chips::-webkit-scrollbar{display:none}' +
+    '.dsv2-chip{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);color:var(--ink,#1f2937);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.dsv2-chip small{opacity:.6;margin-inline-start:5px;font-weight:600}' +
+    '.dsv2-chip.is-on{background:var(--accent,#B76E79);color:var(--on-accent,#fff);border-color:var(--accent,#B76E79)}' +
+    '.dsv2-chips-underline{gap:22px;border-bottom:1px solid var(--line,#e5e7eb)}.dsv2-chips-underline .dsv2-chip{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:8px 0;color:var(--text-soft,#6b7280)}.dsv2-chips-underline .dsv2-chip.is-on{color:var(--ink,#111);border-bottom-color:var(--ink,#111);background:transparent}' +
+    '.dsv2-chips-boxed .dsv2-chip{border-radius:4px;border-color:var(--ink,#111);background:transparent}.dsv2-chips-boxed .dsv2-chip.is-on{background:var(--ink,#111);color:var(--card,#fff);border-color:var(--ink,#111)}' +
+    '.dsv2-tools{display:flex;justify-content:flex-end;align-items:center;gap:10px}.dsv2-sort{border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);color:var(--ink,#1f2937);border-radius:10px;padding:7px 10px;font:inherit}' +
+    '.dsv2-pager{display:flex;justify-content:center;align-items:center;gap:6px;margin:18px 0 8px;flex-wrap:wrap}.dsv2-pg{min-width:38px;height:38px;border-radius:10px;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);color:var(--ink,#1f2937);font:inherit;font-weight:700;cursor:pointer;padding:0 8px}' +
+    '.dsv2-pg.is-on{background:var(--accent,#B76E79);color:var(--on-accent,#fff);border-color:var(--accent,#B76E79)}.dsv2-pg:disabled{opacity:.4;cursor:default}.dsv2-more{border:1px solid var(--ink,#111);background:transparent;color:var(--ink,#111);border-radius:999px;padding:10px 26px;font:inherit;font-weight:800;cursor:pointer}' +
+    '.dsv2-cartbar{position:fixed;inset-inline:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink,#17262a);color:#fff;border-radius:16px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:560px;margin-inline:auto}' +
+    '.dsv2-cartbar .cb-i{display:flex;flex-direction:column;line-height:1.3;font-size:13px}.dsv2-cartbar .cb-i b{font-size:15px}.dsv2-cartbar button{border:0;border-radius:12px;background:#fff;color:var(--ink,#17262a);font:inherit;font-weight:800;padding:9px 16px;cursor:pointer}' +
+    '.dsv2-cartbar.is-pill{border-radius:999px;inset-inline:auto;left:50%;transform:translateX(-50%);padding:8px 8px 8px 16px}.dsv2-cartbar.is-compact{padding:8px 10px;border-radius:12px;font-size:13px}.dsv2-cartbar.is-compact .cb-i{flex-direction:row;gap:8px;align-items:baseline}' +
+    '@media (min-width:900px){.dsv2-cartbar{bottom:18px}}';
+  var lst = { key: '', chip: 'all', sort: 'default', page: 1 };
+  var SORT_LABELS = [['default', 'الترتيب الافتراضي'], ['newest', 'الأحدث'], ['price-asc', 'السعر: الأقل'], ['price-desc', 'السعر: الأعلى'], ['discount', 'الأكبر خصماً']];
+  function sortList(list, mode) {
+    var l = list.slice();
+    if (mode === 'newest') l.sort(function (a, c) { return dateOf(c) - dateOf(a); });
+    else if (mode === 'price-asc') l.sort(function (a, c) { return a.price - c.price; });
+    else if (mode === 'price-desc') l.sort(function (a, c) { return c.price - a.price; });
+    else if (mode === 'discount') l.sort(function (a, c) { return discountOf(c) - discountOf(a); });
+    return l;
+  }
+  function removeListingUi() { ['dsv2ListingBar', 'dsv2ListingPager'].forEach(function (id) { var n = $(id); if (n && n.parentNode) n.parentNode.removeChild(n); }); }
+  function groupKey(p, mode) { return mode === 'brands' ? String(p.brand || '') : String(p.category || ''); }
+  function groupLabel(k, mode) {
+    if (mode === 'brands') { try { return (typeof brandsData !== 'undefined' && brandsData[k] && brandsData[k].name) || k; } catch (e) { return k; } }
+    try { var c = (typeof categories !== 'undefined' ? categories : []).filter(function (x) { return x.id === k; })[0]; return c ? c.label : k; } catch (e) { return k; }
+  }
+  function mkBtn(cls, text, attrs) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; Object.keys(attrs || {}).forEach(function (k) { b.setAttribute(k, attrs[k]); }); return b; }
+  // يُستدعى من renderListing: يرجع القائمة بعد التصفية/الترتيب/الترقيم ويرسم الأشرطة. بلا تفعيل = القائمة كما هي.
+  function listingTransform(list) {
+    var cfg = design && design.listing, grid = $('listingGrid');
+    if (!cfg || !cfg.on || !grid || !grid.parentNode) { removeListingUi(); return list; }
+    var key = (typeof listingMode !== 'undefined' ? listingMode : '') + '|' + JSON.stringify(typeof listingValue !== 'undefined' ? listingValue : '');
+    if (key !== lst.key) lst = { key: key, chip: 'all', sort: 'default', page: 1 };
+    var base = list.filter(function (p) { return p && p.isDeleted !== true; });
+    var groups = {}, order = [];
+    if (cfg.chips !== 'off') base.forEach(function (p) { var k = groupKey(p, cfg.chips); if (!k) return; if (!groups[k]) { groups[k] = 0; order.push(k); } groups[k]++; });
+    order.sort(function (a, b) { return groups[b] - groups[a] || (a < b ? -1 : 1); });
+    if (lst.chip !== 'all' && !groups[lst.chip]) lst.chip = 'all';
+    var filtered = lst.chip === 'all' ? base : base.filter(function (p) { return groupKey(p, cfg.chips) === lst.chip; });
+    if (cfg.sort) filtered = sortList(filtered, lst.sort);
+    var total = filtered.length, per = cfg.perPage || 12, pages = Math.max(1, Math.ceil(total / per)), out = filtered;
+    if (lst.page > pages) lst.page = pages;
+    if (cfg.pager === 'pages') out = filtered.slice((lst.page - 1) * per, lst.page * per); else if (cfg.pager === 'more') out = filtered.slice(0, lst.page * per);
+    // ---- الشريط العلوي: تصنيفات + ترتيب ----
+    var bar = $('dsv2ListingBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'dsv2ListingBar'; bar.className = 'dsv2-bar'; grid.parentNode.insertBefore(bar, grid); }
+    bar.innerHTML = '';
+    if (cfg.chips !== 'off' && order.length >= 2) {
+      var chips = document.createElement('div'); chips.className = 'dsv2-chips dsv2-chips-' + cfg.style; chips.setAttribute('role', 'tablist');
+      chips.appendChild(mkBtn('dsv2-chip' + (lst.chip === 'all' ? ' is-on' : ''), 'الكل', { 'data-dsv2-chip': 'all' }));
+      chips.lastChild.appendChild(Object.assign(document.createElement('small'), { textContent: cfg.counts ? String(base.length) : '' }));
+      order.forEach(function (k) { var b = mkBtn('dsv2-chip' + (lst.chip === k ? ' is-on' : ''), groupLabel(k, cfg.chips), { 'data-dsv2-chip': k }); if (cfg.counts) b.appendChild(Object.assign(document.createElement('small'), { textContent: String(groups[k]) })); chips.appendChild(b); });
+      bar.appendChild(chips);
+    }
+    if (cfg.sort) {
+      var tools = document.createElement('div'); tools.className = 'dsv2-tools'; var sel = document.createElement('select'); sel.className = 'dsv2-sort'; sel.setAttribute('aria-label', 'ترتيب المنتجات'); sel.setAttribute('data-dsv2-sort', '1');
+      SORT_LABELS.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); }); sel.value = lst.sort; tools.appendChild(sel); bar.appendChild(tools);
+    }
+    if (!bar.firstChild && bar.parentNode) bar.parentNode.removeChild(bar);
+    // ---- الترقيم ----
+    var pager = $('dsv2ListingPager'); if (pager && pager.parentNode) pager.parentNode.removeChild(pager);
+    if (cfg.pager !== 'off' && total > per) {
+      pager = document.createElement('div'); pager.id = 'dsv2ListingPager'; pager.className = 'dsv2-pager';
+      if (cfg.pager === 'more') { if (out.length < total) pager.appendChild(mkBtn('dsv2-more', 'عرض المزيد (' + (total - out.length) + ')', { 'data-dsv2-more': '1' })); }
+      else {
+        pager.appendChild(mkBtn('dsv2-pg', '›', { 'data-dsv2-page': String(lst.page - 1), 'aria-label': 'السابق' })); pager.lastChild.disabled = lst.page <= 1;
+        var shown = {}; [1, pages, lst.page - 1, lst.page, lst.page + 1].forEach(function (n) { if (n >= 1 && n <= pages) shown[n] = 1; }); var prev = 0;
+        Object.keys(shown).map(Number).sort(function (a, b) { return a - b; }).forEach(function (n) { if (prev && n - prev > 1) pager.appendChild(Object.assign(document.createElement('span'), { textContent: '…' })); pager.appendChild(mkBtn('dsv2-pg' + (n === lst.page ? ' is-on' : ''), String(n), { 'data-dsv2-page': String(n) })); prev = n; });
+        pager.appendChild(mkBtn('dsv2-pg', '‹', { 'data-dsv2-page': String(lst.page + 1), 'aria-label': 'التالي' })); pager.lastChild.disabled = lst.page >= pages;
+      }
+      if (pager.firstChild) grid.parentNode.insertBefore(pager, grid.nextSibling); else pager = null;
+    }
+    var cnt = $('listingCount'); if (cnt) cnt.textContent = total + ' منتج';
+    return out;
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var chip = t.closest('[data-dsv2-chip]'), pg = t.closest('[data-dsv2-page]'), more = t.closest('[data-dsv2-more]'), again = false;
+    if (chip) { lst.chip = chip.getAttribute('data-dsv2-chip'); lst.page = 1; again = true; }
+    else if (pg && !pg.disabled) { lst.page = Math.max(1, Number(pg.getAttribute('data-dsv2-page')) || 1); again = true; }
+    else if (more) { lst.page += 1; again = true; }
+    if (again) { e.preventDefault(); if (typeof root.renderListing === 'function') root.renderListing(); if (pg) { var g = $('listingGrid'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start' }); } }
+  });
+  document.addEventListener('change', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-dsv2-sort')) { lst.sort = t.value; lst.page = 1; if (typeof root.renderListing === 'function') root.renderListing(); } });
+
+  // شريط السلة الثابت: عدد القطع + المجموع (من getCartSubtotal الأصلية) + زر عرض السلة
+  function syncCartBar() {
+    var cfg = design && design.cartBar, el = $('dsv2CartBar');
+    var cv = (typeof currentView !== 'undefined') ? currentView : '';
+    var n = 0; try { n = Object.keys(cart).reduce(function (a, id) { return a + (Number(cart[id]) || 0); }, 0); } catch (e) { n = 0; }
+    if (!cfg || !cfg.on || n <= 0 || cv === 'cart' || cv === 'checkout') { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'dsv2CartBar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'السلة'); document.body.appendChild(el); }
+    el.className = 'dsv2-cartbar' + (cfg.style === 'pill' ? ' is-pill' : (cfg.style === 'compact' ? ' is-compact' : ''));
+    var total = ''; try { total = cfg.showTotal && typeof getCartSubtotal === 'function' ? (typeof fmtPrice === 'function' ? fmtPrice(getCartSubtotal()) : String(getCartSubtotal())) : ''; } catch (e) { total = ''; }
+    el.innerHTML = ''; var info = document.createElement('div'); info.className = 'cb-i';
+    var b1 = document.createElement('b'); b1.textContent = n + (n === 1 ? ' منتج' : ' منتجات') + ' بالسلة'; info.appendChild(b1);
+    if (total) { var sp = document.createElement('span'); sp.textContent = total; info.appendChild(sp); }
+    var btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('data-dsv2-cartgo', '1'); btn.textContent = (cfg.label || 'عرض السلة') + ' ←';
+    el.appendChild(info); el.appendChild(btn);
+  }
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-dsv2-cartgo]') : null; if (b) { e.preventDefault(); if (typeof root.showView === 'function') root.showView('cart'); } });
+  var cartHooked = false;
+  function hookCart() {
+    if (cartHooked || typeof root.updateCartBadge !== 'function') return; cartHooked = true;
+    var orig = root.updateCartBadge; root.updateCartBadge = function () { var r = orig.apply(this, arguments); try { syncCartBar(); } catch (e) { /* لا يعطّل السلة */ } return r; };
+  }
+
   // ---------- واجهة عامة ----------
   function setDesign(raw, m) {
     design = null; meta = null; cssParts = {};
@@ -221,11 +331,11 @@
       var r = S.normalizeDesign(raw);
       if (r.ok) { design = r.design; meta = m || null; }
     }
-    renderer = design ? DR.create(S, { fontFamily: function (id) { return (R.FONTS[id] && R.FONTS[id].fam) || 'system-ui, sans-serif'; }, renderProducts: renderProducts, gridClass: 'product-grid', extraCss: function (d) { return DC ? DC.css(d) : ''; } }) : null;
-    injectNav();
+    renderer = design ? DR.create(S, { fontFamily: function (id) { return (R.FONTS[id] && R.FONTS[id].fam) || 'system-ui, sans-serif'; }, renderProducts: renderProducts, gridClass: 'product-grid', extraCss: function (d) { return (DC ? DC.css(d) : '') + SHOP_CSS; } }) : null;
+    injectNav(); hookCart(); if (!design) { removeListingUi(); }
     if (typeof root.renderCurrentActiveView === 'function') { try { root.renderCurrentActiveView(); } catch (e) { /* لا يعطّل التحميل */ } }
-    checkHash();
+    checkHash(); syncCartBar();
   }
-  root.DSV2 = { renderGridInto: renderGridInto, releaseGrid: releaseGrid, toVM: toVM, setDesign: setDesign, homeProfile: homeProfile, applyHome: applyHome, applyExtra: applyExtra, renderCurrent: renderCurrent, openPage: openPage, go: go, productsFor: productsFor,
+  root.DSV2 = { listingTransform: listingTransform, syncCartBar: syncCartBar, renderGridInto: renderGridInto, releaseGrid: releaseGrid, toVM: toVM, setDesign: setDesign, homeProfile: homeProfile, applyHome: applyHome, applyExtra: applyExtra, renderCurrent: renderCurrent, openPage: openPage, go: go, productsFor: productsFor,
     get design() { return design; }, get meta() { return meta; } };
 })(typeof window !== 'undefined' ? window : globalThis);

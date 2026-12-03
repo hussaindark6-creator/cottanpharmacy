@@ -827,6 +827,7 @@ function renderCurrentActiveView() {
   } else if (currentView === 'dpage' && window.DSV2) window.DSV2.renderCurrent();
   // 🎨 أقسام التصميم المنشور (v2) أعلى صفحات النظام (الرئيسية تُدار داخل DS.applyBlocks)
   if (window.DSV2 && currentView !== 'home') window.DSV2.applyExtra(currentView);
+  if (window.DSV2 && window.DSV2.syncCartBar) window.DSV2.syncCartBar();
 }
 
 function renderHome() {

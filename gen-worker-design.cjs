@@ -14,6 +14,21 @@ const R = ctx.LookRegistry;
 const shared = regSrc.split('// @@SHARED-BEGIN')[1].split('// @@SHARED-END')[0].replace(/^[^\n]*\n/, '');
 const dedent = shared.split('\n').map(l => l.replace(/^  /, '')).join('\n');
 
+// 🧩 مخطط التصميم v2: يُنسخ حرفياً من design-schema.js (بين @@SCHEMA-BEGIN/END) ويُنشأ بنفس الاعتماديات المشتركة أعلاه
+const schemaSrc = fs.readFileSync(path.join(here, 'design-schema.js'), 'utf8');
+const schemaBody = schemaSrc.split('// @@SCHEMA-BEGIN')[1].split('// @@SCHEMA-END')[0].replace(/^[^\n]*\n/, '');
+const schemaDedent = schemaBody.split('\n').map(l => l.replace(/^  /, '')).join('\n');
+// 🗄️ مخزن التصميم (مسودة/منشور/سجل على R2) من design-store.js + مسارات الأدمن من design-routes.worker.js
+const storeSrc = fs.readFileSync(path.join(here, 'design-store.js'), 'utf8');
+const storeBody = storeSrc.split('// @@STORE-BEGIN')[1].split('// @@STORE-END')[0].replace(/^[^\n]*\n/, '');
+const storeDedent = storeBody.split('\n').map(l => l.replace(/^  /, '')).join('\n');
+const routesSrc = fs.readFileSync(path.join(here, 'design-routes.worker.js'), 'utf8');
+const schemaInit = `const DesignSchema = createDesignSchema({
+  text: dsText, imageUrl: dsImageUrl, allowed: DESIGN_LOOK_ALLOWED,
+  legacy: { normalizeHomeBlocks, defaultHomeBlocks, blockIds: Object.keys(BLOCK_DEFS) }
+});
+`;
+
 function buildRegion() {
   return `// ================= 🎛️ نظام التصميم (Design): حفظ تصميم الصيدلية =================
 // ⚠️ هذا المقطع مولَّد آلياً من look-registry.js بالأمر: node gen-worker-design.cjs worker.js — لا يُعدَّل يدوياً.
@@ -25,6 +40,12 @@ const DESIGN_COLOR_REQUIRED = new Set(["primaryColor"]); // لا يُمسح ال
 const DESIGN_MAX_BODY_CHARS = 60000;
 
 ${dedent}
+// ---- مخطط التصميم v2 (مولَّد من design-schema.js) ----
+${schemaDedent}
+${schemaInit}
+// ---- مخزن التصميم v2 + مساراته (مولَّد من design-store.js و design-routes.worker.js) ----
+${storeDedent}
+${routesSrc}
 function sanitizeLookInput(rawLook) {
   const out = {};
   const src = (rawLook && typeof rawLook === "object") ? rawLook : {};
@@ -101,17 +122,42 @@ async function routeAdminLookSave(c) {
 }
 const START = '// ================= 🎛️ نظام';
 const END = '// POST /api/admin/orders/status (مشرف)';
-function applyTo(workerSrc) {
+// رقعتان صغيرتان خارج المقطع المولَّد (آمنتان للتكرار): دمج المنشور بلقطة المتجر + تسجيل مسارات التصميم بجدول الأدمن
+const SNAP_ANCHOR = '  await env.MY_BUCKET.put(`storefront_${tenantId}.json`, JSON.stringify(snapshot), {';
+const SNAP_PATCH = `  // 🎨 التصميم المنشور (v2) فقط — المسودة لا تدخل اللقطة أبداً. أي فشل بالقراءة = لقطة بلا تصميم v2 (المتجر يعمل كما هو).
+  const publishedDesign = await readPublishedDesignForSnapshot(env, tenantId);
+  if (publishedDesign) { snapshot.design = publishedDesign.design; snapshot.designMeta = { version: publishedDesign.version, publishedAt: publishedDesign.publishedAt }; }
+`;
+const ROUTE_ANCHOR = '  { path: "/api/admin/look/save", method: "POST", handler: routeAdminLookSave },\n';
+const ROUTE_PATCH = `  { path: "/api/admin/design", method: "GET", handler: routeAdminDesignGet },
+  { path: "/api/admin/design/draft", method: "POST", handler: routeAdminDesignSaveDraft },
+  { path: "/api/admin/design/publish", method: "POST", handler: routeAdminDesignPublish },
+  { path: "/api/admin/design/history", method: "GET", handler: routeAdminDesignHistory },
+  { path: "/api/admin/design/restore", method: "POST", handler: routeAdminDesignRestore },
+  { path: "/api/admin/design/reset-draft", method: "POST", handler: routeAdminDesignResetDraft },
+`;
+function patchOnce(src, anchor, patch, marker, label, before, strict) {
+  if (src.includes(marker)) return src;
+  const n = src.split(anchor).length - 1;
+  if (n === 0 && !strict) return src; // ووركر مصغّر (اختبارات): لا يوجد ما يُرقَّع
+  if (n !== 1) throw new Error('رقعة ' + label + ': العلامة وُجدت ' + n + ' مرة (المتوقع 1) — الووركر تغيّر، راجعي gen-worker-design.cjs');
+  return before ? src.replace(anchor, patch + anchor) : src.replace(anchor, anchor + patch);
+}
+function applyTo(workerSrc, opts) {
+  const strict = !!(opts && opts.strict);
   const a = workerSrc.indexOf(START), b = workerSrc.indexOf(END);
   if (a === -1 || b === -1 || b < a) throw new Error('لم أجد علامتي المقطع في worker.js (نظام ... / POST /api/admin/orders/status)');
-  return workerSrc.slice(0, a) + buildRegion() + workerSrc.slice(b);
+  let out = workerSrc.slice(0, a) + buildRegion() + workerSrc.slice(b);
+  out = patchOnce(out, SNAP_ANCHOR, SNAP_PATCH, 'readPublishedDesignForSnapshot(env, tenantId);\n  if (publishedDesign)', 'اللقطة', true, strict);
+  out = patchOnce(out, ROUTE_ANCHOR, ROUTE_PATCH, '"/api/admin/design"', 'المسارات', false, strict);
+  return out;
 }
 module.exports = { buildRegion, applyTo };
 if (require.main === module) {
   const args = process.argv.slice(2);
   if (args.includes('--print') || !args.length) { process.stdout.write(buildRegion()); process.exit(0); }
   const file = args[0], outIdx = args.indexOf('--out'), out = outIdx !== -1 ? args[outIdx + 1] : file;
-  const next = applyTo(fs.readFileSync(file, 'utf8'));
+  const next = applyTo(fs.readFileSync(file, 'utf8'), { strict: true });
   fs.writeFileSync(out, next);
   console.log('✅ تم تحديث مقطع التصميم في', out);
 }

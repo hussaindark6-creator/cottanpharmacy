@@ -323,6 +323,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const ov = await s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); assert(ov <= 0, 'overflow ' + ov); assert.deepStrictEqual(s.errors, []); await s.close();
   });
 
+  t('أدوات التسوق: نافذة تفعّل التصفية والترتيب والترقيم وشريط السلة وتُحفظ بالمسودة', async () => {
+    const s = await open(); await s.page.click('[data-r=shop]');
+    await s.page.check('[data-shop="listing.on"]'); await s.page.selectOption('[data-shop="listing.style"]', 'underline'); await s.page.selectOption('[data-shop="listing.pager"]', 'more'); await s.page.fill('[data-shop="listing.perPage"]', '6');
+    await s.page.uncheck('[data-shop="listing.counts"]'); await s.page.check('[data-shop="cartBar.on"]'); await s.page.selectOption('[data-shop="cartBar.style"]', 'pill'); await s.page.fill('[data-shop="cartBar.label"]', 'اذهبي للسلة');
+    await s.page.click('[data-r=shop-close]'); await s.page.evaluate(() => window.__ui.flush()); await sleep(150);
+    const dsn = await srv(s.page, () => window.__srv.draft.design);
+    assert.deepStrictEqual(dsn.listing, { on: true, chips: 'categories', style: 'underline', counts: false, sort: true, pager: 'more', perPage: 6 }); assert.strictEqual(dsn.cartBar.on, true); assert.strictEqual(dsn.cartBar.style, 'pill'); assert.strictEqual(dsn.cartBar.label, 'اذهبي للسلة');
+    await s.page.click('[data-r=shop]'); assert.strictEqual(await s.page.inputValue('[data-shop="listing.perPage"]'), '6'); assert.strictEqual(await s.page.isChecked('[data-shop="listing.counts"]'), false); assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+
   t('الإغلاق: يحفظ المعلّق ثم يزيل الواجهة ويستدعي onClose', async () => {
     const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-r=close]');
     await s.page.waitForFunction(() => window.__closed === true, null, { timeout: 4000 });
