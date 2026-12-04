@@ -38,9 +38,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const f = page.frameLocator('.bld-frame');
     return { ctx, page, f, errors, close: () => ctx.close() };
   }
-  // لوحة الخصائص بتبويبات: tab يفتح تبويباً، وcnt يعدّ الحقل عبر كل التبويبات
-  const tab = async (p, n) => p.click('[data-itab=' + n + ']');
-  const cnt = async (p, key) => { let n = 0; for (const x of ['content', 'layout', 'appearance']) { await tab(p, x); n += await p.locator(key ? '[data-field=' + key + ']' : '[data-field]').count(); } await tab(p, 'content'); return n; };
+  // لوحة الخصائص الجديدة: المحتوى والتصميم والألوان ظاهرة، و«خيارات إضافية» مطوية؛ cnt يفتحها ثم يعدّ الحقل
+  const adv = async (p) => { const g = p.locator('[data-grp=x]'); if (await g.count() && !(await g.evaluate((e) => e.open))) await g.locator('summary').click(); };
+  const cnt = async (p, key) => { await adv(p); return p.locator(key ? '[data-field=' + key + ']' : '[data-field]').count(); };
   const rows = (p) => p.locator('[data-r=tree] .bld-row');
   const saved = async (p) => p.waitForFunction(() => document.querySelector('[data-r=status]').getAttribute('data-status') === 'saved', null, { timeout: 4000 });
   const srv = (p, fn) => p.evaluate(fn);
@@ -79,7 +79,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   t('لون من اللوحة يغيّر المعاينة، والمصدر "مخصّص" وزر ↺ يعيد الوراثة', async () => {
     const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-add=heading]');
-    await tab(s.page, 'appearance'); const fg = s.page.locator('[data-field=fg]');
+    const fg = s.page.locator('[data-field=fg]');
     assert(/من الهوية العامة/.test(await fg.locator('.src').first().textContent())); assert(!(await fg.locator('[data-reset]').isVisible()));
     await fg.locator('input[type=color]').fill('#ff0000');
     assert(/مخصّص/.test(await fg.locator('.src').first().textContent())); assert(await fg.locator('[data-reset]').isVisible());
@@ -100,10 +100,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   t('الأجهزة: عرض الإطار، حقول استجابية فقط، تجاوز الموبايل يُحفظ في r.mobile ولا يمس الديسكتوب', async () => {
     const s = await open(); await s.page.click('[data-add=collection]');
-    await tab(s.page, 'layout'); await s.page.fill('[data-field=cols] input', '4');
+    await s.page.fill('[data-field=cols] input', '4');
     const w = async () => (await s.page.locator('.bld-frame').boundingBox()).width;
     const w0 = await w(); await s.page.click('[data-dev=tablet]'); await sleep(300); assert(Math.abs(await w() - 768) < 3); await s.page.click('[data-dev=mobile]'); await sleep(300); assert(Math.abs(await w() - 390) < 3);
-    assert(await cnt(s.page, 'cols') === 1 && await cnt(s.page, 'title') === 0 && await cnt(s.page, 'bind') === 0); await tab(s.page, 'responsive');
+    assert(await cnt(s.page, 'cols') === 1 && await cnt(s.page, 'title') === 0 && await cnt(s.page, 'bind') === 0);
     await s.page.fill('[data-field=cols] input', '1');
     const cols = await s.f.locator('[data-t=collection] > .dn-in').evaluate((e) => getComputedStyle(e).getPropertyValue('--cols')); assert.strictEqual(cols.trim(), '1');
     await s.page.click('[data-dev=desktop]'); await sleep(300); assert(Math.abs(await w() - w0) < 3);
@@ -170,60 +170,70 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await s.page.locator('.bld-panel.nav').click({ position: { x: 5, y: 5 } }); await s.page.keyboard.press('Escape');
     assert.strictEqual(await s.page.evaluate(() => window.__ui.core.getState().selectedId), null); await s.close();
   });
-  t('الأوضاع: السهل أقل خيارات، المتقدم بلا تخطيطات حرة وإزاحة، والحر يفتحها', async () => {
-    const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-add=text]');
-    const adv = await cnt(s.page, ''), advPal = await s.page.locator('[data-add]').count();
-    await s.page.click('[data-mode=easy]'); const easy = await cnt(s.page, '');
-    assert(easy < adv, easy + '<' + adv); assert(await cnt(s.page, 'shadow') === 0 && await cnt(s.page, 'radius') === 0);
-    assert(await s.page.locator('[data-add]').count() < advPal); assert(await s.page.locator('[data-act=in]').count() === 0);
-    await s.page.click('[data-mode=advanced]');
-    await s.page.locator('[data-t=content]').first().click(); // قسم المحتوى
+  t('تجربة واحدة ذكية: لا أوضاع (سهل/متقدم/حر)، وكل القدرات متاحة، والخيارات الإضافية مطوية', async () => {
+    const s = await open(); assert.strictEqual(await s.page.locator('[data-mode]').count(), 0);
+    await s.page.click('[data-add=content]'); await s.page.click('[data-add=text]');
+    assert(await s.page.locator('[data-act=in]').count() === 1 && await s.page.locator('[data-act=out]').count() === 1);          // الإدخال/الإخراج متاحان دائماً
+    assert.strictEqual(await s.page.locator('[data-grp=x]').evaluate((e) => e.open), false);                                      // الخيارات الإضافية مطوية
     await s.page.evaluate(() => { const c = window.__ui.core; c.select(c.tree().find((r) => r.t === 'content').id); });
-    assert(await cnt(s.page, 'layout') === 0 && await cnt(s.page, 'cols') === 0); assert(await s.page.locator('[data-act=in]').count() === 0);
-    await s.page.click('[data-mode=free]'); assert(await cnt(s.page, 'layout') === 1 && await cnt(s.page, 'cols') === 1); await tab(s.page, 'layout'); assert(await s.page.locator('[data-act=in]').count() === 1);
-    await s.page.selectOption('[data-field=layout] select', 'grid'); await s.page.fill('[data-field=cols] input', '2');
+    assert.strictEqual(await s.page.locator('[data-r=variants] [data-var]').count(), 4);
+    await s.page.click('[data-var="layout:grid"]'); await s.page.fill('[data-field=cols] input', '2');
     const disp = await s.f.locator('[data-t=content] > .dn-in').first().evaluate((e) => getComputedStyle(e).display); assert.strictEqual(disp, 'grid'); await s.close();
   });
-  t('الواجهة الجديدة: 4 تبويبات للخصائص مع مجموعات قابلة للطي، وتبديل التبويب يغيّر الحقول فقط', async () => {
+  t('معارض التصميم المرئية: معاينات حقيقية لكل تصميم، وتغيير شكل القسم والبطاقة والمسافات بنقرة واحدة', async () => {
     const s = await open(); await s.page.click('[data-add=collection]');
-    assert.strictEqual(await s.page.locator('[data-itab]').count(), 4);
-    assert(await s.page.locator('[data-field=title]').count() === 1 && await s.page.locator('[data-field=cols]').count() === 0);   // المحتوى: العنوان لا الأعمدة
-    await tab(s.page, 'layout'); assert(await s.page.locator('[data-field=cols]').count() === 1 && await s.page.locator('[data-field=title]').count() === 0);
-    await tab(s.page, 'appearance'); assert(await s.page.locator('[data-field=bg]').count() === 1);
-    await tab(s.page, 'responsive'); assert(await s.page.locator('[data-field=hidden]').count() === 1);
-    await tab(s.page, 'appearance'); const g = s.page.locator('[data-grp]').first(); await g.locator('summary').click();
-    assert.strictEqual(await g.evaluate((e) => e.open), false); await tab(s.page, 'layout'); await tab(s.page, 'appearance');
-    assert.strictEqual(await s.page.locator('[data-grp]').first().evaluate((e) => e.open), false);      // حالة الطي تُحفظ
+    assert.strictEqual(await s.page.locator('[data-r=variants] [data-var]').count(), 3);
+    assert.strictEqual(await s.page.locator('[data-r=card-gallery] [data-card-layout]').count(), Object.keys(await s.page.evaluate(() => window.DesignSchema.CARD_LAYOUTS)).length);
+    assert(await s.page.locator('[data-r=card-gallery] .bld-thf').count() >= 16);
+    const doc = await s.page.locator('[data-card-layout=minimal-lux] iframe').getAttribute('srcdoc'); assert(/dnc-L-minimal-lux/.test(doc) && /dnc-/.test(doc), 'thumb must render the real card layout');
+    await s.page.click('[data-var="layout:slider"]'); let n = (await design(s.page)).pages[0].sections.pop(); assert.strictEqual(n.p.layout, 'slider');
+    await s.page.click('[data-card-layout=minimal-lux]'); await sleep(250);
+    assert(await s.f.locator('[data-t=collection] .dnc-L-minimal-lux').count() >= 2); assert.strictEqual(await s.f.locator('[data-t=collection] .dn-ph-card').count(), 0);
+    await s.page.click('[data-seg=padY] [data-v=l]'); n = (await design(s.page)).pages[0].sections.pop(); assert.strictEqual(n.p.padY, 'l');
+    assert(n.p.card && (await design(s.page)).cards.find((c) => c.id === n.p.card).layout === 'minimal-lux');
+    await s.page.click('[data-sw=bg] button >> nth=0'); n = (await design(s.page)).pages[0].sections.pop(); assert(/^#[0-9a-f]{6}$/i.test(n.p.bg));
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
-  t('الشريط العائم: يظهر فوق العنصر المحدد (إطار أخضر)، ويكرر/يخفي/ينقل/يحذف ويفتح الإعدادات', async () => {
-    const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-add=heading]');
-    const tb = s.page.locator('[data-r=ftb]'); await tb.waitFor({ state: 'visible' });
-    const hb = await s.f.locator('[data-t=heading]').boundingBox(), fb = await tb.boundingBox(), frb = await s.page.locator('.bld-frame').boundingBox();
-    assert(fb.y < hb.y + frb.y + 40 && fb.x >= frb.x - 2, JSON.stringify([fb, hb, frb]));
-    const col = await s.f.locator('[data-t=heading]').evaluate((e) => getComputedStyle(e).outlineColor); assert(/22, 163, 74/.test(col), col);
-    const n0 = await rows(s.page).count(); await s.page.click('[data-tb=dup]'); assert.strictEqual(await rows(s.page).count(), n0 + 1);
-    const off0 = await s.f.locator('.is-off').count(); await s.page.click('[data-tb=off]'); assert.strictEqual(await s.f.locator('.is-off').count(), off0 + 1);
-    await s.page.click('[data-tb=up]'); await s.page.click('[data-tb=set]'); assert(await s.page.locator('[data-itab=content].on').count() === 1);
-    await s.page.click('[data-tb=del]'); assert.strictEqual(await rows(s.page).count(), n0);
-    await s.page.evaluate(() => window.__ui.core.select(null)); assert.strictEqual(await s.page.locator('[data-r=ftb].on').count(), 0);
+  t('الأقسام الجديدة (بانر/مزايا/تصنيفات/آراء/معرض/إعلان): تُضاف وتُرسم، ومحرر العناصر المتكررة يضيف ويحذف ويرتّب ويُحدّث المعاينة', async () => {
+    const s = await open();
+    for (const ty of ['banner', 'benefits', 'tiles', 'testimonials', 'gallery', 'announcement']) { await s.page.click('[data-add=' + ty + ']'); assert(await s.f.locator('[data-t=' + ty + ']').count() === 1, ty); }
+    await s.page.evaluate(() => { const c = window.__ui.core; c.select(c.tree().find((r) => r.t === 'benefits').id); });
+    assert.strictEqual(await s.page.locator('[data-r=variants] [data-var]').count(), 3);
+    assert.strictEqual(await s.page.locator('[data-item-card]').count(), 3);
+    await s.page.fill('[data-item="0:title"]', 'شحن مجاني'); assert(/شحن مجاني/.test(await s.f.locator('[data-t=benefits]').textContent()));
+    await s.page.click('[data-item-add]'); assert.strictEqual(await s.page.locator('[data-item-card]').count(), 4);
+    await s.page.click('[data-item-del="0"]'); assert.strictEqual(await s.page.locator('[data-item-card]').count(), 3); assert(!/شحن مجاني/.test(await s.f.locator('[data-t=benefits]').textContent()));
+    await s.page.click('[data-var="style:divided"]'); const nd = (await design(s.page)).pages[0].sections.find((x) => x.t === 'benefits'); assert.strictEqual(nd.p.style, 'divided'); assert.strictEqual(nd.p.items.length, 3);
+    await saved(s.page); assert(JSON.stringify(await srv(s.page, () => window.__srv.draft.design)).includes('divided'));
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
-  t('مكتبة العناصر والقوالب الجاهزة، وطي/بحث هيكل الصفحة، وحالة النشر', async () => {
-    const s = await open(); const n0 = await rows(s.page).count();
-    assert(await s.page.locator('[data-r=library] [data-add]').count() >= 9 && await s.page.locator('[data-preset]').count() === 4);
-    await s.page.click('[data-preset=banner]');
-    const d = await design(s.page); const sec = d.pages[0].sections.pop(); assert.strictEqual(sec.t, 'content'); assert.deepStrictEqual(sec.c.map((c) => c.t), ['heading', 'text', 'button']);
-    assert.strictEqual(await rows(s.page).count(), n0 + 4);
-    await s.page.click('[data-preset=features]'); await s.page.click('[data-preset=carousel]');
-    const last = (await design(s.page)).pages[0].sections.pop(); assert.strictEqual(last.t, 'collection'); assert.strictEqual(last.p.layout, 'slider');
-    const secRow = rows(s.page).nth(n0); await secRow.locator('[data-act=fold]').click(); assert.strictEqual(await rows(s.page).count(), n0 + 6, 'fold');
-    await secRow.locator('[data-act=fold]').click();
-    await s.page.fill('[data-r=tree-search]', 'زر'); assert.strictEqual(await rows(s.page).count(), 1); await s.page.fill('[data-r=tree-search]', '');
-    await saved(s.page); assert(await s.page.locator('[data-r=unpub]').isVisible()); assert(!(await s.page.locator('[data-r=pubstate]').isVisible()));
-    await s.page.click('[data-r=publish]'); await s.page.click('[data-r=publish-confirm]');
-    await s.page.waitForFunction(() => document.querySelector('[data-r=pubstate]').style.display !== 'none', null, { timeout: 4000 });
-    assert(!(await s.page.locator('[data-r=unpub]').isVisible()));
+  t('الهوية العامة: مجموعات ألوان وخطوط وأشكال تنعكس مباشرة على المعاينة كلها، وتُحفظ كهوية وتُسترجع، مع تراجع', async () => {
+    const s = await open(); await s.page.click('[data-add=banner]'); await s.page.click('[data-r=identity]');
+    assert(await s.page.locator('[data-r=palettes] [data-palette]').count() >= 8);
+    const prim = async () => s.f.locator('body').evaluate((b) => getComputedStyle(b.querySelector('.dn-page') || b).getPropertyValue('--c-primary') || '');
+    await s.page.click('[data-palette="أزرق طبي"]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#1D4ED8');
+    assert(/1d4ed8/i.test(await s.f.locator('html').evaluate((h) => h.querySelector('#dn-style') ? h.querySelector('#dn-style').textContent : document.getElementById('dn-style').textContent)));
+    await s.page.click('[data-shape-style="مسطح ونظيف"]'); const tk = (await design(s.page)).tokens; assert.strictEqual(tk['shape.radius'], 'none'); assert.strictEqual(tk['btn.shape'], 'square');
+    await s.page.selectOption('[data-tokfont="font.head"]', 'tajawal'); assert.strictEqual((await design(s.page)).tokens['font.head'], 'tajawal');
+    await s.page.locator('[data-grp=i-saved] summary').click(); await s.page.fill('[data-r=identity-name]', 'هوية الاختبار'); await s.page.click('[data-r=identity-save]');
+    assert.strictEqual((await design(s.page)).presets.length, 1);
+    await s.page.click('[data-palette="وردي أنيق"]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#B76E79');
+    await s.page.locator('[data-grp=i-saved] summary').click().catch(() => {}); if (!(await s.page.locator('[data-apply-identity]').isVisible())) await s.page.locator('[data-grp=i-saved] summary').click();
+    await s.page.click('[data-apply-identity]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#1D4ED8');
+    await s.page.click('[data-r=undo]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#B76E79');
+    await s.page.click('[data-r=identity-back]'); assert.strictEqual(await s.page.locator('[data-r=palettes]').count(), 0);
+    await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['font.head'], 'tajawal');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('أجزاء قابلة لإعادة الاستخدام: حفظ قسم كجزء ثم إضافته مجدداً (نسخة مستقلة) وحذفه', async () => {
+    const s = await open(); await s.page.click('[data-add=benefits]'); const n0 = (await design(s.page)).pages[0].sections.length;
+    await s.page.click('[data-tb=part]'); await s.page.fill('[data-r=part-name]', 'مزاياي'); await s.page.click('[data-r=part-save]');
+    const d1 = await design(s.page); assert.strictEqual(d1.parts.length, 1); assert.strictEqual(d1.parts[0].name, 'مزاياي'); assert.strictEqual(d1.parts[0].node.t, 'benefits');
+    await s.page.waitForSelector('[data-part]'); await s.page.click('[data-insert-part]');
+    const d2 = await design(s.page); assert.strictEqual(d2.pages[0].sections.length, n0 + 1); const ids = d2.pages[0].sections.map((x) => x.id); assert.strictEqual(new Set(ids).size, ids.length);
+    await s.page.click('[data-r=undo]'); assert.strictEqual((await design(s.page)).pages[0].sections.length, n0);
+    await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).parts.length, 1);
+    await s.page.locator('[data-part] .bld-mini').click(); assert.strictEqual((await design(s.page)).parts.length, 0);
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('تعارض الحفظ: يظهر حوار، وتحميل نسخة السيرفر يستبدل العمل، والكتابة فوقها تنجح', async () => {
@@ -354,7 +364,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.strictEqual(await s.page.locator('.bcs').count(), 0);
     await s.page.evaluate(() => window.__ui.core.setPage('home')); await s.page.click('[data-add=collection]');
     const cardId = await s.page.evaluate(() => window.__ui.core.getDesign().cards.slice(-1)[0].id);
-    await s.page.selectOption('[data-field=card] select', cardId); await sleep(250);
+    await s.page.click('[data-card-layout=minimal-lux]'); await sleep(250); void cardId;
     assert(await s.f.locator('[data-t=collection] .dnc-L-minimal-lux').count() >= 2); assert.strictEqual(await s.f.locator('[data-t=collection] .dn-ph-card').count(), 0);
     const ov = await s.f.locator('body').evaluate((b) => b.ownerDocument.documentElement.scrollWidth - b.ownerDocument.documentElement.clientWidth); assert(ov <= 0);
     await s.page.click('[data-dev=mobile]'); await sleep(250); const ov2 = await s.f.locator('body').evaluate((b) => b.ownerDocument.documentElement.scrollWidth - b.ownerDocument.documentElement.clientWidth); assert(ov2 <= 0, 'mobile overflow ' + ov2);

@@ -15,16 +15,25 @@
     bg: 'لون الخلفية', fg: 'لون النص', padY: 'مسافة عمودية', padX: 'مسافة أفقية', gap: 'المسافة بين العناصر', align: 'المحاذاة', width: 'عرض المحتوى',
     radius: 'استدارة الزوايا', shadow: 'الظل', fontSize: 'حجم الخط', hidden: 'إخفاء على هذا الجهاز', text: 'النص', level: 'مستوى العنوان', src: 'الصورة', alt: 'وصف الصورة',
     go: 'الرابط', ratio: 'نسبة الصورة', fit: 'احتواء الصورة', label: 'نص الزر', style: 'النمط', shape: 'الشكل', h: 'الارتفاع', bind: 'مصدر المنتجات', card: 'تصميم البطاقة',
-    cols: 'عدد الأعمدة', accent: 'لون التمييز', hover: 'تأثير المرور', lines: 'عدد الأسطر', title: 'العنوان', subtitle: 'العنوان الفرعي', layout: 'التخطيط', block: 'الكتلة'
+    cols: 'عدد الأعمدة', accent: 'لون التمييز', hover: 'تأثير المرور', lines: 'عدد الأسطر', title: 'العنوان', subtitle: 'العنوان الفرعي', layout: 'التخطيط', block: 'الكتلة',
+    variant: 'الشكل', btn: 'نص الزر', img: 'الصورة', items: 'العناصر', icon: 'الأيقونة', name: 'الاسم', role: 'الوصف', rating: 'التقييم'
   };
   var NEW_DEFAULTS = {
     heading: { text: 'عنوان جديد', level: '2' }, text: { text: 'اكتبي نصك هنا' }, button: { label: 'زر', style: 'solid', go: 'products' }, image: { ratio: '16:9' },
     spacer: { h: 'm' }, divider: {}, 'product-grid': { bind: { src: 'bestsellers', sort: 'default', limit: 8 } },
     content: { layout: 'stack', padY: 'm', gap: 'm' },
+    announcement: { text: 'شحن مجاني للطلبات فوق 100 ريال', bg: '#166534', fg: '#ffffff', align: 'center', padY: 's' },
+    banner: { title: 'صحتك في أيدٍ أمينة', text: 'عروض وخصومات على منتجات العناية والصحة', btn: 'تسوّقي الآن', go: 'products', variant: 'split', padY: 'm' },
+    benefits: { style: 'boxed', padY: 'm', items: [{ icon: 'truck', title: 'توصيل سريع', text: 'لباب بيتك' }, { icon: 'shield', title: 'منتجات أصلية', text: 'مضمونة 100%' }, { icon: 'headset', title: 'استشارة صيدلاني', text: 'على مدار الساعة' }] },
+    tiles: { title: 'تسوّقي حسب التصنيف', variant: 'circles', cols: 4, padY: 'm', items: [{ title: 'العناية بالبشرة' }, { title: 'الفيتامينات' }, { title: 'الأطفال' }, { title: 'العناية بالشعر' }] },
+    testimonials: { title: 'آراء عملائنا', style: 'cards', padY: 'm', items: [{ name: 'سارة', role: 'عميلة', text: 'خدمة ممتازة وتوصيل سريع', rating: 5 }, { name: 'منى', role: 'عميلة', text: 'منتجات أصلية وأسعار مناسبة', rating: 5 }, { name: 'ريم', role: 'عميلة', text: 'ساعدني الصيدلاني باختيار المنتج المناسب', rating: 4 }] },
+    gallery: { title: 'معرض الصور', variant: 'mosaic', cols: 3, padY: 'm', items: [] },
     collection: { title: 'منتجات مختارة', bind: { src: 'bestsellers', sort: 'default', limit: 8 }, layout: 'grid', padY: 'm' }
   };
   var PALETTE = [
     { type: 'content', group: 'أقسام', label: 'قسم محتوى حر' }, { type: 'collection', group: 'أقسام', label: 'مجموعة منتجات' },
+    { type: 'banner', group: 'أقسام', label: 'بانر ترويجي' }, { type: 'benefits', group: 'أقسام', label: 'شريط مزايا' }, { type: 'tiles', group: 'أقسام', label: 'تصنيفات / بلاطات' },
+    { type: 'testimonials', group: 'أقسام', label: 'آراء العملاء' }, { type: 'gallery', group: 'أقسام', label: 'معرض صور' }, { type: 'announcement', group: 'أقسام', label: 'شريط إعلان' },
     { type: 'heading', group: 'عناصر', label: 'عنوان' }, { type: 'text', group: 'عناصر', label: 'نص' }, { type: 'image', group: 'عناصر', label: 'صورة' },
     { type: 'button', group: 'عناصر', label: 'زر' }, { type: 'product-grid', group: 'عناصر', label: 'شبكة منتجات' }, { type: 'spacer', group: 'عناصر', label: 'مسافة' }, { type: 'divider', group: 'عناصر', label: 'فاصل' }
   ];
@@ -475,6 +484,7 @@
         if (def.v) f.options = def.v.slice();
         if (def.t === 'int') { f.min = def.min; f.max = def.max; }
         if (def.t === 'text') f.max = def.max;
+        if (def.t === 'items') { f.max = def.max; f.itemFields = def.fields; }
         if (def.t === 'cardref') f.options = cur.cards.map(function (c) { return c.id; }), f.optionLabels = cur.cards.map(function (c) { return c.name; });
         if (device !== 'desktop') { f.deviceValue = loc.node.r && loc.node.r[device] ? loc.node.r[device][k] : undefined; }
         return f;
@@ -527,7 +537,50 @@
       return { pageId: st.pageId, selectedId: st.selectedId, device: st.device, mode: st.mode, canUndo: past.length > 0, canRedo: future.length > 0, dirty: curJson !== savedJson, revision: revision };
     }
 
+    // ---------- عمليات ذرّية إضافية (خطوة تراجع واحدة): خصائص متعددة، شجرة كاملة، هوية عامة، أجزاء قابلة لإعادة الاستخدام ----------
+    function setProps(id, patch, device) {
+      return patchNode(id, function (n) { var slot = slotFor(n, device, true); Object.keys(patch).forEach(function (k) { if (patch[k] === undefined || patch[k] === null) S.resetProp(n, k, device || 'desktop'); else slot[k] = patch[k]; }); }, 'prop', null);
+    }
+    function reidTree(n, used) { n.id = freshId(n.t, used); delete n.locked; if (n.c) n.c.forEach(function (k) { reidTree(k, used); }); }
+    function addTree(parentRef, tree, index) {
+      var d = work(), pl = resolveParentList(d, parentRef); if (!pl) return fail('bad_parent');
+      if (pl.locked) return fail('locked');
+      var node = clone(tree); reidTree(node, allIds(d));
+      var at = typeof index === 'number' ? Math.max(0, Math.min(pl.list.length, index)) : pl.list.length;
+      pl.list.splice(at, 0, node);
+      var r = commit(d, 'add', null, { ids: [node.id] });
+      if (r.ok) { st.selectedId = node.id; emit('select'); r.id = node.id; }
+      return r;
+    }
+    function setTokens(patch) {
+      var d = work(); Object.keys(patch).forEach(function (k) { d.tokens[k] = patch[k]; });
+      return commit(d, 'tokens', 'tok:' + Object.keys(patch).sort().join(','));
+    }
+    function saveIdentity(name) {
+      var d = work(); if (d.presets.length >= S.LIMITS.presets) return fail('limit_presets');
+      var id = freshId('identity', allIds(d)); d.presets.push({ id: id, name: String(name || 'هوية جديدة').slice(0, 40), tokens: clone(d.tokens) });
+      var r = commit(d, 'identity'); if (r.ok) r.id = id; return r;
+    }
+    function applyIdentity(id) {
+      var pr = cur.presets.filter(function (x) { return x.id === id; })[0]; if (!pr) return fail('not_found');
+      return setTokens(clone(pr.tokens));
+    }
+    function removeIdentity(id) { var d = work(); d.presets = d.presets.filter(function (x) { return x.id !== id; }); return commit(d, 'identity'); }
+    function savePart(id, name) {
+      var d = work(), loc = locate(d, id); if (!loc || loc.isPage) return fail('not_found');
+      if (d.parts.length >= S.LIMITS.parts) return fail('limit_parts');
+      var dd = defOf(loc.node.t), pid = freshId('part', allIds(d)), node = clone(loc.node); delete node.locked; delete node.off;
+      d.parts.push({ id: pid, name: String(name || loc.node.name || dd.def.label).slice(0, 40), kind: dd.kind, node: node });
+      var r = commit(d, 'part'); if (r.ok) r.id = pid; return r;
+    }
+    function insertPart(partId, parentRef, index) {
+      var pt = cur.parts.filter(function (x) { return x.id === partId; })[0]; if (!pt || !pt.node) return fail('not_found');
+      return addTree(parentRef, pt.node, index);
+    }
+    function removePart(id) { var d = work(); d.parts = d.parts.filter(function (x) { return x.id !== id; }); return commit(d, 'part'); }
+
     return {
+      setProps: setProps, addTree: addTree, setTokens: setTokens, saveIdentity: saveIdentity, applyIdentity: applyIdentity, removeIdentity: removeIdentity, savePart: savePart, insertPart: insertPart, removePart: removePart,
       subscribe: subscribe, getDesign: function () { return cur; }, getState: getState, find: function (id) { return locate(cur, id); },
       select: select, setPage: setPage, setDevice: setDevice, setMode: setMode,
       add: add, move: move, duplicate: duplicate, remove: remove, setOff: setOff, setLocked: setLocked, rename: rename, setProp: setProp, resetProp: resetProp,

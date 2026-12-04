@@ -330,5 +330,27 @@ t('مُصيِّر: مع شبكة المتجر (gridClass) تُحترم أعمد�
   b.setProp(s, 'cols', 3); html = rr(host).renderPage(b.getDesign(), 'home', {}).html; assert(/<div class="dn-grid product-grid"><i>/.test(html));
 });
 
+// ---------- عمليات الاستوديو البصري: خصائص متعددة بخطوة واحدة، هوية عامة، أجزاء قابلة لإعادة الاستخدام، الأقسام المتاحة بالمكتبة ----------
+t('المكتبة تعرض كل أنواع الأقسام المدعومة بالمخطط، وكل نوع يُضاف بقيمه الافتراضية صالحاً', () => {
+  const b = mk(); ['banner', 'benefits', 'tiles', 'testimonials', 'gallery', 'announcement'].forEach((ty) => { assert(BC.PALETTE.some((p) => p.type === ty), ty); const r = b.add({ pageId: 'home' }, ty); assert(r.ok, ty + ':' + r.error); });
+  stable(b);
+});
+t('setProps: عدة خصائص بخطوة تراجع واحدة، والقيمة الخاطئة ترفض كل شيء', () => {
+  const b = mk(); const s = b.add({ pageId: 'home' }, 'benefits'); const before = J(b.getDesign());
+  assert(b.setProps(s.id, { style: 'divided', padY: 'l' }).ok); assert.strictEqual(b.find(s.id).node.p.style, 'divided'); b.undo(); deq(b.getDesign(), before);
+  assert(!b.setProps(s.id, { style: 'divided', padY: 'zzz' }).ok); deq(b.getDesign(), before);
+});
+t('الهوية: setTokens تتحقق من القيم، وحفظ/تطبيق/حذف هوية، والتراجع', () => {
+  const b = mk(); assert(b.setTokens({ 'color.primary': '#166534', 'btn.shape': 'pill' }).ok); assert.strictEqual(b.getDesign().tokens['color.primary'], '#166534');
+  assert(!b.setTokens({ 'color.primary': 'red' }).ok); const id = b.saveIdentity('أخضر').id; b.setTokens({ 'color.primary': '#1D4ED8' });
+  assert(b.applyIdentity(id).ok); assert.strictEqual(b.getDesign().tokens['color.primary'], '#166534'); assert(b.removeIdentity(id).ok); assert.strictEqual(b.getDesign().presets.length, 0); stable(b);
+});
+t('الأجزاء: حفظ قسم كجزء وإدراجه بمعرّفات جديدة مستقلة، وحذف الجزء، وحد الأجزاء', () => {
+  const b = mk(); const s = b.add({ pageId: 'home' }, 'content'); b.add({ nodeId: s.id }, 'heading'); const p = b.savePart(s.id, 'جزئي'); assert(p.ok);
+  const r = b.insertPart(p.id, { pageId: 'home' }); assert(r.ok); const ids = b.tree().map((x) => x.id); assert.strictEqual(new Set(ids).size, ids.length); assert.strictEqual(b.tree().filter((x) => x.t === 'heading').length, 2);
+  b.find(r.id).node.p.layout = 'row'; assert.notStrictEqual(b.getDesign().parts[0].node.p.layout, 'row');   // استقلال النسخة عن الجزء
+  assert(b.removePart(p.id).ok); assert.strictEqual(b.getDesign().parts.length, 0); stable(b);
+});
+
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
 process.exit(fail ? 1 : 0);
