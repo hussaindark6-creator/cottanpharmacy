@@ -38,6 +38,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const f = page.frameLocator('.bld-frame');
     return { ctx, page, f, errors, close: () => ctx.close() };
   }
+  // لوحة الخصائص بتبويبات: tab يفتح تبويباً، وcnt يعدّ الحقل عبر كل التبويبات
+  const tab = async (p, n) => p.click('[data-itab=' + n + ']');
+  const cnt = async (p, key) => { let n = 0; for (const x of ['content', 'layout', 'appearance']) { await tab(p, x); n += await p.locator(key ? '[data-field=' + key + ']' : '[data-field]').count(); } await tab(p, 'content'); return n; };
   const rows = (p) => p.locator('[data-r=tree] .bld-row');
   const saved = async (p) => p.waitForFunction(() => document.querySelector('[data-r=status]').getAttribute('data-status') === 'saved', null, { timeout: 4000 });
   const srv = (p, fn) => p.evaluate(fn);
@@ -66,17 +69,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   t('تحديد من المعاينة + لوحة خصائص ذكية + تعديل حي ينعكس فوراً ويُحفظ', async () => {
     const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-add=heading]');
     await s.f.locator('[data-t=heading]').click();
-    assert(await s.page.locator('[data-field=text]').count() === 1 && await s.page.locator('[data-field=cols]').count() === 0 && await s.page.locator('[data-field=bind]').count() === 0);
+    assert(await s.page.locator('[data-field=text]').count() === 1 && await cnt(s.page, 'cols') === 0 && await cnt(s.page, 'bind') === 0);
     await s.page.fill('[data-f=text]', 'أهلاً بكِ في متجرنا');
     assert.strictEqual((await s.f.locator('[data-t=heading]').textContent()).trim(), 'أهلاً بكِ في متجرنا');
     await s.page.click('[data-add=collection]');
-    assert(await s.page.locator('[data-field=cols]').count() === 1 && await s.page.locator('[data-field=bind]').count() === 1 && await s.page.locator('[data-field=text]').count() === 0);
+    assert(await cnt(s.page, 'cols') === 1 && await cnt(s.page, 'bind') === 1 && await cnt(s.page, 'text') === 0);
     await saved(s.page); assert(JSON.stringify(await srv(s.page, () => window.__srv.draft.design)).includes('أهلاً بكِ في متجرنا'));
     await s.close();
   });
   t('لون من اللوحة يغيّر المعاينة، والمصدر "مخصّص" وزر ↺ يعيد الوراثة', async () => {
     const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-add=heading]');
-    const fg = s.page.locator('[data-field=fg]');
+    await tab(s.page, 'appearance'); const fg = s.page.locator('[data-field=fg]');
     assert(/من الهوية العامة/.test(await fg.locator('.src').first().textContent())); assert(!(await fg.locator('[data-reset]').isVisible()));
     await fg.locator('input[type=color]').fill('#ff0000');
     assert(/مخصّص/.test(await fg.locator('.src').first().textContent())); assert(await fg.locator('[data-reset]').isVisible());
@@ -97,10 +100,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   t('الأجهزة: عرض الإطار، حقول استجابية فقط، تجاوز الموبايل يُحفظ في r.mobile ولا يمس الديسكتوب', async () => {
     const s = await open(); await s.page.click('[data-add=collection]');
-    await s.page.fill('[data-field=cols] input', '4');
+    await tab(s.page, 'layout'); await s.page.fill('[data-field=cols] input', '4');
     const w = async () => (await s.page.locator('.bld-frame').boundingBox()).width;
     const w0 = await w(); await s.page.click('[data-dev=tablet]'); await sleep(300); assert(Math.abs(await w() - 768) < 3); await s.page.click('[data-dev=mobile]'); await sleep(300); assert(Math.abs(await w() - 390) < 3);
-    assert(await s.page.locator('[data-field=cols]').count() === 1 && await s.page.locator('[data-field=title]').count() === 0 && await s.page.locator('[data-field=bind]').count() === 0);
+    assert(await cnt(s.page, 'cols') === 1 && await cnt(s.page, 'title') === 0 && await cnt(s.page, 'bind') === 0); await tab(s.page, 'responsive');
     await s.page.fill('[data-field=cols] input', '1');
     const cols = await s.f.locator('[data-t=collection] > .dn-in').evaluate((e) => getComputedStyle(e).getPropertyValue('--cols')); assert.strictEqual(cols.trim(), '1');
     await s.page.click('[data-dev=desktop]'); await sleep(300); assert(Math.abs(await w() - w0) < 3);
@@ -169,17 +172,59 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   t('الأوضاع: السهل أقل خيارات، المتقدم بلا تخطيطات حرة وإزاحة، والحر يفتحها', async () => {
     const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-add=text]');
-    const adv = await s.page.locator('[data-field]').count(), advPal = await s.page.locator('[data-add]').count();
-    await s.page.click('[data-mode=easy]'); const easy = await s.page.locator('[data-field]').count();
-    assert(easy < adv, easy + '<' + adv); assert(await s.page.locator('[data-field=shadow]').count() === 0 && await s.page.locator('[data-field=radius]').count() === 0);
+    const adv = await cnt(s.page, ''), advPal = await s.page.locator('[data-add]').count();
+    await s.page.click('[data-mode=easy]'); const easy = await cnt(s.page, '');
+    assert(easy < adv, easy + '<' + adv); assert(await cnt(s.page, 'shadow') === 0 && await cnt(s.page, 'radius') === 0);
     assert(await s.page.locator('[data-add]').count() < advPal); assert(await s.page.locator('[data-act=in]').count() === 0);
     await s.page.click('[data-mode=advanced]');
     await s.page.locator('[data-t=content]').first().click(); // قسم المحتوى
     await s.page.evaluate(() => { const c = window.__ui.core; c.select(c.tree().find((r) => r.t === 'content').id); });
-    assert(await s.page.locator('[data-field=layout]').count() === 0 && await s.page.locator('[data-field=cols]').count() === 0); assert(await s.page.locator('[data-act=in]').count() === 0);
-    await s.page.click('[data-mode=free]'); assert(await s.page.locator('[data-field=layout]').count() === 1 && await s.page.locator('[data-field=cols]').count() === 1); assert(await s.page.locator('[data-act=in]').count() === 1);
+    assert(await cnt(s.page, 'layout') === 0 && await cnt(s.page, 'cols') === 0); assert(await s.page.locator('[data-act=in]').count() === 0);
+    await s.page.click('[data-mode=free]'); assert(await cnt(s.page, 'layout') === 1 && await cnt(s.page, 'cols') === 1); await tab(s.page, 'layout'); assert(await s.page.locator('[data-act=in]').count() === 1);
     await s.page.selectOption('[data-field=layout] select', 'grid'); await s.page.fill('[data-field=cols] input', '2');
     const disp = await s.f.locator('[data-t=content] > .dn-in').first().evaluate((e) => getComputedStyle(e).display); assert.strictEqual(disp, 'grid'); await s.close();
+  });
+  t('الواجهة الجديدة: 4 تبويبات للخصائص مع مجموعات قابلة للطي، وتبديل التبويب يغيّر الحقول فقط', async () => {
+    const s = await open(); await s.page.click('[data-add=collection]');
+    assert.strictEqual(await s.page.locator('[data-itab]').count(), 4);
+    assert(await s.page.locator('[data-field=title]').count() === 1 && await s.page.locator('[data-field=cols]').count() === 0);   // المحتوى: العنوان لا الأعمدة
+    await tab(s.page, 'layout'); assert(await s.page.locator('[data-field=cols]').count() === 1 && await s.page.locator('[data-field=title]').count() === 0);
+    await tab(s.page, 'appearance'); assert(await s.page.locator('[data-field=bg]').count() === 1);
+    await tab(s.page, 'responsive'); assert(await s.page.locator('[data-field=hidden]').count() === 1);
+    await tab(s.page, 'appearance'); const g = s.page.locator('[data-grp]').first(); await g.locator('summary').click();
+    assert.strictEqual(await g.evaluate((e) => e.open), false); await tab(s.page, 'layout'); await tab(s.page, 'appearance');
+    assert.strictEqual(await s.page.locator('[data-grp]').first().evaluate((e) => e.open), false);      // حالة الطي تُحفظ
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('الشريط العائم: يظهر فوق العنصر المحدد (إطار أخضر)، ويكرر/يخفي/ينقل/يحذف ويفتح الإعدادات', async () => {
+    const s = await open(); await s.page.click('[data-add=content]'); await s.page.click('[data-add=heading]');
+    const tb = s.page.locator('[data-r=ftb]'); await tb.waitFor({ state: 'visible' });
+    const hb = await s.f.locator('[data-t=heading]').boundingBox(), fb = await tb.boundingBox(), frb = await s.page.locator('.bld-frame').boundingBox();
+    assert(fb.y < hb.y + frb.y + 40 && fb.x >= frb.x - 2, JSON.stringify([fb, hb, frb]));
+    const col = await s.f.locator('[data-t=heading]').evaluate((e) => getComputedStyle(e).outlineColor); assert(/22, 163, 74/.test(col), col);
+    const n0 = await rows(s.page).count(); await s.page.click('[data-tb=dup]'); assert.strictEqual(await rows(s.page).count(), n0 + 1);
+    const off0 = await s.f.locator('.is-off').count(); await s.page.click('[data-tb=off]'); assert.strictEqual(await s.f.locator('.is-off').count(), off0 + 1);
+    await s.page.click('[data-tb=up]'); await s.page.click('[data-tb=set]'); assert(await s.page.locator('[data-itab=content].on').count() === 1);
+    await s.page.click('[data-tb=del]'); assert.strictEqual(await rows(s.page).count(), n0);
+    await s.page.evaluate(() => window.__ui.core.select(null)); assert.strictEqual(await s.page.locator('[data-r=ftb].on').count(), 0);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('مكتبة العناصر والقوالب الجاهزة، وطي/بحث هيكل الصفحة، وحالة النشر', async () => {
+    const s = await open(); const n0 = await rows(s.page).count();
+    assert(await s.page.locator('[data-r=library] [data-add]').count() >= 9 && await s.page.locator('[data-preset]').count() === 4);
+    await s.page.click('[data-preset=banner]');
+    const d = await design(s.page); const sec = d.pages[0].sections.pop(); assert.strictEqual(sec.t, 'content'); assert.deepStrictEqual(sec.c.map((c) => c.t), ['heading', 'text', 'button']);
+    assert.strictEqual(await rows(s.page).count(), n0 + 4);
+    await s.page.click('[data-preset=features]'); await s.page.click('[data-preset=carousel]');
+    const last = (await design(s.page)).pages[0].sections.pop(); assert.strictEqual(last.t, 'collection'); assert.strictEqual(last.p.layout, 'slider');
+    const secRow = rows(s.page).nth(n0); await secRow.locator('[data-act=fold]').click(); assert.strictEqual(await rows(s.page).count(), n0 + 6, 'fold');
+    await secRow.locator('[data-act=fold]').click();
+    await s.page.fill('[data-r=tree-search]', 'زر'); assert.strictEqual(await rows(s.page).count(), 1); await s.page.fill('[data-r=tree-search]', '');
+    await saved(s.page); assert(await s.page.locator('[data-r=unpub]').isVisible()); assert(!(await s.page.locator('[data-r=pubstate]').isVisible()));
+    await s.page.click('[data-r=publish]'); await s.page.click('[data-r=publish-confirm]');
+    await s.page.waitForFunction(() => document.querySelector('[data-r=pubstate]').style.display !== 'none', null, { timeout: 4000 });
+    assert(!(await s.page.locator('[data-r=unpub]').isVisible()));
+    assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('تعارض الحفظ: يظهر حوار، وتحميل نسخة السيرفر يستبدل العمل، والكتابة فوقها تنجح', async () => {
     const s = await open(); await s.page.click('[data-add=content]'); await saved(s.page);

@@ -22,9 +22,9 @@
     density: { compact: '.75', cozy: '1', airy: '1.35' },
     border: { none: '0', thin: '1px', bold: '2px' }
   };
-  var EDITOR_CSS = '[data-n]{cursor:pointer}[data-n]:hover{outline:2px dashed rgba(37,99,235,.55);outline-offset:-2px}.is-sel{outline:2px solid #2563eb!important;outline-offset:-2px}' +
+  var EDITOR_CSS = '[data-n]{cursor:pointer}[data-n]:hover{outline:2px dashed rgba(22,163,74,.55);outline-offset:-2px}.is-sel{outline:2px solid #16a34a!important;outline-offset:-2px}' +
     '.is-off{opacity:.35;outline:1px dashed #94a3b8}[data-locked]{cursor:not-allowed}.dn-empty{padding:3rem 1rem;text-align:center;color:#64748b;border:2px dashed #cbd5e1;margin:1rem;border-radius:12px;font:600 14px system-ui}' +
-    '.dn-drop-before{box-shadow:0 -3px 0 #2563eb}.dn-drop-after{box-shadow:0 3px 0 #2563eb}.dn-drop-inside{outline:3px solid #2563eb!important;outline-offset:-3px}';
+    '.dn-drop-before{box-shadow:0 -3px 0 #16a34a}.dn-drop-after{box-shadow:0 3px 0 #16a34a}.dn-drop-inside{outline:3px solid #16a34a!important;outline-offset:-3px}';
   var BASE_CSS = '.dn-page{direction:rtl;font-family:var(--f-body);font-size:var(--fs);color:var(--c-text);background:var(--c-bg);min-height:100%;box-sizing:border-box}' +
     '.dn-page *,.dn-page *::before,.dn-page *::after{box-sizing:border-box}.dn-page img{max-width:100%;display:block}' +
     '.dn-s{display:block}.dn-in{display:flex;flex-direction:column;margin-inline:auto;width:100%;max-width:var(--container)}' +
@@ -272,7 +272,7 @@
         }
         case 'block': {
           var inner = (host.renderBlock && !o.placeholders) ? host.renderBlock(p.block, node, { editor: !!o.editor }) : null;
-          if (typeof inner !== 'string') inner = o.editor ? '<div class="dn-ph">كتلة الرئيسية: ' + esc(p.block || '') + '</div>' : '';
+          if (typeof inner !== 'string') inner = o.editor ? '<div class="dn-ph">كتلة الرئيسية: ' + esc((host.blockLabel && host.blockLabel(p.block)) || p.block || '') + '</div>' : '';
           return '<section class="' + cx(node, 'dn-s', o) + '"' + ea + '><div class="dn-in">' + inner + '</div></section>';
         }
       }
