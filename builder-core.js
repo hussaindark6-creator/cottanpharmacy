@@ -62,7 +62,7 @@
 
     function emit(type, extra) {
       var e = { type: type, rev: revision }; if (extra) for (var k in extra) e[k] = extra[k];
-      listeners.slice().forEach(function (fn) { try { fn(e); } catch (x) { /* مشترك معطوب لا يوقف المحرر */ } });
+      listeners.slice().forEach(function (fn) { try { fn(e); } catch (x) { if (typeof console !== 'undefined' && console.error) console.error('builder listener error:', x && x.stack || x); /* مشترك معطوب لا يوقف المحرر */ } });
     }
     function subscribe(fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; }
 

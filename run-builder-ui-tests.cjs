@@ -398,7 +398,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert(await s.page.locator('.bld-tabs').isVisible()); assert(!(await s.page.locator('.bld-panel.nav').isVisible())); assert(await s.page.locator('.bld-canvas').isVisible());
     await s.page.click('[data-tab=nav]'); assert(await s.page.locator('.bld-panel.nav').isVisible()); assert(!(await s.page.locator('.bld-canvas').isVisible()));
     await s.page.click('[data-add=content]'); await s.page.click('[data-add=heading]');
-    await s.page.click('[data-tab=insp]'); assert(await s.page.locator('[data-f=text]').isVisible()); await s.page.fill('[data-f=text]', 'من الجوال');
+    await s.page.click('[data-tab=nav]'); assert(await s.page.locator('[data-f=text]').isVisible()); await s.page.fill('[data-f=text]', 'من الجوال');
     await s.page.click('[data-tab=canvas]'); assert.strictEqual((await s.f.locator('[data-t=heading]').textContent()).trim(), 'من الجوال');
     const ov = await s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); assert(ov <= 0, 'overflow ' + ov);
     assert.deepStrictEqual(s.errors, []); await s.close();
