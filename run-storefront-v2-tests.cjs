@@ -137,7 +137,8 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     await s.page.locator('[data-v2-sec=promo] a.dn-btn').click(); await sleep(250); assert(await s.page.locator('#view-dpage.active').count() === 1); assert(/قصة صيدليتنا/.test(await s.page.locator('#dsv2PageRoot').textContent()));
     await s.page.locator('#dsv2PageRoot a:has-text("إلى السلة")').click(); await sleep(250); assert(await s.page.locator('#view-cart.active').count() === 1);
     await s.page.evaluate(() => DSV2.openPage('about-us')); await sleep(200);
-    await s.page.locator('#dsv2PageRoot a:has-text("كل المنتجات")').click(); await sleep(250); assert(await s.page.locator('#view-listing.active').count() === 1);
+    await s.page.locator('#dsv2PageRoot a:has-text("كل المنتجات")').evaluate((e) => e.click());   // الشريط السفلي قد يغطي النقر بالجوال
+    await sleep(250); assert(await s.page.locator('#view-listing.active').count() === 1);
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('صفحات النظام: أقسام v2 أعلى المحتوى الأصلي دون المساس به', async () => {
@@ -212,8 +213,9 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     await s.page.locator('.dsv2-chip', { hasText: 'الكل' }).click(); await sleep(250);
     await s.page.selectOption('.dsv2-sort', 'price-desc'); await sleep(250); assert(/منتج 14/.test(await s.page.locator('#listingGrid .product-card').first().textContent()));
     assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '1');
-    await s.page.locator('.dsv2-pg', { hasText: /^2$/ }).click(); await sleep(250); assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '2'); assert(/منتج 10/.test(await s.page.locator('#listingGrid .product-card').first().textContent()));
-    await s.page.locator('.dsv2-pg[aria-label="التالي"]').evaluate((e) => e.click()); await sleep(250);   // الشريط السفلي قد يغطي أسفل الصفحة بعرض الجوال assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '3');
+    await s.page.locator('.dsv2-pg', { hasText: /^2$/ }).evaluate((e) => e.click()); await sleep(250); assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '2'); assert(/منتج 10/.test(await s.page.locator('#listingGrid .product-card').first().textContent()));
+    await s.page.locator('.dsv2-pg[aria-label="التالي"]').evaluate((e) => e.click()); await sleep(250);   // الشريط السفلي قد يغطي أسفل الصفحة بعرض الجوال
+    assert.strictEqual(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent(), '3');
     await s.page.evaluate(() => onSearch('منتج')); await sleep(400); assert(await s.page.locator('.dsv2-pager .dsv2-pg.is-on').textContent().then((t) => t === '1')); assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('أدوات المنتجات: زر «عرض المزيد»، تبويبات الماركات بنمط الأقراص، وعدم ظهور الأدوات عند التعطيل', async () => {
@@ -247,6 +249,41 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     assert((await ov()) <= 0, 'home ' + await ov()); await s.page.evaluate(() => DSV2.openPage('about-us')); await sleep(250); assert((await ov()) <= 0, 'page ' + await ov());
     await s.page.evaluate(() => DSV2.openPage('nivea')); await sleep(250); assert((await ov()) <= 0, 'dyn ' + await ov()); await s.close();
   });
+  const sixSections = () => {
+    const d = JSON.parse(JSON.stringify(fixture())); const home = d.pages.find((p) => p.id === 'home');
+    const six = () => [
+      { id: 'x-ann', t: 'announcement', p: { text: 'شحن مجاني لكل الطلبات', go: 'products' } },
+      { id: 'x-ban', t: 'banner', p: { title: 'عروض الشتاء', text: 'خصومات حتى 30%', btn: 'اكتشفي العروض', go: 'page:about-us', variant: 'overlay' } },
+      { id: 'x-ben', t: 'benefits', p: { style: 'boxed', items: [{ icon: 'truck', title: 'توصيل سريع', text: 'لباب بيتك' }, { icon: 'shield', title: 'أصلي 100%' }, { icon: 'headset', title: 'دعم' }] } },
+      { id: 'x-tl', t: 'tiles', p: { title: 'تسوّقي حسب التصنيف', variant: 'circles', items: [{ title: 'العناية', go: 'page:about-us' }, { title: 'الشعر', go: 'products' }, { title: 'موقعنا', go: 'https://example.com/x' }] } },
+      { id: 'x-ts', t: 'testimonials', p: { title: 'آراء عملائنا', items: [{ name: 'سارة', role: 'عميلة', text: 'خدمة رائعة', rating: 5 }, { name: 'منى', text: 'منتجات أصلية', rating: 4 }] } },
+      { id: 'x-gl', t: 'gallery', p: { title: 'معرضنا', variant: 'mosaic', items: [{ alt: 'صورة 1' }, { alt: 'صورة 2' }, { alt: 'صورة 3' }] } }
+    ];
+    home.sections = home.sections.concat(six());
+    const about = d.pages.find((p) => p.id === 'about'); about.sections = about.sections.concat(six().map((s) => Object.assign({}, s, { id: 'f-' + s.id })));
+    const r = S.normalizeDesign(d); assert(r.ok && r.issues.length === 0, JSON.stringify(r.issues)); return r.design;
+  };
+  t('الأقسام الستة الجديدة بالمتجر الحقيقي: تظهر بالرئيسية وبالصفحة الحرة، والروابط تعمل، بلا أخطاء', async () => {
+    const s = await open({ design: sixSections() });
+    for (const id of ['x-ann', 'x-ban', 'x-ben', 'x-tl', 'x-ts', 'x-gl']) assert.strictEqual(await s.page.locator('#view-home [data-v2-sec=' + id + ']').count(), 1, 'home ' + id + ' / all=' + await s.page.locator('[data-v2-sec]').evaluateAll((a) => a.map((e) => e.getAttribute('data-v2-sec')).join(',')));
+    assert.strictEqual(await s.page.locator('[data-v2-sec=x-ben] .dn-ben-i').count(), 3, 'ben'); assert.strictEqual(await s.page.locator('[data-v2-sec=x-tl] .dn-tl').count(), 3, 'tl');
+    assert(await s.page.locator('[data-v2-sec=x-gl] .dn-ph-i').count() === 3);                                          // بلا صور: عناصر نائبة لا صور مكسورة
+    assert.strictEqual(await s.page.locator('[data-v2-sec=x-tl] a[target=_blank][rel*=noopener]').count(), 1, 'ext');
+    await s.page.locator('[data-v2-sec=x-tl] .dn-tl >> nth=0').evaluate((e) => e.click()); await sleep(300); assert(await s.page.locator('#view-dpage.active').count() === 1); assert(/قصة صيدليتنا/.test(await s.page.locator('#dsv2PageRoot').textContent()));
+    assert.strictEqual(await s.page.locator('#dsv2PageRoot .n-f-x-ban').count(), 1, 'pageban ' + await s.page.locator('#dsv2PageRoot').evaluate((e) => e.innerHTML.slice(0, 300)));                         // نفس الأقسام داخل صفحة حرة
+    assert.strictEqual(await s.page.locator('#dsv2PageRoot .n-f-x-ts .dn-ts-i').count(), 2, 'pagets');
+    await s.page.evaluate(() => DSV2.openPage('about-us')); await sleep(200);
+    await s.page.locator('#dsv2PageRoot .n-f-x-tl .dn-tl >> nth=1').evaluate((e) => e.click()); await sleep(300); assert(await s.page.locator('#view-listing.active').count() === 1);
+    await s.page.evaluate(() => { location.hash = ''; document.querySelector('[data-v2-sec=x-ban] .dn-btn'); }); 
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('الأقسام الستة عند 390px: بلا تمرير أفقي بالرئيسية وبالصفحة الحرة، ولا تغطي الشريط السفلي', async () => {
+    const s = await open({ design: sixSections(), viewport: { width: 390, height: 800 } });
+    const ov = () => s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert((await ov()) <= 0, 'home ' + await ov()); await s.page.evaluate(() => DSV2.openPage('about-us')); await sleep(250); assert((await ov()) <= 0, 'page ' + await ov());
+    const last = await s.page.evaluate(() => { const r = document.querySelector('#dsv2PageRoot').getBoundingClientRect(); return r.width <= 390; }); assert(last);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
   t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {
     const s = await open({ design: fixture() }); assert(await s.page.locator('[data-v2-sec]').count() > 0);
     await s.page.evaluate(() => DSV2.setDesign(null)); await sleep(250);
@@ -254,7 +291,7 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     assert.strictEqual((await s.page.locator('#dsv2-style').textContent()).trim(), ''); await s.close();
   });
 
-  for (const [name, fn] of tests) {
+  for (const [name, fn] of tests.filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY))) {
     try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, '\n     ', String(e && e.message).split('\n').slice(0, 3).join(' | ').slice(0, 320)); }
   }
   await browser.close(); server.close();

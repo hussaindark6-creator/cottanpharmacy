@@ -352,5 +352,25 @@ t('الأجزاء: حفظ قسم كجزء وإدراجه بمعرّفات جدي
   assert(b.removePart(p.id).ok); assert.strictEqual(b.getDesign().parts.length, 0); stable(b);
 });
 
+// ---------- المُصيِّر: الأقسام الجديدة (هيكل، تهريب، روابط، عناصر نائبة) ----------
+const emb = (sec) => { const d = J(S.defaultDesign()); const r = DR.create(S, {}).renderEmbed(d, [S.normalizeDesign(Object.assign(J(d), { pages: [{ id: 'home', kind: 'system', sections: [sec] }] })).design.pages[0].sections[0]], {}); return r; };
+t('مُصيِّر الأقسام الجديدة: هيكل كل قسم وعدد عناصره', () => {
+  assert(/dn-ann/.test(emb({ id: 'a', t: 'announcement', p: { text: 'مرحباً' } }).html));
+  const bn = emb({ id: 'b', t: 'banner', p: { title: 'عنوان', text: 'وصف', btn: 'زر', go: 'products', variant: 'overlay' } }).html; assert(/dn-bn-overlay/.test(bn) && /<h2>عنوان<\/h2>/.test(bn) && /data-go="products"/.test(bn));
+  const be = emb({ id: 'c', t: 'benefits', p: { style: 'boxed', items: [{ icon: 'truck', title: 'أ' }, { icon: 'shield', title: 'ب' }, { title: 'ج' }] } }); assert.strictEqual((be.html.match(/class="dn-ben-i"/g) || []).length, 3); assert(/dn-ben-boxed/.test(be.html) && (be.html.match(/<svg/g) || []).length === 2);
+  const tl = emb({ id: 'd', t: 'tiles', p: { variant: 'cards', items: [{ title: 'أ' }, { title: 'ب' }] } }).html; assert((tl.match(/class="dn-tl dn-tl-cards"/g) || []).length === 2);
+  const ts = emb({ id: 'e', t: 'testimonials', p: { items: [{ name: 'س', text: 'ممتاز', rating: 4 }] } }).html; assert(/--r:80%/.test(ts) && /<blockquote>ممتاز/.test(ts));
+  const gl = emb({ id: 'f', t: 'gallery', p: { variant: 'mosaic', items: [{ alt: 'a' }, { alt: 'b' }, { alt: 'c' }] } }).html; assert(/dn-gl-mosaic/.test(gl) && (gl.match(/dn-gl-i/g) || []).length === 3);
+});
+t('مُصيِّر الأقسام الجديدة: تهريب HTML وروابط آمنة (https تفتح بنافذة جديدة بلا opener)، وبلا صور = عناصر نائبة', () => {
+  const evil = '<img src=x onerror=alert(1)>"\'';
+  const html = [emb({ id: 'a', t: 'announcement', p: { text: evil } }), emb({ id: 'b', t: 'banner', p: { title: evil, text: evil, btn: evil } }), emb({ id: 'c', t: 'benefits', p: { items: [{ title: evil, text: evil }] } }), emb({ id: 'd', t: 'tiles', p: { title: evil, items: [{ title: evil, text: evil }] } }), emb({ id: 'e', t: 'testimonials', p: { items: [{ name: evil, text: evil, role: evil }] } }), emb({ id: 'f', t: 'gallery', p: { title: evil, items: [{ alt: evil }] } })].map((r) => r.html).join('');
+  assert(!/<img[^>]*onerror/i.test(html) && !/<script/i.test(html) && !/onerror=alert\(1\)"/.test(html), 'escape');   // المخطط ينقّي < > والمُصيِّر يهرّب الباقي
+  const lk = emb({ id: 'g', t: 'tiles', p: { items: [{ title: 'x', go: 'https://example.com/a' }, { title: 'y', go: 'page:about-us' }, { title: 'z', go: 'javascript:alert(1)' }] } }).html;
+  assert(/href="https:\/\/example\.com\/a" target="_blank" rel="noopener noreferrer"/.test(lk) && /data-go="page:about-us"/.test(lk) && !/javascript:/.test(lk));
+  assert(/dn-ph-i/.test(emb({ id: 'h', t: 'tiles', p: { variant: 'circles', items: [{ title: 'العناية' }] } }).html));       // بلا صورة: حرف نائب
+  assert(/dn-ph-i/.test(emb({ id: 'i', t: 'gallery', p: { items: [{ alt: 'x' }] } }).html));
+});
+
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
 process.exit(fail ? 1 : 0);

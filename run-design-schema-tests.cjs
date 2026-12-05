@@ -228,5 +228,31 @@ t('المقطع المولَّد داخل worker.js يمر فحص الصياغة
   fs.writeFileSync('/tmp/_w_check.js', out); require('child_process').execFileSync('node', ['--check', '/tmp/_w_check.js']);
 });
 
+// ---------- البند 2: الأقسام الستة الجديدة (items) ----------
+function homeWith(sec) { const d = J(D.defaultDesign()); d.pages.find((p) => p.id === 'home').sections = [sec]; return D.normalizeDesign(d); }
+t('items: تطبيع العناصر — الحقول المعلنة فقط، غير الكائنات تُسقط، والحد الأقصى يُقصّ', () => {
+  const items = []; for (let i = 0; i < 14; i++) items.push({ title: 'عنصر ' + i, evil: '<script>', go: 'products' }); items.push('نص', null, 5);
+  const r = homeWith({ id: 'tl', t: 'tiles', p: { items: items, variant: 'cards' } }); assert(r.ok);
+  const n = r.design.pages.find((p) => p.id === 'home').sections[0]; assert.strictEqual(n.p.items.length, 10);       // حد tiles = 10
+  assert(n.p.items.every((it) => !('evil' in it) && it.go === 'products' && /^عنصر/.test(it.title)));
+});
+t('items: قيم غير صالحة تُسقط (رابط خطر، صورة خطرة، تقييم خارج المدى، أيقونة مجهولة، نوع/نمط مجهول)', () => {
+  const r = homeWith({ id: 'ts', t: 'testimonials', p: { style: 'hacked', items: [{ name: 'سارة', text: 'جميل', rating: 9 }, { name: 'منى', rating: 4 }] } }); assert(r.ok);
+  const n = r.design.pages.find((p) => p.id === 'home').sections[0]; assert.notStrictEqual(n.p.style, 'hacked'); assert.strictEqual(n.p.style, undefined); assert(n.p.items.length === 2 && n.p.items[0].rating === 5 && n.p.items[1].rating === 4);   // التقييم يُقصّ للمدى 1–5
+  const g = homeWith({ id: 'gl', t: 'gallery', p: { items: [{ img: 'javascript:alert(1)', alt: 'x' }, { img: 'data:text/html,<script>1</script>', alt: 'y' }, { alt: 'z', go: 'javascript:alert(1)' }] } }).design.pages.find((p) => p.id === 'home').sections[0];
+  assert(g.p.items.length === 3 && g.p.items.every((it) => !it.img && !it.go), JSON.stringify(g.p.items));
+  const b = homeWith({ id: 'bf', t: 'benefits', p: { items: [{ icon: 'rocket', title: 'أ' }, { icon: 'truck', title: 'ب' }] } }).design.pages.find((p) => p.id === 'home').sections[0];
+  assert.strictEqual(b.p.items[0].icon, undefined); assert.strictEqual(b.p.items[0].title, 'أ'); assert.strictEqual(b.p.items[1].icon, 'truck');
+});
+t('items: حدود أعداد كل قسم (مزايا 6، آراء 8، معرض 12، تصنيفات 10) ولا عناصر داخل القسم (لا children)', () => {
+  const mk = (type, n) => { const items = []; for (let i = 0; i < n; i++) items.push({ title: 't' + i, text: 'x', alt: 'a' + i, name: 'n' + i }); return homeWith({ id: type, t: type, p: { items } }).design.pages.find((p) => p.id === 'home').sections[0].p.items.length; };
+  assert.strictEqual(mk('benefits', 20), 6); assert.strictEqual(mk('testimonials', 20), 8); assert.strictEqual(mk('gallery', 30), 12); assert.strictEqual(mk('tiles', 30), 10);
+  const r = homeWith({ id: 'bn', t: 'banner', p: { title: 'a' }, c: [{ id: 'h', t: 'heading', p: { text: 'x' } }] }); assert(!r.design.pages.find((p) => p.id === 'home').sections[0].c);
+});
+t('الأقسام الجديدة: كل نوع بقيمه الافتراضية من المحرر صالح بلا ملاحظات، ومخفي/حجم مجهول يُرفض', () => {
+  const BC = (() => { const c = {}; vm.createContext(c); ['look-registry.js', 'design-schema.js', 'builder-core.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c)); return c.BuilderCore; })();
+  ['announcement', 'banner', 'benefits', 'tiles', 'testimonials', 'gallery'].forEach((ty) => { const r = homeWith({ id: ty, t: ty, p: J(BC.NEW_DEFAULTS[ty]) }); assert(r.ok && r.issues.length === 0, ty + JSON.stringify(r.issues)); });
+});
+
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
 process.exit(fail ? 1 : 0);

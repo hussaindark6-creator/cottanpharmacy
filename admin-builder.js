@@ -593,6 +593,7 @@
         var c;
         if (def.t === 'enum') { c = h('select', { disabled: locked, 'data-item': i + ':' + name, onchange: function () { it[name] = c.value; push(); } }); def.v.forEach(function (o) { c.appendChild(h('option', { value: o, text: ({ truck: 'توصيل', shield: 'أمان', refresh: 'استرجاع', headset: 'دعم', leaf: 'طبيعي', star: 'نجمة', gift: 'هدية', heart: 'قلب', clock: 'وقت', percent: 'خصم', pill: 'دواء', drop: 'قطرة' })[o] || o })); }); c.value = it[name] || def.v[0]; }
         else if (def.t === 'int') { c = h('input', { type: 'number', disabled: locked, min: def.min, max: def.max, 'data-item': i + ':' + name, value: it[name] === undefined ? '' : it[name], oninput: function () { if (c.value === '') delete it[name]; else it[name] = Number(c.value); push(); } }); }
+        else if (def.t === 'go') { c = goSelect(it[name], locked, { 'data-item': i + ':' + name }, function (v) { if (v === '') delete it[name]; else it[name] = v; push(true); }); }
         else { c = h('input', { type: 'text', disabled: locked, 'data-item': i + ':' + name, maxlength: def.max || 300, dir: (def.t === 'image' || def.t === 'go') ? 'ltr' : 'rtl', placeholder: def.t === 'image' ? 'رابط الصورة' : (def.t === 'go' ? 'رابط/صفحة' : ''), value: it[name] || '', oninput: function () { if (c.value === '') delete it[name]; else it[name] = c.value; push(); } }); }
         return h('div', { class: 'ibx-f' }, [h('span', { class: 'ibx-l', text: LABELS_IT[name] || name }), c]);
       }
@@ -610,7 +611,8 @@
         if (!list.length) holder.appendChild(h('div', { class: 'src', text: 'لا توجد عناصر بعد.' }));
         addBtn.disabled = locked || list.length >= (f.max || 12);
       }
-      var addBtn = h('button', { class: 'bld-btn', 'data-item-add': f.key, text: '＋ إضافة عنصر', onclick: function () { var it = {}; Object.keys(f.itemFields || {}).forEach(function (k) { var d0 = f.itemFields[k]; if (d0.t === 'text') it[k] = k === 'title' ? 'عنوان' : ''; if (d0.t === 'enum') it[k] = d0.v[0]; }); Object.keys(it).forEach(function (k) { if (it[k] === '') delete it[k]; }); list.push(it); push(true); } });
+      var addBtn = h('button', { class: 'bld-btn', 'data-item-add': f.key, text: '＋ إضافة عنصر', onclick: function () { var it = {}; Object.keys(f.itemFields || {}).forEach(function (k) { var d0 = f.itemFields[k]; if (d0.t === 'text') it[k] = k === 'title' ? 'عنوان' : ''; if (d0.t === 'enum') it[k] = d0.v[0]; }); Object.keys(it).forEach(function (k) { if (it[k] === '') delete it[k]; });
+          if (!Object.keys(it).length) { var tk = Object.keys(f.itemFields || {}).filter(function (k) { return f.itemFields[k].t === 'text'; })[0]; if (tk) it[tk] = tk === 'alt' ? 'صورة جديدة' : 'عنصر جديد'; } list.push(it); push(true); } });
       box.appendChild(holder); box.appendChild(addBtn); rebuildList(); return box;
     }
 
@@ -639,6 +641,22 @@
       if (ov) return ['مخصّص', true];
       return [f.source ? SRC_LABEL[f.source] || f.source : 'افتراضي', false];
     }
+    // قائمة الروابط: مسارات المتجر + صفحاتي (page:slug) + رابط خارجي/اتصال عبر نافذة صغيرة
+    function goSelect(cur, locked, attrs, onPick) {
+      var sel = h('select', Object.assign({ disabled: locked }, attrs || {})), pages = core.getDesign().pages.filter(function (p) { return p.kind !== 'system'; });
+      sel.appendChild(h('option', { value: '', text: '— بلا رابط —' }));
+      var g1 = h('optgroup', { label: 'صفحات المتجر' }); Object.keys(ROUTE_LABELS).forEach(function (rt) { g1.appendChild(h('option', { value: rt, text: ROUTE_LABELS[rt] })); }); sel.appendChild(g1);
+      if (pages.length) { var g2 = h('optgroup', { label: 'صفحاتي' }); pages.forEach(function (p) { g2.appendChild(h('option', { value: 'page:' + p.slug, text: p.title })); }); sel.appendChild(g2); }
+      sel.appendChild(h('option', { value: '__ext', text: '✎ رابط خارجي (https) أو اتصال…' }));
+      if (cur && !sel.querySelector('option[value="' + String(cur).replace(/"/g, '') + '"]')) sel.insertBefore(h('option', { value: cur, text: cur }), sel.lastChild);
+      sel.value = cur || '';
+      sel.onchange = function () {
+        var v = sel.value;
+        if (v === '__ext') { v = (prompt('اكتبي الرابط (يبدأ بـ https://) أو رقم اتصال (tel:+9665…)', cur && /^(https:|tel:)/.test(cur) ? cur : 'https://') || '').trim(); if (!v) { sel.value = cur || ''; return; } }
+        onPick(v);
+      };
+      return sel;
+    }
     function fieldEl(ins, f) {
       var st = core.getState(), dev = st.device, locked = ins.locked || ins.lockedByParent;
       var wrap = h('div', { class: 'bld-f', 'data-field': f.key });
@@ -664,12 +682,7 @@
       } else if (f.type === 'text' || f.type === 'image') {
         ctl = h('input', { type: 'text', 'data-f': f.key, disabled: locked, maxlength: f.max || 300, placeholder: f.type === 'image' ? 'رابط الصورة (من صور متجرك)' : '', dir: f.type === 'image' ? 'ltr' : 'rtl', value: cur === undefined ? '' : cur, oninput: function () { if (ctl.value === '' && f.type === 'image') doOp(core.resetProp(ins.id, f.key, dev)); else commit(ctl.value, ctl); } });
       } else if (f.type === 'go') {
-        ctl = h('select', { 'data-f': f.key, disabled: locked });
-        ctl.appendChild(h('option', { value: '', text: '— بلا رابط —' }));
-        Object.keys(ROUTE_LABELS).forEach(function (rt) { ctl.appendChild(h('option', { value: rt, text: ROUTE_LABELS[rt] })); });
-        if (cur && !ROUTE_LABELS[cur]) ctl.appendChild(h('option', { value: cur, text: cur }));
-        ctl.value = cur === undefined ? '' : cur;
-        ctl.onchange = function () { if (ctl.value === '') doOp(core.resetProp(ins.id, f.key, dev)); else commit(ctl.value, ctl); };
+        ctl = goSelect(cur, locked, { 'data-f': f.key }, function (v) { if (v === '') doOp(core.resetProp(ins.id, f.key, dev)); else { var r = commit(v, ctl); if (!r.ok) ctl.value = cur || ''; } });
       } else if (f.type === 'cardref') {
         ctl = h('select', { 'data-f': f.key, disabled: locked });
         f.options.forEach(function (id, i) { ctl.appendChild(h('option', { value: id, text: f.optionLabels[i] || id })); });
