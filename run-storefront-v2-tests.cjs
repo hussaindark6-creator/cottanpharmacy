@@ -284,6 +284,65 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     const last = await s.page.evaluate(() => { const r = document.querySelector('#dsv2PageRoot').getBoundingClientRect(); return r.width <= 390; }); assert(last);
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
+  t('أنماط الشريط السفلي (كل قيم nav): تُطبَّق عبر applyLook، بلا تمرير أفقي عند 390، داخل الشاشة، لا تتداخل مع شريط السلة، والتنقل يعمل', async () => {
+    const d = fixture(); d.cartBar = { on: true, style: 'pill', label: 'اذهبي للسلة', showTotal: true };
+    const s = await open({ design: S.normalizeDesign(d).design, viewport: { width: 390, height: 800 } });
+    const values = await s.page.evaluate(() => LookRegistry.GROUPS.flatMap((g) => g.options).find((o) => o.key === 'nav').values.map((v) => v.v));
+    assert(values.length >= 18, values.join()); const fs2 = require('fs'); fs2.mkdirSync('/tmp/navshots', { recursive: true });
+    await s.page.evaluate(() => { addToCart('p1'); }); await sleep(250);
+    await s.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' });   // لقطات نظيفة: الطبقات المؤقتة لا تخص الشريط
+    for (const v of values) {
+      await s.page.evaluate((nv) => applyLook({ nav: nv }), v); await sleep(120);
+      assert.strictEqual(await s.page.evaluate(() => document.documentElement.getAttribute('data-lk-nav')), v, v);
+      const m = await s.page.evaluate(() => { const n = document.querySelector('.bottom-nav').getBoundingClientRect(), cb = document.querySelector('#dsv2CartBar'), c = cb && cb.getBoundingClientRect(); return { l: n.left, r: n.right, t: n.top, b: n.bottom, h: n.height, vw: innerWidth, vh: innerHeight, ov: document.documentElement.scrollWidth - document.documentElement.clientWidth, cbBottom: c ? c.bottom : null, items: Array.from(document.querySelectorAll('.bn-item')).filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width]; }) }; });
+      assert(m.ov <= 0, v + ' overflow ' + m.ov); assert(m.l >= -0.5 && m.r <= m.vw + 0.5, v + ' nav outside viewport ' + m.l + ',' + m.r); assert(m.b <= m.vh + 0.5 && m.h <= 90, v + ' nav size ' + m.h);
+      assert(m.items.every((it) => it[0] >= m.l - 1 && it[1] <= m.r + 1 && it[2] >= 24), v + ' item clipped ' + JSON.stringify(m.items));
+      if (m.cbBottom !== null) assert(m.cbBottom <= m.t + 1, v + ' cartbar overlaps nav: cartbar bottom ' + m.cbBottom + ' nav top ' + m.t);
+      await s.page.screenshot({ path: '/tmp/navshots/' + v + '.png', clip: { x: 0, y: 560, width: 390, height: 240 } });
+    }
+    await s.page.evaluate(() => applyLook({ nav: 'pill' })); await sleep(120);
+    await s.page.locator('#bn-categories').evaluate((e) => e.click()); await sleep(250); assert(await s.page.locator('#view-categories.active').count() === 1); assert(await s.page.locator('#bn-categories.active').count() === 1);
+    await s.page.locator('#bn-home').evaluate((e) => e.click()); await sleep(250); assert(await s.page.locator('#view-home.active').count() === 1 && await s.page.locator('#bn-home.active').count() === 1);
+    await s.page.evaluate(() => applyLook({ nav: 'notch' })); await sleep(120); assert.strictEqual(await s.page.locator('#bn-bundles').evaluate((e) => getComputedStyle(e).display), 'none');   // notch/fab يخفيان زر البكجات
+    await s.page.evaluate(() => applyLook({ nav: 'not-a-style' })); await sleep(120); assert.strictEqual(await s.page.evaluate(() => document.documentElement.getAttribute('data-lk-nav')), 'bubble');   // قيمة مجهولة ← الافتراضي
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('تصاميم صفحة المنتج (pdp): classic/split/sheet/minimal على المتجر الحقيقي — فتح المنتج والكمية والسلة والمفضلة، بلا تمرير أفقي عند 390 و1280', async () => {
+    const s = await open({ design: fixture(), viewport: { width: 390, height: 800 } });
+    await s.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' });
+    require('fs').mkdirSync('/tmp/pdpshots', { recursive: true });
+    const values = await s.page.evaluate(() => LookRegistry.GROUPS.flatMap((g) => g.options).find((o) => o.key === 'pdp').values.map((v) => v.v));
+    assert.deepStrictEqual(values, ['classic', 'split', 'sheet', 'minimal']);
+    for (const w of [390, 1280]) {
+      await s.page.setViewportSize({ width: w, height: 900 });
+      for (const v of values) {
+        await s.page.evaluate((nv) => { applyLook({ pdp: nv }); openProduct(findProduct ? (window.__pid || (window.__pid = products[0].id)) : products[0].id, true); }, v); await sleep(250);
+        assert.strictEqual(await s.page.evaluate(() => document.documentElement.getAttribute('data-lk-pdp')), v);
+        const m = await s.page.evaluate(() => ({ ov: document.documentElement.scrollWidth - document.documentElement.clientWidth, active: !!document.querySelector('#view-product.active'), name: (document.getElementById('pdName') || {}).textContent, img: (function () { const r = document.getElementById('pdImage').getBoundingClientRect(); return [r.width, r.height]; })(), buyNow: getComputedStyle(document.getElementById('pdBuyNow')).display, add: document.getElementById('pdAddBtn').getBoundingClientRect().width }));
+        assert(m.active && m.name, v + ' not open'); assert(m.ov <= 0, v + '@' + w + ' overflow ' + m.ov); assert(m.img[0] > 100 && m.img[1] > 100, v + ' image size'); assert(m.add > 80, v + ' add button');
+        assert.strictEqual(m.buyNow, v === 'split' ? 'block' : 'none', v + ' buy-now visibility');
+        await s.page.screenshot({ path: '/tmp/pdpshots/' + v + '-' + w + '.png' });
+      }
+    }
+    await s.page.setViewportSize({ width: 390, height: 800 });
+    for (const v of ['split', 'sheet', 'minimal']) {
+      await s.page.evaluate((nv) => { applyLook({ pdp: nv }); openProduct(window.__pid, true); }, v); await sleep(250);
+      const q0 = await s.page.locator('#pdQtyVal').textContent(); await s.page.evaluate(() => changePdQty(1)); assert.strictEqual(await s.page.locator('#pdQtyVal').textContent(), String(Number(q0) + 1), v + ' qty');
+      const c0 = await s.page.evaluate(() => Object.values(cart || {}).reduce((a, i) => a + (typeof i === 'number' ? i : (i.qty || i.quantity || 1)), 0));
+      await s.page.locator('#pdAddBtn').evaluate((e) => e.click()); await sleep(200);
+      const c1 = await s.page.evaluate(() => Object.values(cart || {}).reduce((a, i) => a + (typeof i === 'number' ? i : (i.qty || i.quantity || 1)), 0)); assert(c1 > c0, v + ' add to cart ' + c0 + '→' + c1);
+      const w0 = await s.page.evaluate(() => document.getElementById('pdWishBtn').classList.contains('on') || document.getElementById('pdWishBtn').className); await s.page.locator('#pdWishBtn').evaluate((e) => e.click()); await sleep(120);
+      assert.notStrictEqual(await s.page.evaluate(() => document.getElementById('pdWishBtn').classList.contains('on') || document.getElementById('pdWishBtn').className), w0, v + ' wish');
+      await s.page.locator('#pdWishBtn').evaluate((e) => e.click());
+    }
+    await s.page.evaluate(() => { applyLook({ pdp: 'split' }); openProduct(window.__pid, true); }); await sleep(250);
+    await s.page.locator('#pdBuyNow').evaluate((e) => e.click()); await sleep(300); assert(await s.page.locator('#view-cart.active').count() === 1, 'buy now → cart');
+    await s.page.evaluate(() => { applyLook({ pdp: 'minimal' }); openProduct(window.__pid, true); }); await sleep(250);
+    const vis = () => s.page.locator('#pdTabDesc').isVisible(); assert(await vis()); await s.page.locator('#view-product .pd-desc-title').evaluate((e) => e.click()); assert(!(await vis()), 'folded'); await s.page.locator('#view-product .pd-desc-title').evaluate((e) => e.click()); assert(await vis(), 'unfolded');
+    await s.page.evaluate(() => { applyLook({ pdp: 'classic' }); openProduct(window.__pid, true); }); await sleep(200);
+    assert(await vis()); await s.page.locator('#view-product .pd-desc-title').evaluate((e) => e.click()); assert(await vis(), 'classic must not fold');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
   t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {
     const s = await open({ design: fixture() }); assert(await s.page.locator('[data-v2-sec]').count() > 0);
     await s.page.evaluate(() => DSV2.setDesign(null)); await sleep(250);

@@ -887,6 +887,13 @@ function renderProductDetailDOM(p) {
     badgesEl.innerHTML = bs.join('');
   }
   updatePdWish();
+  // زر «اشتري الآن» (يظهر بتصميم pdp=split فقط عبر CSS؛ مخفي افتراضياً فلا يتغير أي متجر لا يفعّله)
+  const buyBox = document.querySelector('#view-product .pd-buy');
+  if (buyBox) {
+    let bn = document.getElementById('pdBuyNow');
+    if (!bn) { bn = document.createElement('button'); bn.id = 'pdBuyNow'; bn.type = 'button'; bn.className = 'pd-buy-now'; bn.textContent = 'اشتري الآن'; buyBox.appendChild(bn); }
+    bn.onclick = () => { if (!inStock) { openStockAlertModal(p.id); return; } addToCart(p.id, false, pdQty); if (typeof showView === 'function') showView('cart'); };
+  }
   addBtn.onclick = () => {
     if (inStock) { if (typeof flyToCart === 'function') flyToCart(document.querySelector('#pdImage img')); addToCart(p.id, false, pdQty); }
     else openStockAlertModal(p.id);
@@ -901,6 +908,15 @@ function renderProductDetailDOM(p) {
       if (slot) slot.innerHTML = extra;
     } else if (slot) { slot.innerHTML = ''; }
   } catch (e) { console.warn('[Theme Engine] خطأ في صفحة المنتج:', e); }
+}
+
+// طيّ/فتح وصف المنتج بتصميم pdp=minimal (بقية التصاميم لا تتأثر)
+if (!window.__pdFoldBound) {
+  window.__pdFoldBound = true;
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('#view-product .pd-desc-title') : null;
+    if (t && document.documentElement.getAttribute('data-lk-pdp') === 'minimal') t.parentNode.classList.toggle('pd-folded');
+  });
 }
 
 function openProduct(id, isUserClick = false) {
