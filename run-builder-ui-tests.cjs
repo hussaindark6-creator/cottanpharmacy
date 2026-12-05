@@ -236,6 +236,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await s.page.locator('[data-part] .bld-mini').click(); assert.strictEqual((await design(s.page)).parts.length, 0);
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
+  t('مكتبة القوالب: عشرة قوالب بمعاينات حقيقية، تأكيد من خطوتين، تطبيق كامل/هوية فقط، تراجع، وحفظ المسودة', async () => {
+    const s = await open(); await s.page.click('[data-r=templates]');
+    assert.strictEqual(await s.page.locator('[data-r=tpl-grid] [data-tpl]').count(), 10);
+    assert(await s.page.locator('[data-r=tpl-grid] .bld-tplf').count() >= 10);
+    const doc = await s.page.locator('[data-tpl=tpl-beauty] iframe').getAttribute('srcdoc'); assert(/dn-/.test(doc) && /B76E79|b76e79/i.test(doc));         // معاينة بنفس المُصيِّر وبهوية القالب
+    const before = await design(s.page);
+    await s.page.click('[data-tpl-apply=tpl-night]'); assert.strictEqual(JSON.stringify(await design(s.page)), JSON.stringify(before));                  // نقرة واحدة = لا تغيير
+    await s.page.click('[data-tpl-apply=tpl-night]');
+    let d = await design(s.page); assert.strictEqual(d.tokens['color.bg'], '#0F172A'); assert(d.pages.find((p) => p.id === 'home').sections.length >= 5); assert(d.cards.some((c) => c.layout === 'glass-layered'));
+    assert.strictEqual(await s.page.locator('[data-r=tpl-grid]').count(), 0);                                                                           // المعرض أُغلق
+    await s.page.waitForFunction(() => document.querySelector('.bld-frame').contentDocument.querySelectorAll('[data-t=banner],[data-t=collection]').length >= 2, null, { timeout: 5000 });
+    await s.page.click('[data-r=undo]'); assert.strictEqual(JSON.stringify(await design(s.page)), JSON.stringify(before), 'undo restores in one step');
+    await s.page.click('[data-r=templates]'); await s.page.click('[data-tpl-identity=tpl-lux]'); await s.page.click('[data-tpl-identity=tpl-lux]');
+    d = await design(s.page); assert.strictEqual(d.tokens['color.primary'], '#92400E'); assert.deepStrictEqual(d.pages, before.pages);
+    await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['color.primary'], '#92400E');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
   t('تعارض الحفظ: يظهر حوار، وتحميل نسخة السيرفر يستبدل العمل، والكتابة فوقها تنجح', async () => {
     const s = await open(); await s.page.click('[data-add=content]'); await saved(s.page);
     await s.page.evaluate(() => { window.__srv.forceConflict = true; }); await s.page.click('[data-add=heading]');

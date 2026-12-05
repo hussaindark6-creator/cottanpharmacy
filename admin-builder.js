@@ -44,6 +44,7 @@
     '.bld-frame[data-dev=tablet]{width:min(100%,768px)}.bld-frame[data-dev=mobile]{width:min(100%,390px)}',
     '.bld-h{padding:11px 14px;font-weight:800;border-bottom:1px solid var(--ln);background:#fff;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px}',
     // ---- مكتبة العناصر ----
+    '.bld-modal>div:has(.bld-tplg){max-width:880px}.bld-tplg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:10px}.bld-tpl{border:1px solid var(--ln);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;background:#fff}.bld-tpl-h{display:flex;align-items:baseline;gap:8px}.bld-tpl-h small{color:var(--mut)}.bld-tpl p{margin:0;font-size:12px;min-height:48px}.bld-tpl-a{display:flex;gap:6px;flex-wrap:wrap}.bld-tpl-a .bld-btn{flex:1;min-height:34px;padding:4px 8px;font-size:12.5px}.bld-tpl-th{height:150px}.bld-tplf{transform:scale(.25)!important;height:600px}',
     '.bld-pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px 12px 12px}.bld-pgrid.c2{grid-template-columns:repeat(2,1fr)}',
     '.bld-pick{border:1px solid var(--ln);background:#fff;border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:center;min-width:0}.bld-pick:hover:not(:disabled){border-color:var(--g2);background:var(--gl)}.bld-pick.on{border:2px solid var(--g);background:var(--gl);padding:4px}.bld-pick .pl{font-size:11.5px;line-height:1.3}',
     '.bld-th{position:relative;display:block;height:92px;overflow:hidden;border-radius:8px;background:#fafafa;border:1px solid #eef1ef}.bld-thf{position:absolute;top:0;right:0;width:900px;height:610px;border:0;transform:scale(.15);transform-origin:top right;pointer-events:none;background:#fff}',
@@ -112,6 +113,7 @@
     el.dev = h('div', { class: 'bld-seg', role: 'group', 'aria-label': 'الجهاز' }, [['desktop', '🖥️', 'ديسكتوب'], ['tablet', '▭', 'تابلت'], ['mobile', '📱', 'موبايل']].map(function (d) {
       return h('button', { 'data-dev': d[0], title: d[2], 'aria-label': d[2], text: d[1] + ' ' + d[2], onclick: function () { core.setDevice(d[0]); } });
     }));
+    el.tplBtn = h('button', { class: 'bld-btn', 'data-r': 'templates', text: '🧰 القوالب', title: 'قوالب كاملة جاهزة بشخصيات مختلفة', onclick: function () { openTemplates(); } });
     el.identity = h('button', { class: 'bld-btn', 'data-r': 'identity', text: '🎨 الهوية العامة', title: 'ألوان وخطوط وأشكال المتجر كله', onclick: function () { core.select(null); inspMode = inspMode === 'identity' ? 'element' : 'identity'; renderInspector(); renderTop(); } });
     el.mode = h('div', { style: 'display:none' }, [['easy', 'سهل', 'خيارات أساسية فقط'], ['advanced', 'متقدم', 'كل خيارات التنسيق والأدوات'], ['free', 'حر', 'تخطيطات حرة (شبكة/صفوف/قسمين) وتداخل الأقسام']].map(function (m) {
       return h('button', { 'data-mode': m[0], text: m[1], title: m[2], onclick: function () { core.setMode(m[0]); } });
@@ -126,7 +128,7 @@
     el.pubstate = h('span', { class: 'bld-chip ok', 'data-r': 'pubstate', text: '✓ منشور' });
     el.histBtn = h('button', { class: 'bld-btn hide-narrow', 'data-r': 'history', text: '🕘', title: 'سجل النسخ المنشورة', 'aria-label': 'سجل النسخ', onclick: function () { openHistory(); } });
     el.pub = h('button', { class: 'bld-btn primary', 'data-r': 'publish', text: '🚀 نشر الموقع', onclick: function () { openPublish(); } });
-    var top = h('div', { class: 'bld-top' }, [h('span', { class: 'bld-brand' }, ['🌿', h('span', { class: 'hide-mid', text: 'صيدلية القطن' })]), el.pub, el.shop, el.cards, el.pages, el.page, el.identity, el.undo, el.redo, h('span', { class: 'bld-sp' }), el.status, el.unpub, el.pubstate, el.histBtn, el.close]);
+    var top = h('div', { class: 'bld-top' }, [h('span', { class: 'bld-brand' }, ['🌿', h('span', { class: 'hide-mid', text: 'صيدلية القطن' })]), el.pub, el.shop, el.cards, el.pages, el.page, el.tplBtn, el.identity, el.undo, el.redo, h('span', { class: 'bld-sp' }), el.status, el.unpub, el.pubstate, el.histBtn, el.close]);
     el.notice = h('div', { class: 'bld-notice', 'data-r': 'notice' }, [h('span', { text: 'ℹ️ اسحبي العناصر لترتيبها، أو اختاري أي عنصر من المعاينة للتعديل. المسودة تُحفظ تلقائياً، وزر «نشر الموقع» يُظهر التصميم لزبائن المتجر.' }),
       h('button', { text: 'إخفاء', onclick: function () { el.notice.style.display = 'none'; } })]);
 
@@ -620,6 +622,34 @@
       var m = modal([h('h3', { text: 'حفظ كجزء قابل لإعادة الاستخدام' }), h('p', { class: 'src', text: 'يُحفظ بتصميمه ومحتواه ويظهر في «أجزائي» بمكتبة العناصر، ويمكنكِ إضافته لأي صفحة.' }), nm,
         h('div', { class: 'acts' }, [h('button', { class: 'bld-btn', text: 'إلغاء', onclick: function () { m.close(); } }), h('button', { class: 'bld-btn primary', 'data-r': 'part-save', text: '💾 حفظ', onclick: function () { var r = doOp(core.savePart(id, nm.value.trim())); if (r && r.ok) { m.close(); toast('تم حفظ الجزء'); } } })])]);
       setTimeout(function () { nm.focus(); nm.select(); }, 30);
+    }
+    // ---------- مكتبة القوالب الكاملة ----------
+    function tplPreview(t) {
+      var tmp = BC.create(S, JSON.parse(JSON.stringify(core.getDesign())), { mode: 'free' }); tmp.applyTemplate(t);
+      var d = tmp.getDesign(), home = d.pages.filter(function (p) { return p.id === 'home'; })[0], nodes = (home ? home.sections : []).filter(function (n) { return n.t !== 'block'; });
+      var out; try { out = renderer.renderEmbed(d, nodes, { editor: true }); } catch (e) { out = { html: '', css: '' }; }
+      var fr = h('iframe', { class: 'bld-thf bld-tplf', loading: 'lazy', sandbox: '', tabindex: '-1', 'aria-hidden': 'true', title: 'معاينة ' + t.name });
+      fr.srcdoc = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>html,body{margin:0;pointer-events:none}</style><style>' + renderer.baseCss(d) + out.css + '</style></head><body>' + out.html + '</body></html>';
+      return h('span', { class: 'bld-th bld-tpl-th' }, [fr]);
+    }
+    function openTemplates() {
+      var T = window.DesignTemplates; if (!T) { toast('مكتبة القوالب غير محمّلة'); return; }
+      var m, grid = h('div', { class: 'bld-tplg', 'data-r': 'tpl-grid' });
+      T.LIST.forEach(function (t) {
+        var sw = h('span', { class: 'bld-pal2' }, ['color.primary', 'color.secondary', 'color.accent', 'color.bg', 'color.text'].map(function (k) { return h('i', { style: 'background:' + t.tokens[k] }); }));
+        var ap = h('button', { class: 'bld-btn primary', 'data-tpl-apply': t.id, text: 'تطبيق كامل' }), idb = h('button', { class: 'bld-btn', 'data-tpl-identity': t.id, text: 'الهوية فقط' });
+        function arm(btn, only, label) {   // تأكيد من خطوتين: لا يُستبدل شيء بنقرة واحدة
+          btn.onclick = function () {
+            if (!btn.getAttribute('data-armed')) { ap.removeAttribute('data-armed'); idb.removeAttribute('data-armed'); ap.textContent = 'تطبيق كامل'; idb.textContent = 'الهوية فقط'; btn.setAttribute('data-armed', '1'); btn.textContent = only ? 'تأكيد: استبدال الهوية' : 'تأكيد: استبدال الرئيسية والهوية'; return; }
+            core.setPage('home'); var r = core.applyTemplate(t, only ? { only: 'identity' } : null);
+            if (!r.ok) { toast(errText(r)); return; }
+            inspMode = 'element'; m.close(); toast('تم تطبيق قالب «' + t.name + '» — يمكنكِ التراجع بزر ↶');
+          };
+        }
+        arm(ap, false); arm(idb, true);
+        grid.appendChild(h('div', { class: 'bld-tpl', 'data-tpl': t.id }, [tplPreview(t), sw, h('div', { class: 'bld-tpl-h' }, [h('b', { text: t.name }), h('small', { text: t.tag })]), h('p', { class: 'src', text: t.desc }), h('div', { class: 'bld-tpl-a' }, [ap, idb])]));
+      });
+      m = modal([h('h3', { text: '🧰 مكتبة القوالب' }), h('p', { class: 'src', text: 'اختاري شخصية متجرك: «تطبيق كامل» يستبدل أقسام الرئيسية والهوية والبطاقات (الصفحات الأخرى والمنتجات تبقى كما هي)، و«الهوية فقط» يغيّر الألوان والخطوط والأشكال فقط. يمكنكِ التراجع بعد التطبيق.' }), grid, h('div', { class: 'acts' }, [h('button', { class: 'bld-btn', 'data-r': 'tpl-close', text: 'إغلاق', onclick: function () { m.close(); } })])]);
     }
     function partsEl() {
       var d = core.getDesign(), box = h('div', { 'data-r': 'parts' });

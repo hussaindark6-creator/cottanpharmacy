@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 
 // ---------- تصاميم الاختبار (تُبنى بالمخطط الحقيقي) ----------
 const c = {}; vm.createContext(c);
-['look-registry.js', 'design-schema.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c));
+['look-registry.js', 'design-schema.js', 'builder-core.js', 'design-templates.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c));
 const S = c.DesignSchema, J = (x) => JSON.parse(JSON.stringify(x));
 function fixture() {
   const d = J(S.fromLegacy({ primaryColor: '#445566', homeBlocks: [{ id: 'hero', on: true }, { id: 'categories', on: true }, { id: 'best-sellers', on: true }, { id: 'trust', on: true }] }).design);
@@ -341,6 +341,25 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     const vis = () => s.page.locator('#pdTabDesc').isVisible(); assert(await vis()); await s.page.locator('#view-product .pd-desc-title').evaluate((e) => e.click()); assert(!(await vis()), 'folded'); await s.page.locator('#view-product .pd-desc-title').evaluate((e) => e.click()); assert(await vis(), 'unfolded');
     await s.page.evaluate(() => { applyLook({ pdp: 'classic' }); openProduct(window.__pid, true); }); await sleep(200);
     assert(await vis()); await s.page.locator('#view-product .pd-desc-title').evaluate((e) => e.click()); assert(await vis(), 'classic must not fold');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('القوالب العشرة على المتجر الحقيقي (390px): تظهر أقسامها وبطاقاتها بلا تمرير أفقي ولا أخطاء، والتنقل والسلة يعملان', async () => {
+    const TPL = c.DesignTemplates, BCc = c.BuilderCore; require('fs').mkdirSync('/tmp/tplshots', { recursive: true });
+    const s = await open({ design: fixture(), viewport: { width: 390, height: 800 } });
+    await s.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' });
+    for (const tp of TPL.LIST) {
+      const b = BCc.create(S, J(fixture()), { mode: 'free' }); assert(b.applyTemplate(tp).ok, tp.id);
+      await s.page.evaluate((dd) => { DSV2.setDesign(dd); }, b.getDesign()); await sleep(450);
+      const m = await s.page.evaluate(() => ({ ov: document.documentElement.scrollWidth - document.documentElement.clientWidth, cards: document.querySelectorAll('#view-home [class*="dnc-L-"]').length,
+        vis: Array.from(document.querySelectorAll('#view-home > *')).filter((n) => n.offsetParent !== null || n.getBoundingClientRect().height > 0).map((n) => n.getAttribute('data-home-section') || (n.getAttribute('data-v2-sec') ? 'v2:' + n.getAttribute('data-v2-sec').replace(/-\d+$/, '') : null)).filter(Boolean) }));
+      assert(m.ov <= 0, tp.id + ' overflow ' + m.ov); assert(m.cards >= 2, tp.id + ' cards ' + m.cards);
+      const wantOff = tp.home.filter((n) => n.t === 'block' && n.off).map((n) => n.p.block), wantV2 = tp.home.filter((n) => n.t !== 'block').map((n) => 'v2:' + n.t);
+      assert(!m.vis.some((v) => wantOff.indexOf(v) !== -1), tp.id + ' hidden blocks still visible: ' + m.vis.join());        // الكتل غير المستعملة مخفية فعلاً
+      assert.strictEqual(m.vis.filter((v) => v.indexOf('v2:') === 0).join(), wantV2.join(), tp.id + ' v2 order got=' + m.vis.filter((v) => v.indexOf('v2:') === 0).join() + ' want=' + wantV2.join());      // أقسام القالب بترتيبها
+      assert(m.vis.indexOf('footer') !== -1 || tp.home.every((n) => !(n.t === 'block' && n.p.block === 'footer' && !n.off)), tp.id + ' footer');
+      await s.page.screenshot({ path: '/tmp/tplshots/' + tp.id + '.png' });
+    }
+    await s.page.locator('#bn-categories').evaluate((e) => e.click()); await sleep(250); assert(await s.page.locator('#view-categories.active').count() === 1);
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {

@@ -579,8 +579,36 @@
     }
     function removePart(id) { var d = work(); d.parts = d.parts.filter(function (x) { return x.id !== id; }); return commit(d, 'part'); }
 
+    // ---------- القوالب الكاملة: تطبيق ذرّي بخطوة تراجع واحدة (opts.only === 'identity' ← الهوية فقط) ----------
+    function applyTemplate(tpl, opts) {
+      if (!tpl || typeof tpl !== 'object') return fail('invalid_value');
+      var d = work(), identityOnly = !!(opts && opts.only === 'identity');
+      Object.keys(tpl.tokens || {}).forEach(function (k) { d.tokens[k] = tpl.tokens[k]; });
+      if (!identityOnly) {
+        var byLayout = {}; d.cards.forEach(function (c) { if (!byLayout[c.layout]) byLayout[c.layout] = c.id; });
+        var cardFor = function (layout) {
+          if (layout === 'classic') return null;
+          if (byLayout[layout]) return byLayout[layout];
+          if (!S.CARD_LAYOUTS[layout]) return null;
+          var id = freshId('card', allIds(d));
+          d.cards.push({ id: id, name: S.CARD_LAYOUTS[layout].label, layout: layout, p: {}, comps: S.CARD_LAYOUTS[layout].comps.map(function (c) { return { c: c, on: true, p: {} }; }) });
+          byLayout[layout] = id; return id;
+        };
+        d.roles = {}; Object.keys(tpl.roles || {}).forEach(function (r) { var id = cardFor(tpl.roles[r]); if (id) d.roles[r] = id; });
+        if (tpl.listing) Object.keys(tpl.listing).forEach(function (k) { d.listing[k] = tpl.listing[k]; });
+        if (tpl.cartBar) Object.keys(tpl.cartBar).forEach(function (k) { d.cartBar[k] = tpl.cartBar[k]; });
+        if (Array.isArray(tpl.home)) {
+          var page = pageById(d, 'home'); if (!page) return fail('not_found');
+          var used = allIds(d), resolve = function (n) { if (n.p && typeof n.p.card === 'string' && n.p.card.charAt(0) === '@') { var cid = cardFor(n.p.card.slice(1)); if (cid) n.p.card = cid; else delete n.p.card; } (n.c || []).forEach(resolve); };
+          page.sections = tpl.home.map(function (n) { var c = clone(n); resolve(c); reidTree(c, used); return c; });
+        }
+        st.selectedId = null;
+      }
+      var r = commit(d, 'template', null, null); if (r.ok) emit('select'); return r;
+    }
+
     return {
-      setProps: setProps, addTree: addTree, setTokens: setTokens, saveIdentity: saveIdentity, applyIdentity: applyIdentity, removeIdentity: removeIdentity, savePart: savePart, insertPart: insertPart, removePart: removePart,
+      applyTemplate: applyTemplate, setProps: setProps, addTree: addTree, setTokens: setTokens, saveIdentity: saveIdentity, applyIdentity: applyIdentity, removeIdentity: removeIdentity, savePart: savePart, insertPart: insertPart, removePart: removePart,
       subscribe: subscribe, getDesign: function () { return cur; }, getState: getState, find: function (id) { return locate(cur, id); },
       select: select, setPage: setPage, setDevice: setDevice, setMode: setMode,
       add: add, move: move, duplicate: duplicate, remove: remove, setOff: setOff, setLocked: setLocked, rename: rename, setProp: setProp, resetProp: resetProp,

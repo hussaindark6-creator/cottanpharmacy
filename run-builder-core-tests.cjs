@@ -4,8 +4,8 @@ let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, '\n     ', String(e && e.message).split('\n')[0]); } }
 
 const c = {}; vm.createContext(c);
-['look-registry.js', 'design-schema.js', 'builder-core.js', 'design-renderer.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c));
-const S = c.DesignSchema, BC = c.BuilderCore, DR = c.DesignRenderer, R = c.LookRegistry;
+['look-registry.js', 'design-schema.js', 'builder-core.js', 'design-renderer.js', 'design-templates.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c));
+const S = c.DesignSchema, BC = c.BuilderCore, DR = c.DesignRenderer, R = c.LookRegistry, TPL = c.DesignTemplates;
 const J = (x) => JSON.parse(JSON.stringify(x));
 const deq = (a, b) => assert.deepStrictEqual(J(a), J(b));
 function mk(design, o) { let now = 0; const b = BC.create(S, design || S.defaultDesign(), Object.assign({ now: () => now }, o || {})); b.tick = (ms) => { now += ms; }; return b; }
@@ -370,6 +370,35 @@ t('مُصيِّر الأقسام الجديدة: تهريب HTML وروابط آ
   assert(/href="https:\/\/example\.com\/a" target="_blank" rel="noopener noreferrer"/.test(lk) && /data-go="page:about-us"/.test(lk) && !/javascript:/.test(lk));
   assert(/dn-ph-i/.test(emb({ id: 'h', t: 'tiles', p: { variant: 'circles', items: [{ title: 'العناية' }] } }).html));       // بلا صورة: حرف نائب
   assert(/dn-ph-i/.test(emb({ id: 'i', t: 'gallery', p: { items: [{ alt: 'x' }] } }).html));
+});
+
+// ---------- القوالب الكاملة ----------
+t('القوالب: عشرة قوالب، كل منها يمرّ على المخطط بلا ملاحظات ويُحفظ ويُقرأ بلا تغيير، والتراجع بخطوة واحدة', () => {
+  assert.strictEqual(TPL.LIST.length, 10);
+  TPL.LIST.forEach((tp) => {
+    const b = mk(), base = J(b.getDesign()); const r = b.applyTemplate(tp); assert(r.ok, tp.id + ':' + r.error);
+    const d = b.getDesign(), n = S.normalizeDesign(J(d)); assert.strictEqual(n.issues.length, 0, tp.id + JSON.stringify(n.issues));
+    assert(d.pages.find((p) => p.id === 'home').sections.length >= 5, tp.id);
+    stable(b); b.undo(); deq(b.getDesign(), base);
+  });
+});
+t('القوالب: شخصيات مختلفة فعلاً — ألوان وخطوط وأشكال وبطاقات وبنية رئيسية لا تتكرر', () => {
+  const fp = TPL.LIST.map((tp) => ({ id: tp.id, prim: tp.tokens['color.primary'], font: tp.tokens['font.head'] + tp.tokens['font.body'], shape: [tp.tokens['shape.radius'], tp.tokens['shape.shadow'], tp.tokens['space.density'], tp.tokens['btn.shape'], tp.tokens['btn.style']].join(), cards: Object.values(tp.roles).sort().join(), seq: tp.home.map((n) => n.t + (n.p && n.p.layout ? ':' + n.p.layout : '') + (n.p && (n.p.variant || n.p.style) ? ':' + (n.p.variant || n.p.style) : '')).join('>') }));
+  ['prim', 'shape', 'cards', 'seq'].forEach((k) => assert.strictEqual(new Set(fp.map((f) => f[k])).size, 10, 'duplicate ' + k));
+  assert(new Set(fp.map((f) => f.font)).size >= 4); assert(new Set(TPL.LIST.map((tp) => tp.tokens['space.container'])).size >= 3);
+  const kinds = new Set(); TPL.LIST.forEach((tp) => tp.home.forEach((n) => kinds.add(n.t))); ['banner', 'benefits', 'tiles', 'testimonials', 'collection', 'announcement', 'block'].forEach((k) => assert(kinds.has(k), k));
+});
+t('القوالب: «الهوية فقط» لا تمسّ الصفحات ولا البطاقات، و«الكامل» يحفظ الصفحات الأخرى والأجزاء والهويات المحفوظة', () => {
+  const b = mk(); b.add({ pageId: 'home' }, 'benefits'); const part = b.savePart(b.tree()[0].id, 'جزء'); assert(part.ok); b.saveIdentity('محفوظة'); const before = J(b.getDesign());
+  assert(b.applyTemplate(TPL.byId('tpl-night'), { only: 'identity' }).ok); const a = b.getDesign();
+  assert.strictEqual(a.tokens['color.bg'], '#0F172A'); deq(a.pages, before.pages); deq(a.cards, before.cards); deq(a.roles, before.roles);
+  assert(b.applyTemplate(TPL.byId('tpl-deals')).ok); const f = b.getDesign();
+  deq(f.pages.filter((p) => p.id !== 'home'), before.pages.filter((p) => p.id !== 'home')); assert.strictEqual(f.parts.length, 1); assert.strictEqual(f.presets.length, 1); assert(f.cartBar.on === true && f.listing.on === true);
+  const ids = []; (function w(n) { ids.push(n.id); (n.c || []).forEach(w); }); f.pages.find((p) => p.id === 'home').sections.forEach(function w(n) { ids.push(n.id); (n.c || []).forEach(w); }); assert.strictEqual(new Set(ids).size, ids.length);
+});
+t('القوالب: تطبيق قالب فوق قالب لا يكرر البطاقات ويحترم حدودها، والقيمة الخطرة ترفض كل شيء', () => {
+  const b = mk(); TPL.LIST.forEach((tp) => assert(b.applyTemplate(tp).ok, tp.id)); const d = b.getDesign(); assert(d.cards.length <= S.LIMITS.cards); const lay = d.cards.map((c) => c.layout); assert.strictEqual(new Set(lay).size, lay.length, 'cards must be reused');
+  const bad = J(TPL.LIST[0]); bad.tokens['color.primary'] = 'javascript:alert(1)'; const before = J(b.getDesign()); assert(!b.applyTemplate(bad).ok); deq(b.getDesign(), before);
 });
 
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
