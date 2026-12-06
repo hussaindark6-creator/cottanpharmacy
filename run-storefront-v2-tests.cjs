@@ -53,7 +53,7 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
 
   async function open(opts) {
     opts = opts || {};
-    const ctx = await browser.newContext({ viewport: opts.viewport || { width: 420, height: 900 }, locale: 'ar' });
+    const ctx = await browser.newContext({ viewport: opts.viewport || { width: 420, height: 900 }, locale: 'ar', reducedMotion: opts.reducedMotion || 'no-preference' });
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
@@ -357,10 +357,55 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
       assert(!m.vis.some((v) => wantOff.indexOf(v) !== -1), tp.id + ' hidden blocks still visible: ' + m.vis.join());        // الكتل غير المستعملة مخفية فعلاً
       assert.strictEqual(m.vis.filter((v) => v.indexOf('v2:') === 0).join(), wantV2.join(), tp.id + ' v2 order got=' + m.vis.filter((v) => v.indexOf('v2:') === 0).join() + ' want=' + wantV2.join());      // أقسام القالب بترتيبها
       assert(m.vis.indexOf('footer') !== -1 || tp.home.every((n) => !(n.t === 'block' && n.p.block === 'footer' && !n.off)), tp.id + ' footer');
+      assert.strictEqual(await s.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toUpperCase()), tp.tokens['color.primary'].toUpperCase(), tp.id + ' identity reaches the whole store');
       await s.page.screenshot({ path: '/tmp/tplshots/' + tp.id + '.png' });
     }
     await s.page.locator('#bn-categories').evaluate((e) => e.click()); await sleep(250); assert(await s.page.locator('#view-categories.active').count() === 1);
     assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('الهوية على المتجر كله (site.global): تصل الألوان والخطوط والحواف للهيدر والأزرار والخلفية، وتُعطَّل افتراضياً بلا أي تغيير', async () => {
+    const mkd = (on) => { const d = J(fixture()); d.site = { global: on }; d.tokens['color.primary'] = '#0F766E'; d.tokens['color.bg'] = '#FFFBF5'; d.tokens['color.surface'] = '#FFFFFF'; d.tokens['color.text'] = '#292524'; d.tokens['font.body'] = 'tajawal'; d.tokens['font.head'] = 'almarai'; d.tokens['shape.radius'] = 'none'; return S.normalizeDesign(d).design; };
+    const probe = (p) => p.evaluate(() => { const cs = getComputedStyle(document.documentElement); return { accent: cs.getPropertyValue('--accent').trim(), paper: cs.getPropertyValue('--paper').trim(), rlg: cs.getPropertyValue('--radius-lg').trim(), bodyBg: getComputedStyle(document.body).backgroundColor, bodyFont: getComputedStyle(document.body).fontFamily, headerBg: getComputedStyle(document.querySelector('header')).backgroundColor, fonts: !!document.getElementById('dsv2Fonts') && document.getElementById('dsv2Fonts').getAttribute('href'), onAccent: cs.getPropertyValue('--on-accent').trim() }; });
+    const off = await open({ design: mkd(false) }); const p0 = await probe(off.page); await off.close();
+    assert.notStrictEqual(p0.accent.toUpperCase(), '#0F766E', 'global off must not change brand accent'); assert(!p0.fonts, 'no fonts link when off'); assert.notStrictEqual(p0.rlg, '0px');
+    const on = await open({ design: mkd(true), viewport: { width: 390, height: 800 } }); await on.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' });
+    const p1 = await probe(on.page); assert.strictEqual(p1.accent.toUpperCase(), '#0F766E'); assert.strictEqual(p1.paper.toUpperCase(), '#FFFBF5'); assert.strictEqual(p1.rlg, '0px'); assert.strictEqual(p1.bodyBg, 'rgb(255, 251, 245)');
+    assert(/Tajawal/.test(p1.bodyFont), p1.bodyFont); assert(/family=Tajawal/.test(p1.fonts) && /family=Almarai/.test(p1.fonts), p1.fonts); assert.strictEqual(p1.headerBg, 'rgb(255, 255, 255)'); assert.strictEqual(p1.onAccent.toUpperCase(), '#FFFFFF');
+    assert.strictEqual(await on.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 0, true);
+    await on.page.evaluate((d) => { DSV2.setDesign(d); }, mkd(false)); await sleep(250); assert.notStrictEqual((await probe(on.page)).accent.toUpperCase(), '#0F766E');           // تعطيله يعيد المتجر لحاله
+    await on.page.evaluate(() => DSV2.setDesign(null)); await sleep(150); assert(!(await probe(on.page)).fonts);
+    assert.deepStrictEqual(on.errors, []); await on.close();
+  });
+  t('استوديو الحركة بالمتجر الحقيقي: ظهور عند التمرير + تتابع + hover + ضغطة، ويحترم تقليل الحركة، ويُوقَف بـ level=off، ولا أثر عند التعطيل', async () => {
+    const open2 = async (o) => { const sx = await open(o); await sx.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' }); return sx; };
+    const mk = (over) => { const d = J(sixSections()); Object.assign(d.tokens, over); return S.normalizeDesign(d).design; };
+    const on = { 'motion.reveal': 'rise', 'motion.hover': 'lift', 'motion.stagger': 'on', 'motion.micro': 'on', 'motion.speed': 'fast' };
+    const attrs = (p) => p.evaluate(() => ['reveal', 'hover', 'speed', 'stagger', 'micro', 'js'].map((k) => document.documentElement.getAttribute('data-mo-' + k) || '-').join());
+    // 1) معطّل افتراضياً: لا مفاتيح ولا إخفاء
+    let s = await open2({ design: mk({}), viewport: { width: 390, height: 700 } }); assert.strictEqual(await attrs(s.page), '-,-,-,-,-,-'); assert.strictEqual(await s.page.locator('[data-v2-sec=x-gl] .dn-s').evaluate((e) => getComputedStyle(e).opacity), '1'); await s.close();
+    // 2) مفعّل: الأقسام السفلية مخفية أولاً ثم تظهر عند التمرير
+    s = await open2({ design: mk(on), viewport: { width: 390, height: 700 } }); assert.strictEqual(await attrs(s.page), 'rise,lift,fast,on,on,1');
+    const op = (id) => s.page.locator('[data-v2-sec=' + id + '] .dn-s').evaluate((e) => ({ o: getComputedStyle(e).opacity, cls: e.className }));
+    const last = await op('x-gl'); assert.strictEqual(last.o, '0', 'below-fold hidden before reveal'); assert(!/is-in/.test(last.cls));
+    await s.page.evaluate(() => document.querySelector('[data-v2-sec=x-gl]').scrollIntoView({ block: 'center' })); await sleep(900);
+    const shown = await op('x-gl'); assert(/is-in/.test(shown.cls) && shown.o === '1', 'revealed after scroll ' + JSON.stringify(shown));
+    assert(await s.page.locator('[data-v2-sec=x-tl] .dn-tl >> nth=1').evaluate((e) => e.style.getPropertyValue('--i')) === '1', 'stagger index');
+    await s.page.evaluate(() => document.querySelector('[data-v2-sec=x-ben]').scrollIntoView({ block: 'center' })); await sleep(700);
+    const it = s.page.locator('[data-v2-sec=x-ben] .dn-ben-i >> nth=0'); await it.hover(); await sleep(350);
+    assert.notStrictEqual(await it.evaluate((e) => getComputedStyle(e).transform), 'none', 'hover lift');
+    await s.page.setViewportSize({ width: 1100, height: 800 }); await sleep(200);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+    // 3) تقليل الحركة عند الزائر: لا إخفاء ولا حركة
+    s = await open2({ design: mk(on), reducedMotion: 'reduce', viewport: { width: 390, height: 700 } }); assert.strictEqual((await attrs(s.page)).split(',')[5], '-');
+    assert.strictEqual(await s.page.locator('[data-v2-sec=x-gl] .dn-s').evaluate((e) => getComputedStyle(e).opacity), '1', 'reduced motion: visible at once');
+    await s.page.evaluate(() => document.querySelector('[data-v2-sec=x-ben]').scrollIntoView({ block: 'center' })); const it2 = s.page.locator('[data-v2-sec=x-ben] .dn-ben-i >> nth=0'); await it2.hover(); await sleep(300);
+    assert.strictEqual(await it2.evaluate((e) => getComputedStyle(e).transform), 'none', 'reduced motion: no hover transform'); await s.close();
+    // 4) level=off يوقف كل شيء حتى لو ضُبطت الخيارات
+    s = await open2({ design: mk(Object.assign({ 'motion.level': 'off' }, on)), viewport: { width: 390, height: 700 } }); assert.strictEqual(await attrs(s.page), '-,-,-,-,-,-');
+    assert.strictEqual(await s.page.locator('[data-v2-sec=x-gl] .dn-s').evaluate((e) => getComputedStyle(e).opacity), '1'); await s.close();
+    // 5) تبديل التصميم أثناء التشغيل يزيل المفاتيح
+    s = await open2({ design: mk(on), viewport: { width: 390, height: 700 } }); await s.page.evaluate((d) => DSV2.setDesign(d), mk({})); await sleep(250); assert.strictEqual(await attrs(s.page), '-,-,-,-,-,-');
+    assert.strictEqual(await s.page.locator('[data-v2-sec=x-gl] .dn-s').evaluate((e) => getComputedStyle(e).opacity), '1'); await s.close();
   });
   t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {
     const s = await open({ design: fixture() }); assert(await s.page.locator('[data-v2-sec]').count() > 0);

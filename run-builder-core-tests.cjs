@@ -401,5 +401,24 @@ t('القوالب: تطبيق قالب فوق قالب لا يكرر البطا�
   const bad = J(TPL.LIST[0]); bad.tokens['color.primary'] = 'javascript:alert(1)'; const before = J(b.getDesign()); assert(!b.applyTemplate(bad).ok); deq(b.getDesign(), before);
 });
 
+t('الهوية على المتجر كله: setSite بخطوة تراجع واحدة، والقوالب (كاملة أو هوية فقط) تفعّلها، والبقية لا تمسّها', () => {
+  const b = mk(); assert.strictEqual(b.getDesign().site.global, false); assert(b.setSite({ global: true }).ok); assert.strictEqual(b.getDesign().site.global, true); b.undo(); assert.strictEqual(b.getDesign().site.global, false);
+  TPL.LIST.forEach((tp) => assert.strictEqual(JSON.stringify(tp.site), '{"global":true}', tp.id));
+  assert(b.applyTemplate(TPL.byId('tpl-calm'), { only: 'identity' }).ok); assert.strictEqual(b.getDesign().site.global, true);
+  b.setSite({ global: false }); b.setTokens({ 'color.primary': '#112233' }); assert.strictEqual(b.getDesign().site.global, false); stable(b);
+});
+
+t('مُصيِّر الحركة: مفاتيح data-mo-* على الصفحة فقط عند التفعيل، وlevel=off يوقف الكل، والظهور محكوم بـ html[data-mo-js] وprefers-reduced-motion', () => {
+  const mkd = (over) => { const d = J(S.defaultDesign()); Object.assign(d.tokens, over || {}); return S.normalizeDesign(d).design; };
+  const rr = (d) => DR.create(S, {}).renderPage(d, 'home', {});
+  assert(!/data-mo-/.test(rr(mkd()).html), 'default has no motion attrs');
+  const on = rr(mkd({ 'motion.reveal': 'rise', 'motion.hover': 'lift', 'motion.stagger': 'on', 'motion.micro': 'on', 'motion.speed': 'slow' })).html;
+  ['reveal="rise"', 'hover="lift"', 'stagger="on"', 'micro="on"', 'speed="slow"'].forEach((a) => assert(on.indexOf('data-mo-' + a) !== -1, a));
+  assert(!/data-mo-/.test(rr(mkd({ 'motion.level': 'off', 'motion.reveal': 'rise', 'motion.hover': 'lift' })).html), 'level off kills everything');
+  const css = rr(mkd()).css; assert(/@media \(prefers-reduced-motion:no-preference\)/.test(css) && /@media \(hover:hover\) and \(prefers-reduced-motion:no-preference\)/.test(css));
+  const reveal = css.match(/[^{}]*\[data-mo-reveal[^{}]*\{/g) || []; assert(reveal.length >= 4); reveal.forEach((sel) => sel.split(',').forEach((one) => assert(/html\[data-mo-js\]/.test(one), 'reveal rule must be gated by html[data-mo-js]: ' + one)));
+  assert(/animation-delay:calc\(var\(--i,0\)\*70ms\)/.test(css));
+});
+
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
 process.exit(fail ? 1 : 0);

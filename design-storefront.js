@@ -129,7 +129,7 @@
       }
       if (node) view.appendChild(node);
     });
-    setCss('home', css);
+    setCss('home', css); observeReveal();
   }
 
   // ---------- بقية صفحات النظام: أقسام v2 أعلى المحتوى ----------
@@ -140,7 +140,7 @@
     var pg = pageById(pid); if (!pg || !pg.sections.length) { setCss('extra:' + pid, ''); return; }
     var r = renderer.renderEmbed(design, pg.sections, {}); if (!r.html) { setCss('extra:' + pid, ''); return; }
     var box = document.createElement('div'); box.setAttribute('data-v2-extra', pid); box.innerHTML = r.html;
-    view.insertBefore(box, view.firstChild); setCss('extra:' + pid, r.css);
+    view.insertBefore(box, view.firstChild); setCss('extra:' + pid, r.css); observeReveal();
   }
 
   // ---------- الصفحات الحرة/الديناميكية ----------
@@ -157,7 +157,7 @@
       setCss('page', ''); return;
     }
     var r = renderer.renderPage(design, pg.id, {});
-    host.innerHTML = r.html; setCss('page', r.css);
+    host.innerHTML = r.html; setCss('page', r.css); observeReveal();
     try { var nm = ((typeof pharmacyProfile !== 'undefined' && pharmacyProfile) || {}).name; document.title = pg.title + (nm ? ' — ' + nm : ''); } catch (e) { /* العنوان غير حرج */ }
   }
   function openPage(slug, fromHash) {
@@ -323,6 +323,62 @@
     var orig = root.updateCartBadge; root.updateCartBadge = function () { var r = orig.apply(this, arguments); try { syncCartBar(); } catch (e) { /* لا يعطّل السلة */ } return r; };
   }
 
+
+  // ---------- الهوية على المتجر كله (اختياري: design.site.global) ----------
+  // tokens التصميم ← متغيرات CSS التي يستعملها المتجر أصلاً (--accent/--paper/--card/--ink/--radius-*…). معطّلة افتراضياً فلا يتغير أي متجر لا يفعّلها.
+  var G_RADII = { none: [0, 0, 0], sm: [10, 8, 6], md: [16, 12, 8], lg: [24, 18, 12], pill: [30, 24, 18] };
+  function gRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function gHex(a) { return '#' + a.map(function (n) { n = Math.max(0, Math.min(255, Math.round(n))); return (n < 16 ? '0' : '') + n.toString(16); }).join('').toUpperCase(); }
+  function gMix(a, b, t) { var x = gRgb(a), y = gRgb(b); return gHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]); }
+  function gLum(h) { var c = gRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function gOn(h) { return gLum(h) > 0.45 ? '#111827' : '#FFFFFF'; }
+  function globalCss(d) {
+    if (!d || !d.site || !d.site.global) return '';
+    var t = d.tokens, r = G_RADII[t['shape.radius']] || G_RADII.md, sh = t['shape.shadow'];
+    var fam = function (id) { return (R.FONTS[id] && R.FONTS[id].fam) || "'Cairo', sans-serif"; };
+    var v = { '--accent': t['color.primary'], '--accent-dark': gMix(t['color.primary'], '#000000', 0.18), '--on-accent': gOn(t['color.primary']), '--accent-2': t['color.accent'], '--on-accent-2': gOn(t['color.accent']),
+      '--paper': t['color.bg'], '--card': t['color.surface'], '--surface': t['color.secondary'], '--surface-hover': gMix(t['color.secondary'], '#000000', 0.06), '--line': t['color.border'], '--ink': t['color.text'], '--text-soft': t['color.muted'],
+      '--rose': gMix(t['color.primary'], '#FFFFFF', 0.55), '--rose-deep': t['color.primary'], '--radius-lg': r[0] + 'px', '--radius-md': r[1] + 'px', '--radius-sm': r[2] + 'px',
+      '--shadow-soft': sh === 'none' ? 'none' : (sh === 'lift' ? '0 10px 28px rgba(0,0,0,.14)' : '0 4px 20px rgba(0,0,0,.06)'), '--shadow-hover': sh === 'none' ? 'none' : '0 12px 32px rgba(0,0,0,.18)',
+      '--lk-font-body': fam(t['font.body']), '--lk-font-head': fam(t['font.head']) };
+    var css = 'html:not(#dsv2g){' + Object.keys(v).map(function (k) { return k + ':' + v[k] + ' !important'; }).join(';') + ';color-scheme:' + (gLum(t['color.bg']) < 0.3 ? 'dark' : 'light') + '}';
+    css += 'html:not(#dsv2g) body{font-family:var(--lk-font-body)}html:not(#dsv2g) h1,html:not(#dsv2g) h2,html:not(#dsv2g) h3{font-family:var(--lk-font-head)}';
+    return css;
+  }
+  function applyGlobalFonts() {
+    var link = $('dsv2Fonts'), t = design && design.site && design.site.global ? design.tokens : null;
+    if (!t) { if (link && link.parentNode) link.parentNode.removeChild(link); return; }
+    var qs = [], seen = {}; [t['font.body'], t['font.head']].forEach(function (id) { if (id && id !== 'cairo' && !seen[id] && R.FONTS[id]) { seen[id] = 1; qs.push('family=' + R.FONTS[id].q); } });
+    if (!qs.length) { if (link && link.parentNode) link.parentNode.removeChild(link); return; }
+    var url = 'https://fonts.googleapis.com/css2?' + qs.join('&') + '&display=swap';
+    if (!link) { link = document.createElement('link'); link.id = 'dsv2Fonts'; link.rel = 'stylesheet'; document.head.appendChild(link); }
+    if (link.getAttribute('href') !== url) link.setAttribute('href', url);
+  }
+
+  // ---------- الحركة والتفاعل (اختياري، يحترم prefers-reduced-motion، ومعطّل افتراضياً) ----------
+  var MO_KEYS = ['reveal', 'hover', 'speed', 'stagger', 'micro'], moObs = null, moFired = false;
+  function moReduced() { try { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+  function markIn(n) { n.classList.add('is-in'); }
+  function syncMotion() {
+    var h = document.documentElement; MO_KEYS.forEach(function (k) { h.removeAttribute('data-mo-' + k); }); h.removeAttribute('data-mo-js');
+    if (moObs) { try { moObs.disconnect(); } catch (e) { /* لا شيء */ } moObs = null; }
+    document.querySelectorAll('.dn-s.is-in').forEach(function (n) { n.classList.remove('is-in'); });
+    if (!design || !renderer || !renderer.motionAttrs) return;
+    var a = renderer.motionAttrs(design); Object.keys(a).forEach(function (k) { h.setAttribute('data-mo-' + k, a[k]); });
+    if (a.reveal && !moReduced() && 'IntersectionObserver' in root) h.setAttribute('data-mo-js', '1');
+  }
+  function observeReveal() {
+    var h = document.documentElement; if (!h.hasAttribute('data-mo-js')) return;
+    if (!moObs) {
+      moFired = false;
+      moObs = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { moFired = true; markIn(e.target); moObs.unobserve(e.target); } }); }, { threshold: 0.06, rootMargin: '0px 0px -5% 0px' });
+      setTimeout(function () { if (!moFired) document.querySelectorAll('.dn-s:not(.is-in)').forEach(markIn); }, 2500);   // أمان: لو تعطّل المراقب لا يبقى المحتوى مخفياً
+    }
+    document.querySelectorAll('.dn-s:not(.is-in)').forEach(function (s) {
+      Array.prototype.forEach.call(s.querySelectorAll('.dn-tl,.dn-ben-i,.dn-ts-i,.dn-gl-i,.dnc'), function (c, i) { c.style.setProperty('--i', i); });
+      moObs.observe(s);
+    });
+  }
   // ---------- واجهة عامة ----------
   function setDesign(raw, m) {
     design = null; meta = null; cssParts = {};
@@ -332,6 +388,8 @@
       if (r.ok) { design = r.design; meta = m || null; }
     }
     renderer = design ? DR.create(S, { fontFamily: function (id) { return (R.FONTS[id] && R.FONTS[id].fam) || 'system-ui, sans-serif'; }, renderProducts: renderProducts, gridClass: 'product-grid', extraCss: function (d) { return (DC ? DC.css(d) : '') + SHOP_CSS; } }) : null;
+    setCss('global', globalCss(design)); applyGlobalFonts();
+    syncMotion();
     injectNav(); hookCart(); if (!design) { removeListingUi(); }
     if (typeof root.renderCurrentActiveView === 'function') { try { root.renderCurrentActiveView(); } catch (e) { /* لا يعطّل التحميل */ } }
     checkHash(); syncCartBar();

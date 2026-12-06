@@ -221,6 +221,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await s.page.locator('[data-grp=i-saved] summary').click().catch(() => {}); if (!(await s.page.locator('[data-apply-identity]').isVisible())) await s.page.locator('[data-grp=i-saved] summary').click();
     await s.page.click('[data-apply-identity]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#1D4ED8');
     await s.page.click('[data-r=undo]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#B76E79');
+    assert.strictEqual((await design(s.page)).site.global, false); await s.page.check('[data-r=site-global]'); assert.strictEqual((await design(s.page)).site.global, true);      // مفتاح «الهوية على المتجر كله»
+    await s.page.click('[data-r=undo]'); assert.strictEqual((await design(s.page)).site.global, false);
     await s.page.click('[data-r=identity-back]'); assert.strictEqual(await s.page.locator('[data-r=palettes]').count(), 0);
     await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['font.head'], 'tajawal');
     assert.deepStrictEqual(s.errors, []); await s.close();
@@ -251,6 +253,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await s.page.click('[data-r=templates]'); await s.page.click('[data-tpl-identity=tpl-lux]'); await s.page.click('[data-tpl-identity=tpl-lux]');
     d = await design(s.page); assert.strictEqual(d.tokens['color.primary'], '#92400E'); assert.deepStrictEqual(d.pages, before.pages);
     await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['color.primary'], '#92400E');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('استوديو الحركة بالمحرر: مجموعة «الحركة والتفاعل» تغيّر الرموز، وتحفظ، وزر التجربة يعرض الظهور بالمعاينة', async () => {
+    const s = await open(); await s.page.click('[data-add=benefits]'); await s.page.click('[data-add=tiles]'); await s.page.click('[data-r=identity]');
+    await s.page.locator('[data-grp=i-motion] summary').click();
+    const tk = async () => (await design(s.page)).tokens; let t0 = await tk(); assert.strictEqual(t0['motion.reveal'], 'off'); assert.strictEqual(t0['motion.hover'], 'none');          // معطّل افتراضياً
+    await s.page.click('[data-tok="motion.reveal"] [data-v=rise]'); await s.page.click('[data-tok="motion.hover"] [data-v=lift]'); await s.page.click('[data-tok="motion.stagger"] [data-v=on]'); await s.page.click('[data-tok="motion.speed"] [data-v=slow]'); await s.page.click('[data-tok="motion.micro"] [data-v=on]');
+    t0 = await tk(); assert.strictEqual([t0['motion.reveal'], t0['motion.hover'], t0['motion.stagger'], t0['motion.speed'], t0['motion.micro']].join(), 'rise,lift,on,slow,on');
+    await s.page.waitForFunction(() => document.querySelector('.bld-frame').contentDocument.querySelector('.dn-page[data-mo-reveal="rise"][data-mo-hover="lift"]'), null, { timeout: 4000 });   // المعاينة تعكس المفاتيح
+    assert.strictEqual(await s.f.locator('.dn-s').first().evaluate((e) => getComputedStyle(e).opacity), '1', 'editor preview never hides sections');
+    await s.page.click('[data-r=motion-replay]'); await sleep(120);
+    assert.strictEqual(await s.page.evaluate(() => document.querySelector('.bld-frame').contentDocument.documentElement.getAttribute('data-mo-js')), '1', 'replay is running');
+    await s.page.waitForFunction(() => !document.querySelector('.bld-frame').contentDocument.documentElement.hasAttribute('data-mo-js'), null, { timeout: 6000 });
+    assert.strictEqual(await s.f.locator('.dn-s:not(.is-in)').count(), 0, 'all sections visible after replay');
+    await s.page.click('[data-tok="motion.level"] [data-v=off]'); await s.page.waitForFunction(() => !document.querySelector('.bld-frame').contentDocument.querySelector('.dn-page[data-mo-reveal]'), null, { timeout: 4000 });   // الإيقاف العام
+    await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['motion.reveal'], 'rise');
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('تعارض الحفظ: يظهر حوار، وتحميل نسخة السيرفر يستبدل العمل، والكتابة فوقها تنجح', async () => {

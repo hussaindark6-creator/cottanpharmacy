@@ -254,5 +254,20 @@ t('الأقسام الجديدة: كل نوع بقيمه الافتراضية م
   ['announcement', 'banner', 'benefits', 'tiles', 'testimonials', 'gallery'].forEach((ty) => { const r = homeWith({ id: ty, t: ty, p: J(BC.NEW_DEFAULTS[ty]) }); assert(r.ok && r.issues.length === 0, ty + JSON.stringify(r.issues)); });
 });
 
+t('site.global: افتراضي معطّل، يقبل منطقياً فقط، ولا يُنشئ شيئاً بالتصاميم القديمة، ويمر بالتطبيع بلا ملاحظات', () => {
+  const d0 = D.defaultDesign(); assert.strictEqual(JSON.stringify(d0.site), '{"global":false}');
+  const old = J(d0); delete old.site; const r0 = D.normalizeDesign(old); assert(r0.ok && r0.issues.length === 0); assert.strictEqual(r0.design.site.global, false);       // تصميم قديم بلا site
+  const on = J(d0); on.site = { global: true, evil: '<script>' }; const r1 = D.normalizeDesign(on); assert(r1.ok); assert.strictEqual(JSON.stringify(r1.design.site), '{"global":true}');   // الحقول المجهولة تسقط
+  const bad = J(d0); bad.site = { global: 'yes' }; assert.strictEqual(D.normalizeDesign(bad).design.site.global, false);
+});
+
+t('الحركة: كل رموز motion.* الجديدة معطّلة افتراضياً، والقيمة الخاطئة ترجع للافتراضي، والتصاميم القديمة بلا ملاحظات', () => {
+  const tk = D.defaultDesign().tokens; assert.strictEqual(tk['motion.level'], 'subtle');
+  ['motion.reveal=off', 'motion.hover=none', 'motion.speed=normal', 'motion.stagger=off', 'motion.micro=off'].forEach((kv) => { const [k, v] = kv.split('='); assert.strictEqual(tk[k], v, k); });
+  const d = J(D.defaultDesign()); d.tokens['motion.reveal'] = 'explode'; d.tokens['motion.hover'] = '<script>'; d.tokens['motion.micro'] = 'maybe'; const r = D.normalizeDesign(d);
+  assert.strictEqual(r.design.tokens['motion.reveal'], 'off'); assert.strictEqual(r.design.tokens['motion.hover'], 'none'); assert.strictEqual(r.design.tokens['motion.micro'], 'off');
+  const old = J(D.defaultDesign()); ['motion.reveal', 'motion.hover', 'motion.speed', 'motion.stagger', 'motion.micro'].forEach((k) => delete old.tokens[k]); const r2 = D.normalizeDesign(old); assert(r2.ok && r2.issues.length === 0); assert.strictEqual(r2.design.tokens['motion.reveal'], 'off');
+});
+
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
 process.exit(fail ? 1 : 0);

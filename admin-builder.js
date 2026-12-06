@@ -564,6 +564,9 @@
       el.insp.innerHTML = ''; var d = core.getDesign(), tk = d.tokens;
       el.insp.appendChild(h('div', { class: 'bld-h' }, [h('span', { text: '🎨 الهوية العامة' }), h('button', { class: 'bld-btn', style: 'margin-inline-start:auto;min-height:30px', 'data-r': 'identity-back', text: 'رجوع', onclick: function () { inspMode = 'element'; renderInspector(); } })]));
       el.insp.appendChild(h('div', { class: 'bld-note', text: 'أي تغيير هنا ينعكس على المتجر كله فوراً. وما يخصَّص داخل قسم معيّن يبقى كما هو.' }));
+      var gl = h('input', { type: 'checkbox', 'data-r': 'site-global', onchange: function () { doOp(core.setSite({ global: gl.checked })); } }); gl.checked = !!(d.site && d.site.global);
+      el.insp.appendChild(h('div', { class: 'bld-f line', style: 'justify-content:space-between;padding-bottom:2px' }, [h('label', { style: 'margin:0', text: 'تطبيق الهوية على المتجر كله' }), gl]));
+      el.insp.appendChild(h('div', { class: 'src', style: 'padding:0 14px 8px', text: 'عند التفعيل تصل الألوان والخطوط والحواف إلى الهيدر والفوتر وكل الصفحات. المعاينة هنا تعرض أقسام التصميم فقط، والنتيجة الكاملة في المتجر بعد النشر. معطّل افتراضياً.' }));
       var pg = h('div', { class: 'bld-pgrid c2', 'data-r': 'palettes' }); PALETTES.forEach(function (p) { pg.appendChild(palettePick(p[0], p[1])); });
       el.insp.appendChild(sect('مجموعات ألوان جاهزة', true, [pg], 'i-pal'));
       var colors = [['color.primary', 'اللون الرئيسي'], ['color.secondary', 'لون ثانوي فاتح'], ['color.accent', 'لون التمييز'], ['color.bg', 'خلفية الموقع'], ['color.surface', 'خلفية البطاقات'], ['color.text', 'لون النص'], ['color.muted', 'نص ثانوي'], ['color.border', 'الحدود']];
@@ -576,6 +579,14 @@
       });
       el.insp.appendChild(sect('أسلوب عام للأشكال', true, [st], 'i-style'));
       el.insp.appendChild(sect('الأزرار والحواف', false, [tokSeg('btn.style', 'شكل الأزرار', ['solid', 'outline', 'soft', 'ghost'], { solid: 'ممتلئ', outline: 'إطار', soft: 'ناعم', ghost: 'شفاف' }), tokSeg('btn.shape', 'زوايا الأزرار', ['square', 'rounded', 'pill'], { square: 'حادة', rounded: 'مستديرة', pill: 'دائرية' }), tokSeg('shape.radius', 'استدارة الزوايا', ['none', 'sm', 'md', 'lg', 'pill'], { none: 'بلا', sm: 'خفيفة', md: 'متوسطة', lg: 'كبيرة', pill: 'دائرية' }), tokSeg('shape.shadow', 'الظل', ['none', 'soft', 'lift'], { none: 'بلا', soft: 'خفيف', lift: 'بارز' }), tokSeg('shape.border', 'الحدود', ['none', 'thin', 'bold'], { none: 'بلا', thin: 'رفيعة', bold: 'سميكة' })], 'i-btn'));
+      var rp = h('button', { class: 'bld-btn', 'data-r': 'motion-replay', text: '▶ تجربة الحركة في المعاينة', onclick: function () { replayMotion(); } });
+      el.insp.appendChild(sect('الحركة والتفاعل', false, [h('div', { class: 'bld-note', text: 'كل الحركات معطّلة افتراضياً وهادئة، وتتوقف عند الزائر الذي يفضّل تقليل الحركة في جهازه. «إيقاف» في المستوى يوقفها كلها.' }),
+        tokSeg('motion.level', 'مستوى الحركة', ['off', 'subtle', 'normal'], { off: 'متوقفة', subtle: 'هادئة', normal: 'عادية' }),
+        tokSeg('motion.reveal', 'ظهور الأقسام عند التمرير', ['off', 'fade', 'rise', 'zoom'], { off: 'بلا', fade: 'تلاشٍ', rise: 'صعود', zoom: 'تكبير' }),
+        tokSeg('motion.stagger', 'ظهور العناصر تباعاً', ['off', 'on'], { off: 'معطّل', on: 'متتابع' }),
+        tokSeg('motion.hover', 'تفاعل عند المرور بالمؤشر', ['none', 'lift', 'scale', 'glow'], { none: 'بلا', lift: 'ارتفاع', scale: 'تكبير', glow: 'توهّج' }),
+        tokSeg('motion.micro', 'ضغطة الأزرار', ['off', 'on'], { off: 'بلا', on: 'تفاعلية' }),
+        tokSeg('motion.speed', 'سرعة الحركة', ['fast', 'normal', 'slow'], { fast: 'سريعة', normal: 'متوسطة', slow: 'بطيئة' }), h('div', { class: 'bld-f' }, [rp])], 'i-motion'));
       el.insp.appendChild(sect('المسافات وعرض الموقع', false, [tokSeg('space.density', 'كثافة المسافات', ['compact', 'cozy', 'airy'], { compact: 'مدمجة', cozy: 'مريحة', airy: 'واسعة' }), tokSeg('space.container', 'عرض المحتوى', ['narrow', 'normal', 'wide', 'full'], { narrow: 'ضيق', normal: 'عادي', wide: 'واسع', full: 'كامل' }), tokSeg('img.ratio', 'نسبة صور المنتجات', ['1:1', '4:5', '3:4', '16:9'], {}), tokSeg('img.fit', 'احتواء الصور', ['cover', 'contain'], { cover: 'تعبئة', contain: 'احتواء' })], 'i-space'));
       var saved = h('div', { 'data-r': 'identities' });
       d.presets.forEach(function (p) { saved.appendChild(h('div', { class: 'bld-hist', 'data-identity': p.id }, [h('b', { style: 'flex:1', text: p.name }), h('button', { class: 'bld-btn', 'data-apply-identity': p.id, text: 'تطبيق', onclick: function () { doOp(core.applyIdentity(p.id)); renderIdentity(); } }), h('button', { class: 'bld-mini', title: 'حذف', text: '🗑', onclick: function () { doOp(core.removeIdentity(p.id)); renderIdentity(); } })])); });
@@ -584,6 +595,17 @@
       el.insp.appendChild(sect('هويات محفوظة', false, [saved], 'i-saved'));
     }
 
+    // تشغيل تجريبي لظهور الأقسام داخل المعاينة (يعرض ما سيراه الزائر عند التمرير)
+    function replayMotion() {
+      if (!frameReady) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { toast('جهازك يطلب تقليل الحركة، لذلك لا تُعرض التجربة'); return; }
+      var a = renderer.motionAttrs(core.getDesign()); if (!a.reveal) { toast('فعّلي «ظهور الأقسام عند التمرير» أولاً'); return; }
+      var h2 = frameDoc.documentElement, secs = Array.prototype.slice.call(frameDoc.querySelectorAll('.dn-s'));
+      secs.forEach(function (s) { s.classList.remove('is-in'); Array.prototype.forEach.call(s.querySelectorAll('.dn-tl,.dn-ben-i,.dn-ts-i,.dn-gl-i,.dnc'), function (c, i) { c.style.setProperty('--i', i); }); });
+      h2.setAttribute('data-mo-js', '1'); frameDoc.defaultView.scrollTo(0, 0);
+      setTimeout(function () { secs.forEach(function (s, i) { setTimeout(function () { s.classList.add('is-in'); }, i * 220); }); }, 60);
+      setTimeout(function () { h2.removeAttribute('data-mo-js'); secs.forEach(function (s) { s.classList.add('is-in'); }); }, secs.length * 220 + 1500);
+    }
     // ---------- محرر العناصر المتكررة (مزايا/تصنيفات/آراء/معرض) ----------
     function itemsEl(ins, f, locked) {
       var node = core.find(ins.id).node, box = h('div', { 'data-f': f.key, class: 'bld-items' }), list = (node.p && node.p[f.key]) ? JSON.parse(JSON.stringify(node.p[f.key])) : [];

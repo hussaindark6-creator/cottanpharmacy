@@ -25,6 +25,30 @@
   var EDITOR_CSS = '[data-n]{cursor:pointer}[data-n]:hover{outline:2px dashed rgba(22,163,74,.55);outline-offset:-2px}.is-sel{outline:2px solid #16a34a!important;outline-offset:-2px}' +
     '.is-off{opacity:.35;outline:1px dashed #94a3b8}[data-locked]{cursor:not-allowed}.dn-empty{padding:3rem 1rem;text-align:center;color:#64748b;border:2px dashed #cbd5e1;margin:1rem;border-radius:12px;font:600 14px system-ui}' +
     '.dn-drop-before{box-shadow:0 -3px 0 #16a34a}.dn-drop-after{box-shadow:0 3px 0 #16a34a}.dn-drop-inside{outline:3px solid #16a34a!important;outline-offset:-3px}';
+  // ---- استوديو الحركة (مفاتيحها data-mo-* على الصفحة أو على <html> بالمتجر؛ الظهور عند التمرير يلزمه html[data-mo-js] يضعه المتجر فقط) ----
+  var MO = ['.dn-tl', '.dn-ben-i', '.dn-ts-i', '.dn-gl-i', '.dn-btn', '.dnc:not([data-hover=lift]):not([data-hover=zoom])'];
+  function moSel(attrSel, tail, js) { var pre = js ? 'html[data-mo-js]' : ''; return pre + attrSel + ' ' + tail + ',' + pre + ' ' + attrSel + ' ' + tail; }   // الخاصية على <html> نفسه أو على أي سلف
+  var MO_ALL = ':is(' + MO.join(',') + ')';
+  var MO_CSS = '[data-mo-speed]{--mo-d:.3s}[data-mo-speed=fast]{--mo-d:.18s}[data-mo-speed=slow]{--mo-d:.6s}' +
+    '@media (prefers-reduced-motion:no-preference){' +
+    moSel('[data-mo-reveal]', '.dn-s', true) + '{opacity:0;transition:opacity var(--mo-d,.3s) ease,transform var(--mo-d,.3s) ease}' +
+    moSel('[data-mo-reveal=rise]', '.dn-s', true) + '{transform:translateY(26px)}' + moSel('[data-mo-reveal=zoom]', '.dn-s', true) + '{transform:scale(.95)}' +
+    moSel('[data-mo-reveal]', '.dn-s.is-in', true) + '{opacity:1;transform:none}' +
+    moSel('[data-mo-stagger=on]', '.dn-s.is-in :is(.dn-tl,.dn-ben-i,.dn-ts-i,.dn-gl-i,.dnc)', false) + '{animation:dnMoIn var(--mo-d,.3s) ease both;animation-delay:calc(var(--i,0)*70ms)}' +
+    '@keyframes dnMoIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}}' +
+    '@media (hover:hover) and (prefers-reduced-motion:no-preference){' +
+    ['lift', 'scale', 'glow'].map(function (k) { return moSel('[data-mo-hover=' + k + ']', MO_ALL, false) + '{transition:transform var(--mo-d,.3s),box-shadow var(--mo-d,.3s)}'; }).join('') +
+    moSel('[data-mo-hover=lift]', MO_ALL + ':hover', false) + '{transform:translateY(-4px)}' +
+    moSel('[data-mo-hover=scale]', MO_ALL + ':hover', false) + '{transform:scale(1.04)}' +
+    moSel('[data-mo-hover=glow]', MO_ALL + ':hover', false) + '{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,var(--c-primary,#0F766E)) 28%,transparent),0 10px 26px color-mix(in srgb,var(--accent,var(--c-primary,#0F766E)) 32%,transparent)}}' +
+    '@media (prefers-reduced-motion:no-preference){' + moSel('[data-mo-micro=on]', ':is(.dn-btn,.dnc-btn,.dnc-wish)', false) + '{transition:transform .12s ease}' + moSel('[data-mo-micro=on]', ':is(.dn-btn,.dnc-btn,.dnc-wish):active', false) + '{transform:scale(.96)}}';
+  function motionAttrs(design) {
+    var t = design.tokens, o = {}; if (t['motion.level'] === 'off') return o;
+    if (t['motion.reveal'] !== 'off') o.reveal = t['motion.reveal']; if (t['motion.hover'] !== 'none') o.hover = t['motion.hover'];
+    if (t['motion.speed'] !== 'normal') o.speed = t['motion.speed']; if (t['motion.stagger'] === 'on') o.stagger = 'on'; if (t['motion.micro'] === 'on') o.micro = 'on'; return o;
+  }
+  function motionAttrStr(design) { var a = motionAttrs(design); return Object.keys(a).map(function (k) { return ' data-mo-' + k + '="' + a[k] + '"'; }).join(''); }
+
   var BASE_CSS = '.dn-page{direction:rtl;font-family:var(--f-body);font-size:var(--fs);color:var(--c-text);background:var(--c-bg);min-height:100%;box-sizing:border-box}' +
     '.dn-page *,.dn-page *::before,.dn-page *::after{box-sizing:border-box}.dn-page img{max-width:100%;display:block}' +
     '.dn-s{display:block}.dn-in{display:flex;flex-direction:column;margin-inline:auto;width:100%;max-width:var(--container)}' +
@@ -58,7 +82,7 @@
     '@media (max-width:600px){.dn-tl-grid{grid-template-columns:repeat(var(--tc-m,2),minmax(0,1fr))}.dn-tl-grid.dn-hascols{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}.dn-bn-split{grid-template-columns:1fr}.dn-gl-mosaic{grid-auto-rows:90px}}' +
     
     '.dn-embed{min-height:0;background:transparent}.dn-dyn .dn-in>h1{margin-bottom:var(--sp1)}' +
-    '@media (prefers-reduced-motion:no-preference){.dn-motion .dn-btn{transition:transform .15s,opacity .15s}.dn-motion .dn-btn:hover{transform:translateY(-1px)}}';
+    '@media (prefers-reduced-motion:no-preference){.dn-motion .dn-btn{transition:transform .15s,opacity .15s}.dn-motion .dn-btn:hover{transform:translateY(-1px)}}' + MO_CSS;
 
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"'`]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[m]; }); }
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -292,7 +316,7 @@
       page.sections.forEach(function (s) { body += renderNode(s, o, css); });
       if (!body && o.editor) body = '<div class="dn-empty">الصفحة فارغة — أضيفي قسماً من القائمة أو اسحبيه إلى هنا</div>';
       var cls = 'dn-page n-' + esc(page.id) + (design.tokens['motion.level'] !== 'off' ? ' dn-motion' : '');
-      var html = '<main class="' + cls + '"' + (o.editor ? ' data-n="' + esc(page.id) + '" data-t="page" data-k="page"' : '') + '>' + body + '</main>';
+      var html = '<main class="' + cls + '"' + motionAttrStr(design) + (o.editor ? ' data-n="' + esc(page.id) + '" data-t="page" data-k="page"' : '') + '>' + body + '</main>';
       return { html: html, css: BASE_CSS + tokensCss(design) + (host.extraCss ? host.extraCss(design) : '') + css.join('') + (o.editor ? EDITOR_CSS : '') };
     }
     // يرسم أقسام (عقد) مختارة داخل صفحة المتجر الحالية: html مغلَّف بحاوية مضمّنة، وcss للعقد فقط (القاعدة والهوية عبر baseCss مرة واحدة)
@@ -310,7 +334,7 @@
       return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + fonts +
         '<style>html,body{margin:0;padding:0}' + r.css + '</style></head><body>' + r.html + '</body></html>';
     }
-    return { renderPage: renderPage, renderEmbed: renderEmbed, baseCss: baseCss, renderDocument: renderDocument, tokensCss: tokensCss, esc: esc, BREAKPOINTS: BP };
+    return { renderPage: renderPage, renderEmbed: renderEmbed, motionAttrs: motionAttrs, baseCss: baseCss, renderDocument: renderDocument, tokensCss: tokensCss, esc: esc, BREAKPOINTS: BP };
   }
 
   var api = { create: createRenderer, esc: esc, BREAKPOINTS: BP };

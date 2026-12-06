@@ -49,7 +49,10 @@
       'space.density': E(['compact', 'cozy', 'airy'], 'cozy'), 'space.container': E(['narrow', 'normal', 'wide', 'full'], 'normal'),
       'img.ratio': E(['1:1', '4:5', '3:4', '16:9'], '1:1'), 'img.fit': E(['cover', 'contain'], 'cover'),
       'btn.style': E(['solid', 'outline', 'soft', 'ghost'], 'solid'), 'btn.shape': E(['square', 'rounded', 'pill'], 'rounded'),
-      'icon.style': E(['line', 'bold', 'duo'], 'line'), 'motion.level': E(['off', 'subtle', 'normal'], 'subtle')
+      'icon.style': E(['line', 'bold', 'duo'], 'line'), 'motion.level': E(['off', 'subtle', 'normal'], 'subtle'),
+      // استوديو الحركة: كلها معطّلة افتراضياً، و motion.level = off يوقفها جميعاً، وprefers-reduced-motion يوقفها عند الزائر
+      'motion.reveal': E(['off', 'fade', 'rise', 'zoom'], 'off'), 'motion.hover': E(['none', 'lift', 'scale', 'glow'], 'none'), 'motion.speed': E(['fast', 'normal', 'slow'], 'normal'),
+      'motion.stagger': E(['off', 'on'], 'off'), 'motion.micro': E(['off', 'on'], 'off')
     };
 
     // ---------- خصائص النمط المشتركة بين كل المستويات (كلها تقبل تجاوزاً حسب الجهاز) ----------
@@ -417,7 +420,7 @@
         if (typeof src.roles[k] === 'string' && has(ctx.cardIds, src.roles[k]) && src.roles[k] !== 'classic') roles[k] = src.roles[k];
         else if (src.roles[k] !== 'classic') ctx.issues.push({ path: 'roles.' + k, code: 'invalid_value' });
       });
-      var design = { v: VERSION, tokens: tokens, presets: presets, cards: cards, roles: roles, listing: normalizeBlock(LISTING_DEF, src.listing, ctx, 'listing'), cartBar: normalizeBlock(CARTBAR_DEF, src.cartBar, ctx, 'cartBar'), pages: pages, parts: parts };
+      var design = { v: VERSION, tokens: tokens, presets: presets, cards: cards, roles: roles, site: normalizeBlock(SITE_DEF, src.site, ctx, 'site'), listing: normalizeBlock(LISTING_DEF, src.listing, ctx, 'listing'), cartBar: normalizeBlock(CARTBAR_DEF, src.cartBar, ctx, 'cartBar'), pages: pages, parts: parts };
       var size = JSON.stringify(design).length;
       var ok = size <= LIMITS.chars;
       if (!ok) ctx.issues.push({ path: '', code: 'too_large' });
@@ -504,6 +507,8 @@
     // ---------- أدوات التسوق: تصفية/ترتيب/ترقيم صفحة المنتجات + شريط السلة الثابت ----------
     var LISTING_DEF = { on: { t: 'bool', def: false }, chips: E(['off', 'categories', 'brands'], 'categories'), style: E(['pills', 'underline', 'boxed'], 'pills'), counts: { t: 'bool', def: true },
       sort: { t: 'bool', def: true }, pager: E(['off', 'pages', 'more'], 'pages'), perPage: { t: 'int', min: 4, max: 48, def: 12 } };
+    // site.global: تطبيق هوية التصميم (tokens) على المتجر كله (الهيدر/الفوتر/الكتل القديمة) لا على أقسام v2 فقط — معطّل افتراضياً
+    var SITE_DEF = { global: { t: 'bool', def: false } };
     var CARTBAR_DEF = { on: { t: 'bool', def: false }, style: E(['bar', 'pill', 'compact'], 'bar'), label: { t: 'text', max: 20, def: 'عرض السلة' }, showTotal: { t: 'bool', def: true } };
     function normalizeBlock(defs, raw, ctx, path) {
       var out = {}, src = isObj(raw) ? raw : {};
@@ -531,7 +536,7 @@
 
     return {
       VERSION: VERSION, DEVICES: DEVICES, LIMITS: LIMITS, TOKEN_DEFS: TOKEN_DEFS, STYLE_PROPS: STYLE_PROPS, COMPONENTS: COMPONENTS, SECTIONS: SECTIONS,
-      SYSTEM_PAGES: SYSTEM_PAGES, RESERVED_SLUGS: RESERVED_SLUGS, CARD_COMPONENTS: CARD_COMPONENTS, CARD_LAYOUTS: CARD_LAYOUTS, CARD_ROLES: CARD_ROLES, ICONS: ICONS, LISTING_DEF: LISTING_DEF, CARTBAR_DEF: CARTBAR_DEF, BIND_SOURCES: BIND_SOURCES,
+      SYSTEM_PAGES: SYSTEM_PAGES, RESERVED_SLUGS: RESERVED_SLUGS, CARD_COMPONENTS: CARD_COMPONENTS, CARD_LAYOUTS: CARD_LAYOUTS, CARD_ROLES: CARD_ROLES, ICONS: ICONS, LISTING_DEF: LISTING_DEF, CARTBAR_DEF: CARTBAR_DEF, SITE_DEF: SITE_DEF, BIND_SOURCES: BIND_SOURCES,
       normalizeDesign: normalizeDesign, normalizeTokens: function (r) { return normalizeTokens(r, null, ''); }, cleanGo: cleanGo, cleanBinding: cleanBinding,
       STYLE_INHERIT: STYLE_INHERIT, inheritFor: inheritFor, PAGE_PROPS: PAGE_PROPS, CARD_PROPS: CARD_PROPS, resolveProps: resolveProps, setProp: setProp, resetProp: resetProp, isOverridden: isOverridden,
       validateSlug: validateSlug, slugify: slugify, fromLegacy: fromLegacy, migrate: migrate, MIGRATIONS: MIGRATIONS,
