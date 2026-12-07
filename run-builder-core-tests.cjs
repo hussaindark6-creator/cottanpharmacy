@@ -420,5 +420,15 @@ t('مُصيِّر الحركة: مفاتيح data-mo-* على الصفحة فق�
   assert(/animation-delay:calc\(var\(--i,0\)\*70ms\)/.test(css));
 });
 
+t('أشكال المنتجات لكل منطقة: setRoleLayout ذرّي، يعيد استعمال البطاقة الموجودة، ويرفض المجهول، والتراجع بخطوة', () => {
+  const b = mk(); const base = J(b.getDesign()); const n0 = b.getDesign().cards.length;
+  assert(b.setRoleLayout('best-sellers', 'minimal-lux').ok); assert.strictEqual(b.getDesign().cards.length, n0 + 1); const id = b.getDesign().roles['best-sellers'];
+  assert(b.setRoleLayout('offers', 'minimal-lux').ok); assert.strictEqual(b.getDesign().roles.offers, id); assert.strictEqual(b.getDesign().cards.length, n0 + 1, 'card reused');
+  assert(b.setRoleLayout('*', 'grid-lines').ok); S.CARD_ROLES.forEach((r) => assert.strictEqual(b.getDesign().cards.find((c) => c.id === b.getDesign().roles[r]).layout, 'grid-lines'));
+  assert(!b.setRoleLayout('offers', 'nope').ok && !b.setRoleLayout('zzz', 'grid-lines').ok); assert(b.setRoleLayout('*', 'classic').ok); assert.strictEqual(Object.keys(b.getDesign().roles).length, 0);
+  stable(b); for (let i = 0; i < 4; i++) b.undo(); deq(b.getDesign(), base);
+  Object.keys(S.CARD_LAYOUTS).forEach((lay) => { const bb = mk(); assert(bb.setRoleLayout('*', lay).ok, lay); assert.strictEqual(S.normalizeDesign(J(bb.getDesign())).issues.length, 0, lay); });
+});
+
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
 process.exit(fail ? 1 : 0);

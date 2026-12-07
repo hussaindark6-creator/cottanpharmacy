@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|fonts\.g/.test(m.text() + m.location().url)) errors.push('console: ' + m.text()); });
     if (opts.pre) await page.addInitScript(opts.pre);
-    await page.goto(base + '/tests/builder-harness.html');
+    await page.goto(base + '/tests/builder-harness.html' + (opts && opts.legacy ? '?legacy=1' : ''));
     await page.waitForSelector('.bld [data-r=tree] .bld-row', { state: 'attached', timeout: 5000 });
     await page.waitForFunction(() => document.querySelector('.bld-frame').contentDocument.querySelector('[data-n]'), null, { timeout: 5000 });
     const f = page.frameLocator('.bld-frame');
@@ -213,7 +213,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('الهوية العامة: مجموعات ألوان وخطوط وأشكال تنعكس مباشرة على المعاينة كلها، وتُحفظ كهوية وتُسترجع، مع تراجع', async () => {
-    const s = await open(); await s.page.click('[data-add=banner]'); await s.page.click('[data-r=identity]');
+    const s = await open(); await s.page.click('[data-add=banner]'); await s.page.click('[data-stab=identity]');
     assert(await s.page.locator('[data-r=palettes] [data-palette]').count() >= 8);
     const prim = async () => s.f.locator('body').evaluate((b) => getComputedStyle(b.querySelector('.dn-page') || b).getPropertyValue('--c-primary') || '');
     await s.page.click('[data-palette="أزرق طبي"]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#1D4ED8');
@@ -228,7 +228,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await s.page.click('[data-r=undo]'); assert.strictEqual((await design(s.page)).tokens['color.primary'], '#B76E79');
     assert.strictEqual((await design(s.page)).site.global, false); await s.page.check('[data-r=site-global]'); assert.strictEqual((await design(s.page)).site.global, true);      // مفتاح «الهوية على المتجر كله»
     await s.page.click('[data-r=undo]'); assert.strictEqual((await design(s.page)).site.global, false);
-    await s.page.click('[data-r=identity-back]'); assert.strictEqual(await s.page.locator('[data-r=palettes]').count(), 0);
     await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['font.head'], 'tajawal');
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
@@ -244,7 +243,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('مكتبة القوالب: عشرة قوالب بمعاينات حقيقية، تأكيد من خطوتين، تطبيق كامل/هوية فقط، تراجع، وحفظ المسودة', async () => {
-    const s = await open(); await s.page.click('[data-r=templates]');
+    const s = await open(); await s.page.click('[data-stab=templates]');
     assert.strictEqual(await s.page.locator('[data-r=tpl-grid] [data-tpl]').count(), 10);
     assert(await s.page.locator('[data-r=tpl-grid] .bld-tplf').count() >= 10);
     const doc = await s.page.locator('[data-tpl=tpl-beauty] iframe').getAttribute('srcdoc'); assert(/dn-/.test(doc) && /B76E79|b76e79/i.test(doc));         // معاينة بنفس المُصيِّر وبهوية القالب
@@ -252,16 +251,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await s.page.click('[data-tpl-apply=tpl-night]'); assert.strictEqual(JSON.stringify(await design(s.page)), JSON.stringify(before));                  // نقرة واحدة = لا تغيير
     await s.page.click('[data-tpl-apply=tpl-night]');
     let d = await design(s.page); assert.strictEqual(d.tokens['color.bg'], '#0F172A'); assert(d.pages.find((p) => p.id === 'home').sections.length >= 5); assert(d.cards.some((c) => c.layout === 'glass-layered'));
-    assert.strictEqual(await s.page.locator('[data-r=tpl-grid]').count(), 0);                                                                           // المعرض أُغلق
+    assert.strictEqual(await s.page.locator('[data-r=tpl-grid]').count(), 1);                                                                           // المعرض يبقى ظاهراً بالتبويب
     await s.page.waitForFunction(() => document.querySelector('.bld-frame').contentDocument.querySelectorAll('[data-t=banner],[data-t=collection]').length >= 2, null, { timeout: 5000 });
     await s.page.click('[data-r=undo]'); assert.strictEqual(JSON.stringify(await design(s.page)), JSON.stringify(before), 'undo restores in one step');
-    await s.page.click('[data-r=templates]'); await s.page.click('[data-tpl-identity=tpl-lux]'); await s.page.click('[data-tpl-identity=tpl-lux]');
+    await s.page.click('[data-stab=templates]'); await s.page.click('[data-tpl-identity=tpl-lux]'); await s.page.click('[data-tpl-identity=tpl-lux]');
     d = await design(s.page); assert.strictEqual(d.tokens['color.primary'], '#92400E'); assert.deepStrictEqual(d.pages, before.pages);
     await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['color.primary'], '#92400E');
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('استوديو الحركة بالمحرر: مجموعة «الحركة والتفاعل» تغيّر الرموز، وتحفظ، وزر التجربة يعرض الظهور بالمعاينة', async () => {
-    const s = await open(); await s.page.click('[data-add=benefits]'); await s.page.click('[data-add=tiles]'); await s.page.click('[data-r=identity]');
+    const s = await open(); await s.page.click('[data-add=benefits]'); await s.page.click('[data-add=tiles]'); await s.page.click('[data-stab=identity]');
     await s.page.locator('[data-grp=i-motion] summary').click();
     const tk = async () => (await design(s.page)).tokens; let t0 = await tk(); assert.strictEqual(t0['motion.reveal'], 'off'); assert.strictEqual(t0['motion.hover'], 'none');          // معطّل افتراضياً
     await s.page.click('[data-tok="motion.reveal"] [data-v=rise]'); await s.page.click('[data-tok="motion.hover"] [data-v=lift]'); await s.page.click('[data-tok="motion.stagger"] [data-v=on]'); await s.page.click('[data-tok="motion.speed"] [data-v=slow]'); await s.page.click('[data-tok="motion.micro"] [data-v=on]');
@@ -276,18 +275,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['motion.reveal'], 'rise');
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
-  t('المحرر الواحد: «إعدادات الموقع» تتبنّى أدوات الاستوديو الاعتيادي، والمعاينة تنتقل للمتجر الحقيقي وتستقبل مسودة التصميم، ونشر واحد للمظهر والتصميم، وإعادة الأدوات عند الإغلاق', async () => {
-    const s = await open(); const where = (id) => s.page.evaluate((i) => { const n = document.getElementById(i); return n ? (n.closest('[data-r=site-box]') ? 'site' : n.closest('[data-r=real-box]') ? 'real' : n.closest('#legacyMock') ? 'legacy' : 'other') : null; }, id);
+  t('المحرر الواحد: المتجر الحقيقي هو المعاينة الوحيدة، «المتجر» يتبنّى أدوات الاستوديو الاعتيادي، ومسودة التصميم تصله مباشرة، ونشر واحد، وإعادة الأدوات عند الإغلاق', async () => {
+    const s = await open({ legacy: true }); const where = (id) => s.page.evaluate((i) => { const n = document.getElementById(i); return n ? (n.closest('[data-r=site-box]') ? 'site' : n.closest('[data-r=real-box]') ? 'real' : n.closest('#legacyMock') ? 'legacy' : 'other') : null; }, id);
     assert.strictEqual(await where('studioControls'), 'site'); assert.strictEqual(await where('studioFrameWrap'), 'real');                       // تبنّي الأدوات الاعتيادية
-    assert.strictEqual(await s.page.locator('[data-r=site-box]').isVisible(), false); assert.strictEqual(await s.page.locator('.bld-stage').isVisible(), true);
+    assert.strictEqual(await s.page.locator('[data-r=side-tabs] [data-stab]').count(), 5);
+    assert(await s.page.locator('[data-stab=site].on').count() === 1 && await s.page.locator('#studioControls').isVisible());                    // يبدأ بتبويب المتجر
+    assert(await s.page.locator('[data-r=real-box]').isVisible() && !(await s.page.locator('.bld-stage').isVisible()) && !(await s.page.locator('[data-r=pmode]').isVisible()), 'real store only, no fake edit mode');
     await s.page.evaluate(() => { const f = document.getElementById('studioFrame'); f.srcdoc = '<script>window.addEventListener("message", e => { parent.__got = e.data; })<\/script>'; }); await sleep(250);
-    await s.page.click('[data-stab=site]'); assert(await s.page.locator('[data-r=site-box]').isVisible()); assert(await s.page.locator('#studioControls').isVisible());
-    assert(await s.page.locator('[data-pmode=real].on').count() === 1); assert(await s.page.locator('[data-r=real-box]').isVisible()); assert.strictEqual(await s.page.locator('.bld-stage').isVisible(), false);   // المتجر الحقيقي
-    await s.page.click('[data-add=text]').catch(() => {}); await s.page.click('[data-dev=mobile]'); assert.strictEqual(await s.page.getAttribute('#studioFrameWrap', 'data-dev'), 'mobile'); await s.page.click('[data-dev=desktop]'); assert.strictEqual(await s.page.getAttribute('#studioFrameWrap', 'data-dev'), 'laptop');
-    await s.page.evaluate(() => { window.__got = null; window.__ui && 0; }); await s.page.click('[data-stab=page]'); await s.page.click('[data-add=banner]'); await s.page.click('[data-stab=site]');
-    await s.page.waitForFunction(() => window.__got && window.__got.type === 'design-preview' && window.__got.design.pages, null, { timeout: 4000 });
-    assert(window => true); const got = await s.page.evaluate(() => window.__got.design.pages.find((p) => p.id === 'home').sections.some((n) => n.t === 'banner')); assert(got, 'real preview receives the draft design');
-    await s.page.click('[data-pmode=edit]'); assert(await s.page.locator('.bld-stage').isVisible()); assert.strictEqual(await s.page.locator('[data-r=real-box]').isVisible(), false);
+    await s.page.click('[data-dev=mobile]'); assert.strictEqual(await s.page.getAttribute('#studioFrameWrap', 'data-dev'), 'mobile'); await s.page.click('[data-dev=desktop]'); assert.strictEqual(await s.page.getAttribute('#studioFrameWrap', 'data-dev'), 'laptop');
+    await s.page.click('[data-stab=page]'); await s.page.click('[data-add=banner]'); assert(await s.page.locator('[data-r=real-box]').isVisible(), 'real preview stays while editing sections');
+    await s.page.waitForFunction(() => window.__got && window.__got.type === 'design-preview' && window.__got.design.pages.find((p) => p.id === 'home').sections.some((n) => n.t === 'banner'), null, { timeout: 4000 });   // المتجر الحقيقي يستلم المسودة بما فيها القسم المضاف
+    // تبويب المنتجات: اختيار شكل لمنطقة يغيّر التصميم المرسل للمتجر الحقيقي فوراً
+    await s.page.click('[data-stab=products]'); assert.strictEqual(await s.page.locator('[data-r=prod-gallery] [data-pcard]').count(), Object.keys(await s.page.evaluate(() => window.DesignSchema.CARD_LAYOUTS)).length);
+    await s.page.evaluate(() => { window.__got = null; }); await s.page.click('[data-area=best-sellers]'); await s.page.click('[data-pcard=minimal-lux]');
+    await s.page.waitForFunction(() => window.__got && window.__got.design.roles && Object.keys(window.__got.design.roles).length === 1, null, { timeout: 4000 });
+    const d1 = await design(s.page); assert.strictEqual(Object.keys(d1.roles).join(), 'best-sellers'); assert.strictEqual(d1.cards.find((c) => c.id === d1.roles['best-sellers']).layout, 'minimal-lux');
+    assert.strictEqual(await s.page.locator('[data-pcard=minimal-lux].on').count(), 1);
+    await s.page.click('[data-area=\\*]'); await s.page.click('[data-pcard=grid-lines]'); const d2 = await design(s.page); assert.strictEqual(Object.keys(d2.roles).length, 7);
+    await s.page.click('[data-r=undo]'); assert.strictEqual(Object.keys((await design(s.page)).roles).length, 1, 'one undo step per choice');
     // نشر واحد: تغيير مظهر غير منشور يظهر كمؤشر، ويُنشر مع التصميم
     await s.page.evaluate(() => { document.getElementById('studioDirty').style.display = ''; }); await sleep(150); assert(await s.page.locator('[data-r=unpub]').isVisible());
     await saved(s.page); await s.page.click('[data-r=publish]'); await s.page.click('[data-r=publish-confirm]'); await s.page.waitForFunction(() => window.__lookPublished === 1, null, { timeout: 5000 });
@@ -371,7 +376,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
 
   t('استوديو البطاقات: معرض 16 تصميماً، الإضافة بنقرة، والمعاينة تعكس البنية الفعلية', async () => {
-    const s = await open(); await s.page.click('[data-r=cards]');
+    const s = await open(); await s.page.click('[data-stab=products]'); await s.page.click('[data-r=cards]');
     assert.strictEqual(await s.page.locator('[data-r=cards-gallery] [data-layout]').count(), 16); assert.strictEqual(await s.page.locator('[data-r=cards-lib] [data-card]').count(), 1);
     await s.page.click('[data-layout=floating]'); assert.strictEqual(await s.page.locator('[data-r=cards-lib] [data-card]').count(), 2);
     assert(await s.page.locator('[data-r=cards-frame] .dnc-L-floating').count() >= 4); assert.strictEqual(await s.page.locator('[data-r=cards-frame] .dnc-L-floating .dnc-fl-c').count() >= 1, true);
@@ -380,7 +385,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('بطاقة: إظهار/إخفاء/ترتيب/إزالة/إضافة المكونات وخصائصها تنعكس بالمعاينة والبيانات', async () => {
-    const s = await open(); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=modern-shop]');
+    const s = await open(); await s.page.click('[data-stab=products]'); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=modern-shop]');
     const fr = '[data-r=cards-frame]'; assert(await s.page.locator(fr + ' .dnc-rating').count() > 0 && await s.page.locator(fr + ' .dnc-wish').count() > 0);
     await s.page.uncheck('[data-comp-on=rating]'); assert.strictEqual(await s.page.locator(fr + ' .dnc-rating').count(), 0); await s.page.check('[data-comp-on=rating]'); assert(await s.page.locator(fr + ' .dnc-rating').count() > 0);
     await s.page.click('[data-comp-del=wishlist]'); assert.strictEqual(await s.page.locator(fr + ' .dnc-wish').count(), 0); assert(await s.page.locator('[data-comp-add=wishlist]').count() === 1);
@@ -394,7 +399,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.strictEqual(srvCard.comps.find((c) => c.c === 'name').p.lines, '3'); assert.strictEqual(srvCard.comps.find((c) => c.c === 'addToCart').p.style, 'wide'); assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('تنسيق البطاقة: ألوان/استدارة/تفاعل مباشرة، وتجاوز الجهاز للخصائص الاستجابية فقط، والتراجع', async () => {
-    const s = await open(); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=glass-layered]');
+    const s = await open(); await s.page.click('[data-stab=products]'); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=glass-layered]');
     const card = () => s.page.locator('[data-r=cards-frame] .dnc-L-glass-layered').first();
     await s.page.locator('[data-r=card-style] [data-field=accent] input[type=color]').fill('#ff0000');
     assert.strictEqual((await card().evaluate((e) => getComputedStyle(e).getPropertyValue('--dnc-accent-o'))).trim().toLowerCase(), '#ff0000');
@@ -410,7 +415,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await s.page.click('.bcs-seg [data-dev=desktop]'); await s.page.click('[data-r=cards-undo]'); assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('أدوار العرض: ربط شبكة المتجر ببطاقة، حفظ بالمسودة، وحذف البطاقة يفك الربط', async () => {
-    const s = await open(); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=compact-slider]');
+    const s = await open(); await s.page.click('[data-stab=products]'); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=compact-slider]');
     const id = await s.page.evaluate(() => window.__ui.core.getDesign().cards.slice(-1)[0].id);
     await s.page.selectOption('[data-role=best-sellers]', id); await s.page.selectOption('[data-role=offers]', id);
     assert.deepStrictEqual(await s.page.evaluate(() => window.__ui.core.getDesign().roles), { 'best-sellers': id, offers: id });
@@ -420,9 +425,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.strictEqual(await s.page.locator('[data-role=best-sellers]').inputValue(), 'classic'); assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('قسم بالصفحة يستخدم البطاقة الجديدة: معاينة الصفحة تعرض بنيتها بمنتجات عيّنة', async () => {
-    const s = await open(); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=minimal-lux]'); await s.page.click('[data-r=cards-close]');
+    const s = await open(); await s.page.click('[data-stab=products]'); await s.page.click('[data-r=cards]'); await s.page.click('[data-layout=minimal-lux]'); await s.page.click('[data-r=cards-close]');
     assert.strictEqual(await s.page.locator('.bcs').count(), 0);
-    await s.page.evaluate(() => window.__ui.core.setPage('home')); await s.page.click('[data-add=collection]');
+    await s.page.evaluate(() => window.__ui.core.setPage('home')); await s.page.click('[data-stab=page]'); await s.page.click('[data-add=collection]');
     const cardId = await s.page.evaluate(() => window.__ui.core.getDesign().cards.slice(-1)[0].id);
     await s.page.click('[data-card-layout=minimal-lux]'); await sleep(250); void cardId;
     assert(await s.f.locator('[data-t=collection] .dnc-L-minimal-lux').count() >= 2); assert.strictEqual(await s.f.locator('[data-t=collection] .dn-ph-card').count(), 0);
@@ -431,7 +436,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('استوديو البطاقات على الجوال (390px): تبويبات المكتبة/المعاينة/الخصائص بلا تمرير أفقي', async () => {
-    const s = await open({ viewport: { width: 390, height: 800 } }); await s.page.click('[data-tab=nav]'); await s.page.click('[data-r=cards]');
+    const s = await open({ viewport: { width: 390, height: 800 } }); await s.page.click('[data-tab=nav]'); await s.page.click('[data-stab=products]'); await s.page.click('[data-r=cards]');
     assert(await s.page.locator('.bcs-tabs').isVisible()); await s.page.click('.bcs-tabs [data-tab=lib]'); assert(await s.page.locator('[data-r=cards-gallery]').isVisible());
     await s.page.click('[data-layout=horizontal-list]'); assert(await s.page.locator('[data-r=cards-frame]').isVisible());
     await s.page.click('.bcs-tabs [data-tab=ins]'); assert(await s.page.locator('[data-f=card-name]').isVisible());
@@ -439,13 +444,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
 
   t('أدوات التسوق: نافذة تفعّل التصفية والترتيب والترقيم وشريط السلة وتُحفظ بالمسودة', async () => {
-    const s = await open(); await s.page.click('[data-r=shop]');
+    const s = await open(); await s.page.click('[data-stab=products]'); await s.page.click('[data-r=shop]');
     await s.page.check('[data-shop="listing.on"]'); await s.page.selectOption('[data-shop="listing.style"]', 'underline'); await s.page.selectOption('[data-shop="listing.pager"]', 'more'); await s.page.fill('[data-shop="listing.perPage"]', '6');
     await s.page.uncheck('[data-shop="listing.counts"]'); await s.page.check('[data-shop="cartBar.on"]'); await s.page.selectOption('[data-shop="cartBar.style"]', 'pill'); await s.page.fill('[data-shop="cartBar.label"]', 'اذهبي للسلة');
     await s.page.click('[data-r=shop-close]'); await s.page.evaluate(() => window.__ui.flush()); await sleep(150);
     const dsn = await srv(s.page, () => window.__srv.draft.design);
     assert.deepStrictEqual(dsn.listing, { on: true, chips: 'categories', style: 'underline', counts: false, sort: true, pager: 'more', perPage: 6 }); assert.strictEqual(dsn.cartBar.on, true); assert.strictEqual(dsn.cartBar.style, 'pill'); assert.strictEqual(dsn.cartBar.label, 'اذهبي للسلة');
-    await s.page.click('[data-r=shop]'); assert.strictEqual(await s.page.inputValue('[data-shop="listing.perPage"]'), '6'); assert.strictEqual(await s.page.isChecked('[data-shop="listing.counts"]'), false); assert.deepStrictEqual(s.errors, []); await s.close();
+    await s.page.click('[data-stab=products]'); await s.page.click('[data-r=shop]'); assert.strictEqual(await s.page.inputValue('[data-shop="listing.perPage"]'), '6'); assert.strictEqual(await s.page.isChecked('[data-shop="listing.counts"]'), false); assert.deepStrictEqual(s.errors, []); await s.close();
   });
 
   t('الإغلاق: يحفظ المعلّق ثم يزيل الواجهة ويستدعي onClose', async () => {

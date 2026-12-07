@@ -421,6 +421,21 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     assert.strictEqual(await s.page.locator('#view-home [data-v2-sec=x-tl]').count(), 0, 'null draft removes design');
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
+  t('أشكال المنتجات بالمتجر الحقيقي: كل شكل بطاقة يظهر فعلاً بمنطقته عند وصول المسودة من المحرر، ويتغير مباشرة', async () => {
+    const BCc = c.BuilderCore; const s = await open({ design: fixture(), query: '&lookPreview=1', viewport: { width: 390, height: 800 } });
+    await s.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' });
+    const lays = ['minimal-lux', 'grid-lines', 'horizontal-list', 'glass-layered', 'asymmetric']; const seen = [];
+    for (const lay of lays) {
+      const b = BCc.create(S, J(fixture()), { mode: 'free' }); assert(b.setRoleLayout('best-sellers', lay).ok, lay);
+      await s.page.evaluate((d) => window.postMessage({ type: 'design-preview', design: d }, location.origin), b.getDesign()); await sleep(450);
+      const m = await s.page.evaluate((l) => ({ mine: document.querySelectorAll('[data-home-section="best-sellers"] .dnc-L-' + l).length, others: document.querySelectorAll('[data-home-section="best-sellers"] [class*="dnc-L-"]:not(.dnc-L-' + l + ')').length, html: (document.querySelector('[data-home-section="best-sellers"]') || { innerHTML: '' }).innerHTML.length }), lay);
+      assert(m.mine >= 2 && m.others === 0, lay + ' ' + JSON.stringify(m)); seen.push(m.html);
+    }
+    assert(new Set(seen).size >= 4, 'the shapes are structurally different: ' + seen.join());
+    const b0 = BCc.create(S, J(fixture()), { mode: 'free' }); await s.page.evaluate((d) => window.postMessage({ type: 'design-preview', design: d }, location.origin), b0.getDesign()); await sleep(450);
+    assert.strictEqual(await s.page.locator('[data-home-section="best-sellers"] [class*="dnc-L-"]').count(), 0, 'classic card returns when role cleared');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
   t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {
     const s = await open({ design: fixture() }); assert(await s.page.locator('[data-v2-sec]').count() > 0);
     await s.page.evaluate(() => DSV2.setDesign(null)); await sleep(250);

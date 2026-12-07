@@ -398,6 +398,18 @@
       else { if (!cardById(d, cardId)) return fail('not_found'); d.roles[role] = cardId; }
       return commit(d, 'card-role', null, { ids: [role] });
     }
+    // شكل بطاقة لمنطقة (أو لكل المناطق role='*') بخطوة واحدة: يستعمل بطاقة موجودة بهذا التصميم أو ينشئها
+    function setRoleLayout(role, layout) {
+      if (!S.CARD_LAYOUTS[layout]) return fail('unknown_type');
+      var roles = role === '*' ? S.CARD_ROLES.slice() : [role]; if (roles.some(function (r) { return S.CARD_ROLES.indexOf(r) === -1; })) return fail('unknown_type');
+      var d = work(); d.roles = d.roles || {}; var cid = null;
+      if (layout !== 'classic') {
+        d.cards.forEach(function (c) { if (!cid && c.layout === layout) cid = c.id; });
+        if (!cid) { cid = freshId('card', allIds(d)); d.cards.push({ id: cid, name: S.CARD_LAYOUTS[layout].label, layout: layout, p: {}, comps: S.CARD_LAYOUTS[layout].comps.map(function (c) { return { c: c, on: true, p: {} }; }) }); }
+      }
+      roles.forEach(function (r) { if (cid) d.roles[r] = cid; else delete d.roles[r]; });
+      return commit(d, 'card-role', null, { ids: roles });
+    }
     // لوحة خصائص البطاقة: الحقول الجاهزة للواجهة (خصائص البطاقة + مكوناتها)
     function cardInspector(id) {
       var c = cardById(cur, id); if (!c) return null;
@@ -420,6 +432,7 @@
     }
     function setListing(patch) { return setShopBlock('listing', patch); }
     function setCartBar(patch) { return setShopBlock('cartBar', patch); }
+    function setSite(patch) { return setShopBlock('site', patch); }
 
     // ---------- أهداف الإفلات ----------
     // drag: { id } لنقل عنصر موجود، أو { type } لإضافة جديد. position: before | after | inside
@@ -584,6 +597,7 @@
       if (!tpl || typeof tpl !== 'object') return fail('invalid_value');
       var d = work(), identityOnly = !!(opts && opts.only === 'identity');
       Object.keys(tpl.tokens || {}).forEach(function (k) { d.tokens[k] = tpl.tokens[k]; });
+      if (tpl.site) { d.site = Object.assign({}, d.site, tpl.site); }   // الهوية تصل للمتجر كله (في الكامل والهوية فقط)
       if (!identityOnly) {
         var byLayout = {}; d.cards.forEach(function (c) { if (!byLayout[c.layout]) byLayout[c.layout] = c.id; });
         var cardFor = function (layout) {
@@ -608,7 +622,7 @@
     }
 
     return {
-      applyTemplate: applyTemplate, setProps: setProps, addTree: addTree, setTokens: setTokens, saveIdentity: saveIdentity, applyIdentity: applyIdentity, removeIdentity: removeIdentity, savePart: savePart, insertPart: insertPart, removePart: removePart,
+      applyTemplate: applyTemplate, setRoleLayout: setRoleLayout, setSite: setSite, setProps: setProps, addTree: addTree, setTokens: setTokens, saveIdentity: saveIdentity, applyIdentity: applyIdentity, removeIdentity: removeIdentity, savePart: savePart, insertPart: insertPart, removePart: removePart,
       subscribe: subscribe, getDesign: function () { return cur; }, getState: getState, find: function (id) { return locate(cur, id); },
       select: select, setPage: setPage, setDevice: setDevice, setMode: setMode,
       add: add, move: move, duplicate: duplicate, remove: remove, setOff: setOff, setLocked: setLocked, rename: rename, setProp: setProp, resetProp: resetProp,

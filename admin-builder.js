@@ -49,6 +49,8 @@
     '.bld-sitebox .st-controls{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;max-height:none!important;padding:6px 8px!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}.bld-sitebox .st-panel-head{display:none}',
     '.bld-real{width:100%;height:100%;display:flex;justify-content:center;align-items:flex-start}.bld-real .st-frame-wrap{height:100%!important;min-height:480px;max-height:none}',
     '.bld svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;pointer-events:none}.bld-ftb button svg.ic{width:17px;height:17px}',
+    '.bld-prodbox .bld-th{height:150px}.bld-prodbox .bld-thf{width:620px;height:720px;transform:scale(.235)}',
+    '.bld-areas{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px}.bld-areas button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px}.bld-areas button.on{background:var(--g);border-color:var(--g);color:#fff}.bld-stabs{flex-wrap:wrap}.bld-stabs button{flex:1 1 30%;padding:8px 4px;font-size:13px}.bld-tplbox,.bld-idbox,.bld-prodbox{padding-bottom:14px}.bld-tplbox .bld-tplg{grid-template-columns:1fr;padding:0 12px}',
     '.bld-pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px 12px 12px}.bld-pgrid.c2{grid-template-columns:repeat(2,1fr)}',
     '.bld-pick{border:1px solid var(--ln);background:#fff;border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:center;min-width:0}.bld-pick:hover:not(:disabled){border-color:var(--g2);background:var(--gl)}.bld-pick.on{border:2px solid var(--g);background:var(--gl);padding:4px}.bld-pick .pl{font-size:11.5px;line-height:1.3}',
     '.bld-th{position:relative;display:block;height:92px;overflow:hidden;border-radius:8px;background:#fafafa;border:1px solid #eef1ef}.bld-thf{position:absolute;top:0;right:0;width:900px;height:610px;border:0;transform:scale(.15);transform-origin:top right;pointer-events:none;background:#fff}',
@@ -134,8 +136,8 @@
     el.pubstate = h('span', { class: 'bld-chip ok', 'data-r': 'pubstate', text: '✓ منشور' });
     el.histBtn = h('button', { class: 'bld-btn hide-narrow', 'data-r': 'history', text: '@history', title: 'سجل النسخ المنشورة', 'aria-label': 'سجل النسخ', onclick: function () { openHistory(); } });
     el.pub = h('button', { class: 'bld-btn primary', 'data-r': 'publish', text: 'نشر الموقع', onclick: function () { openPublish(); } });
-    var top = h('div', { class: 'bld-top' }, [h('span', { class: 'bld-brand' }, ['', h('span', { class: 'hide-mid', text: 'صيدلية القطن' })]), el.pub, el.shop, el.cards, el.pages, el.page, el.tplBtn, el.identity, el.undo, el.redo, h('span', { class: 'bld-sp' }), el.status, el.unpub, el.pubstate, el.histBtn, el.close]);
-    el.notice = h('div', { class: 'bld-notice', 'data-r': 'notice' }, [h('span', { text: 'اسحبي العناصر لترتيبها، أو اختاري أي عنصر من المعاينة للتعديل. المسودة تُحفظ تلقائياً، وزر «نشر الموقع» يُظهر التصميم لزبائن المتجر.' }),
+    var top = h('div', { class: 'bld-top' }, [h('span', { class: 'bld-brand' }, ['', h('span', { class: 'hide-mid', text: 'صيدلية القطن' })]), el.pub, el.pages, el.page, el.undo, el.redo, h('span', { class: 'bld-sp' }), el.status, el.unpub, el.pubstate, el.histBtn, el.close]);
+    el.notice = h('div', { class: 'bld-notice', 'data-r': 'notice' }, [h('span', { text: 'اختاري من القوائم ويتغير متجرك الحقيقي أمامك مباشرة. المسودة تُحفظ تلقائياً، وزر «نشر الموقع» يُظهر التصميم لزبائن المتجر.' }),
       h('button', { text: 'إخفاء', onclick: function () { el.notice.style.display = 'none'; } })]);
 
     // العمود الأيمن: هيكل الصفحة + مكتبة العناصر
@@ -150,8 +152,9 @@
     el.gAdd = group('add', 'إضافة أقسام وعناصر', true, [el.libBox]);
     el.pageBox = h('div', { class: 'bld-pagebox', 'data-r': 'page-box' }, [el.gEdit, el.gTree, el.gAdd]);
     el.siteBox = h('div', { class: 'bld-sitebox', 'data-r': 'site-box', style: 'display:none' });
-    el.sideTabs = h('div', { class: 'bld-stabs', role: 'tablist', 'data-r': 'side-tabs' }, [['page', 'الصفحة والعناصر'], ['site', 'إعدادات الموقع']].map(function (t) { return h('button', { role: 'tab', 'data-stab': t[0], class: t[0] === 'page' ? 'on' : '', text: t[1], onclick: function () { setSideTab(t[0]); } }); }));
-    el.nav.appendChild(el.sideTabs); el.nav.appendChild(el.pageBox); el.nav.appendChild(el.siteBox);
+    el.sideTabs = h('div', { class: 'bld-stabs', role: 'tablist', 'data-r': 'side-tabs' }, [['site', 'المتجر'], ['page', 'الأقسام'], ['products', 'المنتجات'], ['templates', 'القوالب'], ['identity', 'الهوية']].map(function (t) { return h('button', { role: 'tab', 'data-stab': t[0], class: t[0] === 'page' ? 'on' : '', text: t[1], onclick: function () { setSideTab(t[0]); } }); }));
+    el.prodBox = h('div', { class: 'bld-prodbox', 'data-r': 'prod-box', style: 'display:none' }); el.tplBox = h('div', { class: 'bld-tplbox', 'data-r': 'tpl-box', style: 'display:none' }); el.idBox = h('div', { class: 'bld-idbox', 'data-r': 'id-box', style: 'display:none' });
+    el.nav.appendChild(el.sideTabs); el.nav.appendChild(el.pageBox); el.nav.appendChild(el.siteBox); el.nav.appendChild(el.prodBox); el.nav.appendChild(el.tplBox); el.nav.appendChild(el.idBox);
     // العمود الأوسط: معاينة الموقع (الأكبر) مع شريط الجهاز + أداة عائمة
     el.crumb = h('span', { class: 'bld-crumb', 'data-r': 'crumb' });
     el.canvas = h('div', { class: 'bld-canvas', 'data-r': 'canvas' });
@@ -180,7 +183,6 @@
       d.pages.forEach(function (p) { var op = h('option', { value: p.id, text: pageName(p) + (p.sections.length ? ' •' : '') }); if (p.id === st.pageId) op.selected = true; el.page.appendChild(op); });
       Array.prototype.forEach.call(el.dev.children, function (b) { b.classList.toggle('on', b.getAttribute('data-dev') === st.device); });
       Array.prototype.forEach.call(el.mode.children, function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === st.mode); });
-      el.identity.classList.toggle('on', inspMode === 'identity');
       el.undo.disabled = !st.canUndo; el.redo.disabled = !st.canRedo;
       el.frame.setAttribute('data-dev', st.device);
       var isPub = JSON.stringify(d) === publishedJson && !lookDirty();
@@ -510,12 +512,11 @@
       kids.forEach(function (k) { if (k) det.appendChild(k); }); return det;
     }
     function renderInspector() {
-      if (inspMode === 'identity') { el.gEditSum.textContent = 'الهوية العامة'; el.gEdit.open = true; renderIdentity(); return; }
       el.insp.innerHTML = ''; fieldCtl = {}; el.gEditSum.textContent = 'تعديل العنصر';
       var st = core.getState();
       el.insp.appendChild(h('div', { class: 'bld-h', text: 'تعديل العنصر' }));
       if (!st.selectedId) {
-        el.insp.appendChild(h('div', { class: 'bld-empty' }, [h('div', { text: 'اضغطي على أي قسم في المعاينة أو في هيكل الصفحة لتغيير تصميمه.' }), h('button', { class: 'bld-btn primary', style: 'margin-top:12px', 'data-r': 'open-identity', text: 'الهوية العامة للمتجر', onclick: function () { inspMode = 'identity'; renderInspector(); } })]));
+        el.insp.appendChild(h('div', { class: 'bld-empty' }, [h('div', { text: 'اضغطي على أي قسم في المعاينة أو في هيكل الصفحة لتغيير تصميمه.' }), h('button', { class: 'bld-btn primary', style: 'margin-top:12px', 'data-r': 'open-identity', text: 'الهوية العامة للمتجر', onclick: function () { setSideTab('identity'); } })]));
         return;
       }
       var ins = core.inspectorFor(st.selectedId); if (!ins) return;
@@ -569,38 +570,37 @@
       return h('button', { class: 'bld-pick' + (on ? ' on' : ''), 'data-palette': name, title: name, onclick: function () { doOp(core.setTokens(toks)); renderIdentity(); } }, [sw, h('span', { class: 'pl', text: name })]);
     }
     function renderIdentity() {
-      el.insp.innerHTML = ''; var d = core.getDesign(), tk = d.tokens;
-      el.insp.appendChild(h('div', { class: 'bld-h' }, [h('span', { text: 'الهوية العامة' }), h('button', { class: 'bld-btn', style: 'margin-inline-start:auto;min-height:30px', 'data-r': 'identity-back', text: 'رجوع', onclick: function () { inspMode = 'element'; renderInspector(); } })]));
-      el.insp.appendChild(h('div', { class: 'bld-note', text: 'أي تغيير هنا ينعكس على المتجر كله فوراً. وما يخصَّص داخل قسم معيّن يبقى كما هو.' }));
+      var T = el.idBox; T.innerHTML = ''; var d = core.getDesign(), tk = d.tokens;
+      T.appendChild(h('div', { class: 'bld-note', text: 'أي تغيير هنا ينعكس على المتجر كله فوراً. وما يخصَّص داخل قسم معيّن يبقى كما هو.' }));
       var gl = h('input', { type: 'checkbox', 'data-r': 'site-global', onchange: function () { doOp(core.setSite({ global: gl.checked })); } }); gl.checked = !!(d.site && d.site.global);
-      el.insp.appendChild(h('div', { class: 'bld-f line', style: 'justify-content:space-between;padding-bottom:2px' }, [h('label', { style: 'margin:0', text: 'تطبيق الهوية على المتجر كله' }), gl]));
-      el.insp.appendChild(h('div', { class: 'src', style: 'padding:0 14px 8px', text: 'عند التفعيل تصل الألوان والخطوط والحواف إلى الهيدر والفوتر وكل الصفحات. المعاينة هنا تعرض أقسام التصميم فقط، والنتيجة الكاملة في المتجر بعد النشر. معطّل افتراضياً.' }));
+      T.appendChild(h('div', { class: 'bld-f line', style: 'justify-content:space-between;padding-bottom:2px' }, [h('label', { style: 'margin:0', text: 'تطبيق الهوية على المتجر كله' }), gl]));
+      T.appendChild(h('div', { class: 'src', style: 'padding:0 14px 8px', text: 'عند التفعيل تصل الألوان والخطوط والحواف إلى الهيدر والفوتر وكل الصفحات. المعاينة هنا تعرض أقسام التصميم فقط، والنتيجة الكاملة في المتجر بعد النشر. معطّل افتراضياً.' }));
       var pg = h('div', { class: 'bld-pgrid c2', 'data-r': 'palettes' }); PALETTES.forEach(function (p) { pg.appendChild(palettePick(p[0], p[1])); });
-      el.insp.appendChild(sect('مجموعات ألوان جاهزة', true, [pg], 'i-pal'));
+      T.appendChild(sect('مجموعات ألوان جاهزة', true, [pg], 'i-pal'));
       var colors = [['color.primary', 'اللون الرئيسي'], ['color.secondary', 'لون ثانوي فاتح'], ['color.accent', 'لون التمييز'], ['color.bg', 'خلفية الموقع'], ['color.surface', 'خلفية البطاقات'], ['color.text', 'لون النص'], ['color.muted', 'نص ثانوي'], ['color.border', 'الحدود']];
-      el.insp.appendChild(sect('ألوان خاصة', false, colors.map(function (c) { var inp = h('input', { type: 'color', 'data-tokcolor': c[0], value: String(tk[c[0]]).toLowerCase(), oninput: function () { var p = {}; p[c[0]] = inp.value; doOp(core.setTokens(p)); } }); return h('div', { class: 'bld-f line', style: 'justify-content:space-between' }, [h('label', { style: 'margin:0' }, [c[1]]), inp]); }), 'i-col'));
+      T.appendChild(sect('ألوان خاصة', false, colors.map(function (c) { var inp = h('input', { type: 'color', 'data-tokcolor': c[0], value: String(tk[c[0]]).toLowerCase(), oninput: function () { var p = {}; p[c[0]] = inp.value; doOp(core.setTokens(p)); } }); return h('div', { class: 'bld-f line', style: 'justify-content:space-between' }, [h('label', { style: 'margin:0' }, [c[1]]), inp]); }), 'i-col'));
       var fonts = Object.keys(R.FONTS), fsel = function (key, label) { var s = h('select', { 'data-tokfont': key, onchange: function () { var p = {}; p[key] = s.value; doOp(core.setTokens(p)); } }); fonts.forEach(function (f) { s.appendChild(h('option', { value: f, text: FONT_NAME[f] || f })); }); s.value = tk[key]; return h('div', { class: 'bld-f' }, [h('label', null, [label]), s]); };
-      el.insp.appendChild(sect('الخطوط والنصوص', true, [fsel('font.head', 'خط العناوين'), fsel('font.body', 'خط النصوص'), tokSeg('type.scale', 'حجم النصوص', ['s', 'm', 'l'], { s: 'صغير', m: 'متوسط', l: 'كبير' }), tokSeg('type.weight', 'سماكة الخط', ['regular', 'medium', 'semibold', 'bold'], { regular: 'عادي', medium: 'متوسط', semibold: 'سميك', bold: 'عريض' })], 'i-font'));
+      T.appendChild(sect('الخطوط والنصوص', true, [fsel('font.head', 'خط العناوين'), fsel('font.body', 'خط النصوص'), tokSeg('type.scale', 'حجم النصوص', ['s', 'm', 'l'], { s: 'صغير', m: 'متوسط', l: 'كبير' }), tokSeg('type.weight', 'سماكة الخط', ['regular', 'medium', 'semibold', 'bold'], { regular: 'عادي', medium: 'متوسط', semibold: 'سميك', bold: 'عريض' })], 'i-font'));
       var st = h('div', { class: 'bld-pgrid c2', 'data-r': 'shape-styles' }); SHAPE_STYLES.forEach(function (s) {
         var on = Object.keys(s[1]).every(function (k) { return tk[k] === s[1][k]; });
         st.appendChild(h('button', { class: 'bld-pick' + (on ? ' on' : ''), 'data-shape-style': s[0], onclick: function () { doOp(core.setTokens(s[1])); renderIdentity(); } }, [h('span', { class: 'bld-shp', style: 'border-radius:' + ({ none: 0, sm: 4, md: 8, lg: 14, pill: 20 }[s[1]['shape.radius']]) + 'px;border-width:' + ({ none: 0, thin: 1, bold: 3 }[s[1]['shape.border']]) + 'px;box-shadow:' + (s[1]['shape.shadow'] === 'none' ? 'none' : '0 4px 10px rgba(0,0,0,.18)') }), h('span', { class: 'pl', text: s[0] })]));
       });
-      el.insp.appendChild(sect('أسلوب عام للأشكال', true, [st], 'i-style'));
-      el.insp.appendChild(sect('الأزرار والحواف', false, [tokSeg('btn.style', 'شكل الأزرار', ['solid', 'outline', 'soft', 'ghost'], { solid: 'ممتلئ', outline: 'إطار', soft: 'ناعم', ghost: 'شفاف' }), tokSeg('btn.shape', 'زوايا الأزرار', ['square', 'rounded', 'pill'], { square: 'حادة', rounded: 'مستديرة', pill: 'دائرية' }), tokSeg('shape.radius', 'استدارة الزوايا', ['none', 'sm', 'md', 'lg', 'pill'], { none: 'بلا', sm: 'خفيفة', md: 'متوسطة', lg: 'كبيرة', pill: 'دائرية' }), tokSeg('shape.shadow', 'الظل', ['none', 'soft', 'lift'], { none: 'بلا', soft: 'خفيف', lift: 'بارز' }), tokSeg('shape.border', 'الحدود', ['none', 'thin', 'bold'], { none: 'بلا', thin: 'رفيعة', bold: 'سميكة' })], 'i-btn'));
+      T.appendChild(sect('أسلوب عام للأشكال', true, [st], 'i-style'));
+      T.appendChild(sect('الأزرار والحواف', false, [tokSeg('btn.style', 'شكل الأزرار', ['solid', 'outline', 'soft', 'ghost'], { solid: 'ممتلئ', outline: 'إطار', soft: 'ناعم', ghost: 'شفاف' }), tokSeg('btn.shape', 'زوايا الأزرار', ['square', 'rounded', 'pill'], { square: 'حادة', rounded: 'مستديرة', pill: 'دائرية' }), tokSeg('shape.radius', 'استدارة الزوايا', ['none', 'sm', 'md', 'lg', 'pill'], { none: 'بلا', sm: 'خفيفة', md: 'متوسطة', lg: 'كبيرة', pill: 'دائرية' }), tokSeg('shape.shadow', 'الظل', ['none', 'soft', 'lift'], { none: 'بلا', soft: 'خفيف', lift: 'بارز' }), tokSeg('shape.border', 'الحدود', ['none', 'thin', 'bold'], { none: 'بلا', thin: 'رفيعة', bold: 'سميكة' })], 'i-btn'));
       var rp = h('button', { class: 'bld-btn', 'data-r': 'motion-replay', text: '▶ تجربة الحركة في المعاينة', onclick: function () { replayMotion(); } });
-      el.insp.appendChild(sect('الحركة والتفاعل', false, [h('div', { class: 'bld-note', text: 'كل الحركات معطّلة افتراضياً وهادئة، وتتوقف عند الزائر الذي يفضّل تقليل الحركة في جهازه. «إيقاف» في المستوى يوقفها كلها.' }),
+      T.appendChild(sect('الحركة والتفاعل', false, [h('div', { class: 'bld-note', text: 'كل الحركات معطّلة افتراضياً وهادئة، وتتوقف عند الزائر الذي يفضّل تقليل الحركة في جهازه. «إيقاف» في المستوى يوقفها كلها.' }),
         tokSeg('motion.level', 'مستوى الحركة', ['off', 'subtle', 'normal'], { off: 'متوقفة', subtle: 'هادئة', normal: 'عادية' }),
         tokSeg('motion.reveal', 'ظهور الأقسام عند التمرير', ['off', 'fade', 'rise', 'zoom'], { off: 'بلا', fade: 'تلاشٍ', rise: 'صعود', zoom: 'تكبير' }),
         tokSeg('motion.stagger', 'ظهور العناصر تباعاً', ['off', 'on'], { off: 'معطّل', on: 'متتابع' }),
         tokSeg('motion.hover', 'تفاعل عند المرور بالمؤشر', ['none', 'lift', 'scale', 'glow'], { none: 'بلا', lift: 'ارتفاع', scale: 'تكبير', glow: 'توهّج' }),
         tokSeg('motion.micro', 'ضغطة الأزرار', ['off', 'on'], { off: 'بلا', on: 'تفاعلية' }),
         tokSeg('motion.speed', 'سرعة الحركة', ['fast', 'normal', 'slow'], { fast: 'سريعة', normal: 'متوسطة', slow: 'بطيئة' }), h('div', { class: 'bld-f' }, [rp])], 'i-motion'));
-      el.insp.appendChild(sect('المسافات وعرض الموقع', false, [tokSeg('space.density', 'كثافة المسافات', ['compact', 'cozy', 'airy'], { compact: 'مدمجة', cozy: 'مريحة', airy: 'واسعة' }), tokSeg('space.container', 'عرض المحتوى', ['narrow', 'normal', 'wide', 'full'], { narrow: 'ضيق', normal: 'عادي', wide: 'واسع', full: 'كامل' }), tokSeg('img.ratio', 'نسبة صور المنتجات', ['1:1', '4:5', '3:4', '16:9'], {}), tokSeg('img.fit', 'احتواء الصور', ['cover', 'contain'], { cover: 'تعبئة', contain: 'احتواء' })], 'i-space'));
+      T.appendChild(sect('المسافات وعرض الموقع', false, [tokSeg('space.density', 'كثافة المسافات', ['compact', 'cozy', 'airy'], { compact: 'مدمجة', cozy: 'مريحة', airy: 'واسعة' }), tokSeg('space.container', 'عرض المحتوى', ['narrow', 'normal', 'wide', 'full'], { narrow: 'ضيق', normal: 'عادي', wide: 'واسع', full: 'كامل' }), tokSeg('img.ratio', 'نسبة صور المنتجات', ['1:1', '4:5', '3:4', '16:9'], {}), tokSeg('img.fit', 'احتواء الصور', ['cover', 'contain'], { cover: 'تعبئة', contain: 'احتواء' })], 'i-space'));
       var saved = h('div', { 'data-r': 'identities' });
       d.presets.forEach(function (p) { saved.appendChild(h('div', { class: 'bld-hist', 'data-identity': p.id }, [h('b', { style: 'flex:1', text: p.name }), h('button', { class: 'bld-btn', 'data-apply-identity': p.id, text: 'تطبيق', onclick: function () { doOp(core.applyIdentity(p.id)); renderIdentity(); } }), h('button', { class: 'bld-mini', title: 'حذف', text: '@trash', onclick: function () { doOp(core.removeIdentity(p.id)); renderIdentity(); } })])); });
       var nmIn = h('input', { type: 'text', 'data-r': 'identity-name', maxlength: '40', placeholder: 'اسم الهوية الحالية لحفظها' });
       saved.appendChild(h('div', { class: 'bld-f' }, [nmIn, h('button', { class: 'bld-btn', style: 'margin-top:6px', 'data-r': 'identity-save', text: 'حفظ الهوية الحالية', onclick: function () { var r = doOp(core.saveIdentity(nmIn.value.trim() || 'هويتي')); if (r && r.ok) { toast('تم حفظ الهوية'); renderIdentity(); } } })]));
-      el.insp.appendChild(sect('هويات محفوظة', false, [saved], 'i-saved'));
+      T.appendChild(sect('هويات محفوظة', false, [saved], 'i-saved'));
     }
 
     // تشغيل تجريبي لظهور الأقسام داخل المعاينة (يعرض ما سيراه الزائر عند التمرير)
@@ -662,9 +662,9 @@
       fr.srcdoc = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>html,body{margin:0;pointer-events:none}</style><style>' + renderer.baseCss(d) + out.css + '</style></head><body>' + out.html + '</body></html>';
       return h('span', { class: 'bld-th bld-tpl-th' }, [fr]);
     }
-    function openTemplates() {
-      var T = window.DesignTemplates; if (!T) { toast('مكتبة القوالب غير محمّلة'); return; }
-      var m, grid = h('div', { class: 'bld-tplg', 'data-r': 'tpl-grid' });
+    function renderTemplates() {
+      var T = window.DesignTemplates, box = el.tplBox; box.innerHTML = ''; if (!T) { box.appendChild(h('div', { class: 'bld-empty', text: 'مكتبة القوالب غير محمّلة' })); return; }
+      var grid = h('div', { class: 'bld-tplg', 'data-r': 'tpl-grid' });
       T.LIST.forEach(function (t) {
         var sw = h('span', { class: 'bld-pal2' }, ['color.primary', 'color.secondary', 'color.accent', 'color.bg', 'color.text'].map(function (k) { return h('i', { style: 'background:' + t.tokens[k] }); }));
         var ap = h('button', { class: 'bld-btn primary', 'data-tpl-apply': t.id, text: 'تطبيق كامل' }), idb = h('button', { class: 'bld-btn', 'data-tpl-identity': t.id, text: 'الهوية فقط' });
@@ -673,13 +673,13 @@
             if (!btn.getAttribute('data-armed')) { ap.removeAttribute('data-armed'); idb.removeAttribute('data-armed'); ap.textContent = 'تطبيق كامل'; idb.textContent = 'الهوية فقط'; btn.setAttribute('data-armed', '1'); btn.textContent = only ? 'تأكيد: استبدال الهوية' : 'تأكيد: استبدال الرئيسية والهوية'; return; }
             core.setPage('home'); var r = core.applyTemplate(t, only ? { only: 'identity' } : null);
             if (!r.ok) { toast(errText(r)); return; }
-            inspMode = 'element'; m.close(); toast('تم تطبيق قالب «' + t.name + '» — يمكنكِ التراجع بزر ↶');
+            toast('تم تطبيق قالب «' + t.name + '» — يمكنكِ التراجع بزر ↶');
           };
         }
         arm(ap, false); arm(idb, true);
         grid.appendChild(h('div', { class: 'bld-tpl', 'data-tpl': t.id }, [tplPreview(t), sw, h('div', { class: 'bld-tpl-h' }, [h('b', { text: t.name }), h('small', { text: t.tag })]), h('p', { class: 'src', text: t.desc }), h('div', { class: 'bld-tpl-a' }, [ap, idb])]));
       });
-      m = modal([h('h3', { text: 'مكتبة القوالب' }), h('p', { class: 'src', text: 'اختاري شخصية متجرك: «تطبيق كامل» يستبدل أقسام الرئيسية والهوية والبطاقات (الصفحات الأخرى والمنتجات تبقى كما هي)، و«الهوية فقط» يغيّر الألوان والخطوط والأشكال فقط. يمكنكِ التراجع بعد التطبيق.' }), grid, h('div', { class: 'acts' }, [h('button', { class: 'bld-btn', 'data-r': 'tpl-close', text: 'إغلاق', onclick: function () { m.close(); } })])]);
+      box.appendChild(h('div', { class: 'bld-note', text: 'اختاري شخصية متجرك. «تطبيق كامل» يستبدل أقسام الرئيسية والهوية والبطاقات (الصفحات الأخرى والمنتجات تبقى)، و«الهوية فقط» يغيّر الألوان والخطوط والأشكال. يمكنكِ التراجع بعد التطبيق.' })); box.appendChild(grid);
     }
     function partsEl() {
       var d = core.getDesign(), box = h('div', { 'data-r': 'parts' });
@@ -965,7 +965,7 @@
           if (e.reason === 'load') { renderAll(); return; }
           renderCanvas(); renderNav(); if (e.reason === 'prop' || e.reason === 'rename' || e.reason === 'reset' || e.reason === 'page-update') renderInspectorValues(); else renderInspector();
           renderTop(); scheduleSave(); schedulePush();
-        } else if (e.type === 'select') { if (core.getState().selectedId) inspMode = 'element'; markSelection(); revealSelected(); renderToolbar(); renderNav(); renderInspector(); renderTop(); if (root.getAttribute('data-tab') === 'nav' && false) { /* لا شيء */ } }
+        } else if (e.type === 'select') { if (core.getState().selectedId) { inspMode = 'element'; if (previewMode === 'real') revealInReal(core.getState().selectedId); } markSelection(); revealSelected(); renderToolbar(); renderNav(); renderInspector(); renderTop(); if (root.getAttribute('data-tab') === 'nav' && false) { /* لا شيء */ } }
         else if (e.type === 'view') { renderCanvas(); renderNav(); renderInspector(); renderTop(); setTimeout(positionToolbar, 260); syncRealDevice(); }
         else if (e.type === 'history') renderTop();
       });
@@ -980,12 +980,60 @@
       var ctl = document.getElementById('studioControls'), wrap = document.getElementById('studioFrameWrap');
       if (ctl) adopt(ctl, el.siteBox); else el.siteBox.appendChild(h('div', { class: 'bld-empty', text: 'إعدادات المظهر تظهر هنا داخل لوحة الأدمن.' }));
       if (wrap) adopt(wrap, el.realBox);
+      hasLegacy = !!wrap; if (hasLegacy) { el.pmode.style.display = 'none'; }
       var dirty = document.getElementById('studioDirty'); if (dirty && window.MutationObserver) { lookObs = new MutationObserver(function () { renderTop(); }); lookObs.observe(dirty, { attributes: true, attributeFilter: ['style', 'class'] }); }
     }
+    var hasLegacy = false, built = {};
     function setSideTab(t) {
-      sideTab = t; el.pageBox.style.display = t === 'page' ? '' : 'none'; el.siteBox.style.display = t === 'site' ? '' : 'none';
+      sideTab = t; var boxes = { page: el.pageBox, site: el.siteBox, products: el.prodBox, templates: el.tplBox, identity: el.idBox };
+      Object.keys(boxes).forEach(function (k) { boxes[k].style.display = k === t ? '' : 'none'; });
       Array.prototype.forEach.call(el.sideTabs.children, function (b) { b.classList.toggle('on', b.getAttribute('data-stab') === t); });
-      if (t === 'site') setPreviewMode('real'); else if (previewMode === 'real') setPreviewMode('edit');   // إعدادات الموقع ← تُرى على المتجر الحقيقي، وتحرير الأقسام ← على المعاينة التفاعلية
+      if (t === 'products') { if (!built.products) { renderProducts(); built.products = true; } refreshProdSel(); navForArea(); }
+      if (t === 'templates' && !built.templates) { renderTemplates(); built.templates = true; }
+      if (t === 'identity') renderIdentity();
+      // المتجر الحقيقي هو المعاينة الوحيدة داخل لوحة الأدمن؛ «تحرير» يبقى فقط حين لا تتوفر أدوات الاستوديو (بيئة الاختبار)
+      if (hasLegacy) setPreviewMode('real'); else setPreviewMode(t === 'site' ? 'real' : 'edit');
+    }
+    // ---------- تبويب المنتجات: أشكال بطاقات حقيقية لكل منطقة، تُطبَّق على المتجر الحقيقي فوراً ----------
+    var AREAS = [['*', 'كل المناطق'], ['best-sellers', 'الأكثر مبيعاً'], ['new-arrivals', 'وصل حديثاً'], ['offers', 'العروض'], ['related', 'المنتجات المشابهة'], ['listing', 'صفحة المنتجات'], ['search', 'نتائج البحث'], ['wishlist', 'المفضلة']], prodArea = '*';
+    function layoutOfRole(r) { var d = core.getDesign(), id = d.roles && d.roles[r], c = id && d.cards.filter(function (x) { return x.id === id; })[0]; return c ? c.layout : 'classic'; }
+    function layoutOfArea(a) { if (a !== '*') return layoutOfRole(a); var all = S.CARD_ROLES.map(layoutOfRole); return all.every(function (x) { return x === all[0]; }) ? all[0] : null; }
+    function refreshProdSel() {
+      var cur = layoutOfArea(prodArea);
+      Array.prototype.forEach.call(el.prodBox.querySelectorAll('[data-area]'), function (b) { b.classList.toggle('on', b.getAttribute('data-area') === prodArea); });
+      Array.prototype.forEach.call(el.prodBox.querySelectorAll('[data-pcard]'), function (b) { b.classList.toggle('on', b.getAttribute('data-pcard') === cur); });
+      var hint = el.prodBox.querySelector('[data-r=prod-hint]'); if (hint) hint.textContent = cur === null ? 'المناطق تستعمل أشكالاً مختلفة الآن؛ اختيار شكل يوحّدها كلها.' : 'الشكل الحالي: ' + ((S.CARD_LAYOUTS[cur] && S.CARD_LAYOUTS[cur].label) || 'الافتراضي');
+    }
+    function navReal(fn) { var f = document.getElementById('studioFrame'); try { var w = f && f.contentWindow; if (w) fn(w); } catch (e) { /* لا شيء */ } }
+    function navForArea() {   // يفتح في المتجر الحقيقي الصفحة التي تظهر فيها المنطقة المختارة
+      if (previewMode !== 'real' && hasLegacy === false) return;
+      navReal(function (w) {
+        if (prodArea === 'listing' && w.showView) w.showView('products'); else if (prodArea === 'wishlist' && w.showView) w.showView('wishlist');
+        else if (prodArea === 'related' && w.openProduct && w.products && w.products[0]) w.openProduct(w.products[0].id); else if (w.showView && prodArea !== 'search') w.showView('home');
+      });
+    }
+    function renderProducts() {
+      var box = el.prodBox; box.innerHTML = '';
+      box.appendChild(h('div', { class: 'bld-note', text: 'اختاري المنطقة ثم شكل البطاقة، ويتغير متجرك الحقيقي فوراً.' }));
+      box.appendChild(h('div', { class: 'bld-areas', 'data-r': 'prod-areas' }, AREAS.map(function (a) { return h('button', { 'data-area': a[0], text: a[1], onclick: function () { prodArea = a[0]; refreshProdSel(); navForArea(); } }); })));
+      box.appendChild(h('div', { class: 'src', 'data-r': 'prod-hint', style: 'padding:0 14px 6px' }));
+      var grid = h('div', { class: 'bld-pgrid', 'data-r': 'prod-gallery' });
+      Object.keys(S.CARD_LAYOUTS).forEach(function (lay) {
+        var th = thumbEl({ id: 'x', t: 'collection', p: { layout: 'grid', cols: 2, bind: { src: 'bestsellers', sort: 'default', limit: 2 }, card: 'th-card', padY: '0', gap: 's' } }, function (n, dd) {
+          dd.cards.push({ id: 'th-card', name: 'x', layout: lay, p: {}, comps: S.CARD_LAYOUTS[lay].comps.map(function (c) { return { c: c, on: true, p: {} }; }) });
+        });
+        grid.appendChild(pickBtn({ 'data-pcard': lay }, th, S.CARD_LAYOUTS[lay].label, false, function () { var r = core.setRoleLayout(prodArea, lay); if (!r.ok) { toast(errText(r)); return; } refreshProdSel(); }));
+      });
+      box.appendChild(grid);
+      box.appendChild(h('div', { class: 'bld-f' }, [h('button', { class: 'bld-btn', 'data-r': 'cards', text: 'ترتيب تفاصيل البطاقة (السعر والأزرار والصورة)', onclick: function () { openCards(); } })]));
+      box.appendChild(h('div', { class: 'bld-f' }, [h('button', { class: 'bld-btn', 'data-r': 'shop', text: 'أدوات التسوق (التصنيف والترتيب والترقيم وشريط السلة)', onclick: function () { openShop(); } })]));
+    }
+    function revealInReal(id) {   // عند اختيار قسم من القائمة يمرّر المتجر الحقيقي إليه ويضيئه لحظة
+      var loc = id && core.find(id); if (!loc || loc.isPage) return;
+      navReal(function (w) {
+        var d = w.document, sel = loc.node.t === 'block' ? '[data-home-section="' + (loc.node.p && loc.node.p.block) + '"]' : '[data-v2-sec="' + id + '"]', n = d.querySelector(sel); if (!n) return;
+        n.scrollIntoView({ behavior: 'smooth', block: 'center' }); var old = n.style.outline; n.style.outline = '3px solid #16a34a'; n.style.outlineOffset = '-3px'; setTimeout(function () { n.style.outline = old; n.style.outlineOffset = ''; }, 1400);
+      });
     }
     function pushDesign() { var f = document.getElementById('studioFrame'); if (!f || !f.contentWindow || previewMode !== 'real') return; try { f.contentWindow.postMessage({ type: 'design-preview', design: core.getDesign() }, location.origin); } catch (e) { /* لا شيء */ } }
     var pushTimer = null; function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(pushDesign, 160); }
@@ -1013,7 +1061,7 @@
         return DC.renderList(card, list, {});
       } });
     adoptLegacy();
-    var ready = loadFromServer().then(function (ok) { if (!ok) { root.querySelector('.bld-main').appendChild(h('div', { class: 'bld-empty', text: 'تعذر تحميل المحرر. حدّثي الصفحة.' })); return; } wireCore(); renderAll(); syncTabs(); });
+    var ready = loadFromServer().then(function (ok) { if (!ok) { root.querySelector('.bld-main').appendChild(h('div', { class: 'bld-empty', text: 'تعذر تحميل المحرر. حدّثي الصفحة.' })); return; } wireCore(); renderAll(); syncTabs(); if (hasLegacy) setSideTab('site'); });
     return { root: root, ready: ready, destroy: destroy, flush: flush, get core() { return core; }, get baseRev() { return baseRev; }, toast: toast };
   }
 
