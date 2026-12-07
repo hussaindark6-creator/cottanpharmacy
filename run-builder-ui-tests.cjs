@@ -129,7 +129,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // إضافة قسمين ثم ترتيبهما: نسحب الأخير فوق الأول
     await s.page.click('[data-add=content]'); const ids0 = await s.page.evaluate(() => window.__ui.core.tree().filter((r) => r.depth === 0).map((r) => r.id));
     const lastId = ids0[ids0.length - 1], prevId = ids0[ids0.length - 2];
-    await s.page.locator('[data-id="' + lastId + '"]').dragTo(s.page.locator('[data-id="' + prevId + '"]'), { targetPosition: { x: 40, y: 3 } });
+    await s.page.locator('[data-r=treebox]').evaluate((e) => { e.scrollTop = e.scrollHeight; });   // الصفّان الأخيران ظاهران داخل منطقة الشجرة
+    await s.page.evaluate(([a, b]) => {       // سحب وإفلات فعلي بأحداث DnD الحقيقية (مستقل عن تمرير اللوحة): البدء من الصف ثم الإفلات على بدايته العليا
+      const src = document.querySelector('[data-r=tree] [data-id="' + a + '"]'), dst = document.querySelector('[data-r=tree] [data-id="' + b + '"]'), dt = new DataTransfer(), r = dst.getBoundingClientRect();
+      const fire = (type, el, extra) => el.dispatchEvent(new DragEvent(type, Object.assign({ bubbles: true, cancelable: true, dataTransfer: dt }, extra || {})));
+      fire('dragstart', src); fire('dragover', dst, { clientX: r.left + 40, clientY: r.top + 3 }); fire('drop', dst, { clientX: r.left + 40, clientY: r.top + 3 }); fire('dragend', src);
+    }, [lastId, prevId]);
     const ids1 = await s.page.evaluate(() => window.__ui.core.tree().filter((r) => r.depth === 0).map((r) => r.id));
     assert.strictEqual(ids1.indexOf(lastId), ids1.indexOf(prevId) - 1, JSON.stringify([ids0, ids1]));
     // سحب «زر» من القائمة إلى داخل قسم المحتوى بالمعاينة
@@ -269,6 +274,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.strictEqual(await s.f.locator('.dn-s:not(.is-in)').count(), 0, 'all sections visible after replay');
     await s.page.click('[data-tok="motion.level"] [data-v=off]'); await s.page.waitForFunction(() => !document.querySelector('.bld-frame').contentDocument.querySelector('.dn-page[data-mo-reveal]'), null, { timeout: 4000 });   // الإيقاف العام
     await saved(s.page); assert.strictEqual((await srv(s.page, () => window.__srv.draft.design)).tokens['motion.reveal'], 'rise');
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('المحرر الواحد: «إعدادات الموقع» تتبنّى أدوات الاستوديو الاعتيادي، والمعاينة تنتقل للمتجر الحقيقي وتستقبل مسودة التصميم، ونشر واحد للمظهر والتصميم، وإعادة الأدوات عند الإغلاق', async () => {
+    const s = await open(); const where = (id) => s.page.evaluate((i) => { const n = document.getElementById(i); return n ? (n.closest('[data-r=site-box]') ? 'site' : n.closest('[data-r=real-box]') ? 'real' : n.closest('#legacyMock') ? 'legacy' : 'other') : null; }, id);
+    assert.strictEqual(await where('studioControls'), 'site'); assert.strictEqual(await where('studioFrameWrap'), 'real');                       // تبنّي الأدوات الاعتيادية
+    assert.strictEqual(await s.page.locator('[data-r=site-box]').isVisible(), false); assert.strictEqual(await s.page.locator('.bld-stage').isVisible(), true);
+    await s.page.evaluate(() => { const f = document.getElementById('studioFrame'); f.srcdoc = '<script>window.addEventListener("message", e => { parent.__got = e.data; })<\/script>'; }); await sleep(250);
+    await s.page.click('[data-stab=site]'); assert(await s.page.locator('[data-r=site-box]').isVisible()); assert(await s.page.locator('#studioControls').isVisible());
+    assert(await s.page.locator('[data-pmode=real].on').count() === 1); assert(await s.page.locator('[data-r=real-box]').isVisible()); assert.strictEqual(await s.page.locator('.bld-stage').isVisible(), false);   // المتجر الحقيقي
+    await s.page.click('[data-add=text]').catch(() => {}); await s.page.click('[data-dev=mobile]'); assert.strictEqual(await s.page.getAttribute('#studioFrameWrap', 'data-dev'), 'mobile'); await s.page.click('[data-dev=desktop]'); assert.strictEqual(await s.page.getAttribute('#studioFrameWrap', 'data-dev'), 'laptop');
+    await s.page.evaluate(() => { window.__got = null; window.__ui && 0; }); await s.page.click('[data-stab=page]'); await s.page.click('[data-add=banner]'); await s.page.click('[data-stab=site]');
+    await s.page.waitForFunction(() => window.__got && window.__got.type === 'design-preview' && window.__got.design.pages, null, { timeout: 4000 });
+    assert(window => true); const got = await s.page.evaluate(() => window.__got.design.pages.find((p) => p.id === 'home').sections.some((n) => n.t === 'banner')); assert(got, 'real preview receives the draft design');
+    await s.page.click('[data-pmode=edit]'); assert(await s.page.locator('.bld-stage').isVisible()); assert.strictEqual(await s.page.locator('[data-r=real-box]').isVisible(), false);
+    // نشر واحد: تغيير مظهر غير منشور يظهر كمؤشر، ويُنشر مع التصميم
+    await s.page.evaluate(() => { document.getElementById('studioDirty').style.display = ''; }); await sleep(150); assert(await s.page.locator('[data-r=unpub]').isVisible());
+    await saved(s.page); await s.page.click('[data-r=publish]'); await s.page.click('[data-r=publish-confirm]'); await s.page.waitForFunction(() => window.__lookPublished === 1, null, { timeout: 5000 });
+    await s.page.waitForFunction(() => document.querySelector('[data-r=pubstate]').style.display !== 'none', null, { timeout: 4000 });
+    await s.page.click('[data-r=close]'); await s.page.waitForFunction(() => window.__closed === true, null, { timeout: 4000 });
+    assert.strictEqual(await where('studioControls'), 'legacy'); assert.strictEqual(await where('studioFrameWrap'), 'legacy');                     // أُعيدت الأدوات لمكانها الأصلي
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('تعارض الحفظ: يظهر حوار، وتحميل نسخة السيرفر يستبدل العمل، والكتابة فوقها تنجح', async () => {

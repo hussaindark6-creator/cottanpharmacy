@@ -65,7 +65,7 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
       return r.fulfill({ contentType: 'application/json', body: '{}' });
     });
     await page.addInitScript(() => { window.__pwn = undefined; try { localStorage.clear(); } catch (e) { /* لا شيء */ } });
-    await page.goto(base + '/index.html?pharmacy=cottanpharmacy' + (opts.hash || ''));
+    await page.goto(base + '/index.html?pharmacy=cottanpharmacy' + (opts.query || '') + (opts.hash || ''));
     await page.waitForFunction((n) => typeof products !== 'undefined' && products.length === n && window.DSV2, opts.many ? 14 : 2, { timeout: 8000 });
     await page.waitForFunction(() => document.documentElement.classList.contains('ds-ready'), null, { timeout: 9000 }); await sleep(450);   // شاشة التحميل تعترض النقرات حتى تُكشف
     await sleep(opts.design ? 400 : 200);
@@ -406,6 +406,20 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     // 5) تبديل التصميم أثناء التشغيل يزيل المفاتيح
     s = await open2({ design: mk(on), viewport: { width: 390, height: 700 } }); await s.page.evaluate((d) => DSV2.setDesign(d), mk({})); await sleep(250); assert.strictEqual(await attrs(s.page), '-,-,-,-,-,-');
     assert.strictEqual(await s.page.locator('[data-v2-sec=x-gl] .dn-s').evaluate((e) => getComputedStyle(e).opacity), '1'); await s.close();
+  });
+  t('معاينة المحرر الموحّد: المتجر الحقيقي بوضع lookPreview يستقبل مسودة التصميم ويعرضها بنفس محرك الزبون ويحدّثها مباشرة', async () => {
+    const s = await open({ design: fixture(), query: '&lookPreview=1', viewport: { width: 390, height: 800 } });
+    await s.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' });
+    const draft = J(sixSections());
+    await s.page.evaluate((d) => window.postMessage({ type: 'design-preview', design: d }, location.origin), draft); await sleep(500);
+    assert(await s.page.locator('#view-home [data-v2-sec=x-ben] .dn-ben-i').count() === 3, 'draft sections rendered by the customer engine');
+    assert(await s.page.locator('#view-home [data-v2-sec=x-tl] .dn-tl').count() === 3);
+    const t2 = J(draft); t2.pages.find((p) => p.id === 'home').sections = t2.pages.find((p) => p.id === 'home').sections.filter((n) => n.id !== 'x-ben');
+    await s.page.evaluate((d) => window.postMessage({ type: 'design-preview', design: d }, location.origin), t2); await sleep(500);
+    assert.strictEqual(await s.page.locator('#view-home [data-v2-sec=x-ben]').count(), 0, 'draft update applies live');
+    await s.page.evaluate(() => window.postMessage({ type: 'design-preview', design: null }, location.origin)); await sleep(400);
+    assert.strictEqual(await s.page.locator('#view-home [data-v2-sec=x-tl]').count(), 0, 'null draft removes design');
+    assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {
     const s = await open({ design: fixture() }); assert(await s.page.locator('[data-v2-sec]').count() > 0);

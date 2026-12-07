@@ -650,6 +650,10 @@ if (window.__LOOK_PREVIEW) {
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin) return;
     const d = e.data;
+    if (d && d.type === 'design-preview') {   // مسودة التصميم من المحرر الموحّد: تُعرض بنفس محرك الزبون (DSV2) لا بنسخة مبسّطة
+      try { if (window.DSV2 && typeof window.DSV2.setDesign === 'function') window.DSV2.setDesign(d.design || null); } catch (err) { console.warn('design preview failed', err); }
+      return;
+    }
     if (!d || d.type !== 'look-preview') return;
     try {
       if (window.DS) {

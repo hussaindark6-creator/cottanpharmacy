@@ -327,7 +327,7 @@ function switchAdminSection(sec) {
     if (el) el.style.display = isTarget ? 'block' : 'none';
   });
 
-  if (sec === 'studio' && typeof window.studioOpen === 'function') window.studioOpen();
+  if (sec === 'studio' && typeof window.studioOpen === 'function') { window.studioOpen(); if (typeof window.openDesignBuilder === 'function') window.openDesignBuilder(); }   // محرر واحد: الاستوديو الاعتيادي أصبح تبويب «إعدادات الموقع» داخله
   if (sec === 'stats') fetchRealAnalytics();
   if (sec === 'orders') fetchAdminOrdersList();
   if (sec === 'import' && typeof fetchTenantMasterCatalog === 'function') fetchTenantMasterCatalog();
