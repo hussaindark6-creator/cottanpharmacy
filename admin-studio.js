@@ -21,7 +21,7 @@ function stuMarkDirty() {
   const d = stuEl('studioDirty'); if (!d) return;
   const c = stuColors(), pp = (typeof pharmacyProfile !== 'undefined') ? pharmacyProfile : {};
   const colorsChanged = ['primaryColor', 'pageBgColor', 'cardColor', 'secondaryColor', 'textColor'].some(function (k) { return (c[k] || '') !== (pp[k] || ''); });
-  const extra = (stuBlocksTouched && JSON.stringify(stuBlocks) !== stuSavedBlocks) || JSON.stringify(stuCopy) !== stuSavedCopy || stuHeroDirty();
+  const extra = (stuBlocksTouched && JSON.stringify(stuBlocks) !== stuSavedBlocks) || JSON.stringify(stuCopy) !== stuSavedCopy || stuHeroDirty() || !!(window.StudioProductShapes && window.StudioProductShapes.dirty());
   const dirty = !stuSame(stuLook, stuSaved) || colorsChanged || extra;
   d.style.display = dirty ? 'inline-block' : 'none';
   const pb = stuEl('studioPublishBtn'); if (pb) pb.classList.toggle('dirty', dirty);
@@ -187,6 +187,7 @@ async function studioPublish() {
     stuDraftClear(); stuHistReset();
     stuRenderExtras();
     if (typeof saveLocalState === 'function') saveLocalState();
+    if (window.StudioProductShapes) await window.StudioProductShapes.publish();   // نشر أشكال المنتجات مع المظهر بزر واحد
     stuMarkDirty();
     showToast('🚀 تم نشر التصميم، يظهر لزبائنك خلال لحظات');
   } catch (err) {
@@ -259,6 +260,7 @@ function stuRenderExtras() {
   const heroHtml = stuGroup('x-hero', '🧩', 'منطقة التعريف (تكوين حر)', stuHeroHtml(), heroOpen ? false : true);
   if (cg) cg.insertAdjacentHTML('afterend', heroHtml); else host.insertAdjacentHTML('afterbegin', heroHtml);
   stuHeroBind();
+  if (window.StudioProductShapes) window.StudioProductShapes.mount(host, keepOpen['x-shapes']);   // أشكال المنتجات (ميزة التعديل على شكل عرض المنتجات)
   stuRenderHealth();
 }
 
