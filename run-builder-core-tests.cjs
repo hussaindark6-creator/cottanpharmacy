@@ -395,5 +395,15 @@ t('أشكال المنتجات لكل منطقة: setRoleLayout ذرّي، يع�
   Object.keys(S.CARD_LAYOUTS).forEach((lay) => { const bb = mk(); assert(bb.setRoleLayout('*', lay).ok, lay); assert.strictEqual(S.normalizeDesign(J(bb.getDesign())).issues.length, 0, lay); });
 });
 
+t('إزالة التصميم الحر القديم: كشف دقيق (البذرة النظيفة لا تُعدّ بقايا)، وclearFreeDesign ذرّية وتحفظ الصفحات المخصّصة وتراجعها خطوة واحدة', () => {
+  const seed = S.fromLegacy({ primaryColor: '#445566', homeBlocks: [{ id: 'hero', on: true }, { id: 'categories', on: true }] }).design; const b = BC.create(S, J(seed), { mode: 'free' });
+  assert.strictEqual(b.freeLeftovers().length, 0, 'clean seed is not leftovers');
+  b.add({ pageId: 'home' }, 'tiles'); b.setSite({ global: true }); b.setListing({ on: true }); b.setCartBar({ on: true }); b.setRoleLayout('*', 'minimal-lux');
+  const lo = b.freeLeftovers(); ['sections:home', 'site-global', 'listing', 'cartbar'].forEach((k) => assert(lo.indexOf(k) !== -1, k));
+  const before = J(b.getDesign()); assert(b.clearFreeDesign().ok); const a = b.getDesign();
+  assert.strictEqual(a.pages.find((p) => p.id === 'home').sections.length, 0); assert.strictEqual(a.site.global, false); assert.strictEqual(a.listing.on, false); assert.strictEqual(a.cartBar.on, false); assert.strictEqual(Object.keys(a.roles).length, 0);
+  assert.strictEqual(S.normalizeDesign(J(a)).issues.length, 0); assert.strictEqual(b.freeLeftovers().length, 0); stable(b); b.undo(); deq(b.getDesign(), before);
+});
+
 console.log(`\nالنتيجة: ${pass} نجح | ${fail} فشل`);
 process.exit(fail ? 1 : 0);

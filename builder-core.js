@@ -398,6 +398,22 @@
       else { if (!cardById(d, cardId)) return fail('not_found'); d.roles[role] = cardId; }
       return commit(d, 'card-role', null, { ids: [role] });
     }
+    // ---------- إزالة بقايا «التصميم الحر» (قوالب/أقسام v2/هوية عامة/أدوات تسوق) فيعود المتجر لإعدادات الاستوديو القديم بالكامل ----------
+    // لا تُحذف الصفحات المخصّصة (pages غير النظامية) ولا الأجزاء والهويات المحفوظة؛ تُصفَّر أقسام صفحات النظام فتبقى كتل الرئيسية بترتيبها من إعدادات الاستوديو.
+    function freeLeftovers(d) {
+      var def = S.defaultDesign(), out = [];
+      d.pages.forEach(function (p) { if (p.kind === 'system' && (p.sections || []).some(function (n) { return n.t !== 'block'; })) out.push('sections:' + p.id); });   // كتل الرئيسية وحدها (بذرة الاستوديو) ليست بقايا
+      if (d.site && d.site.global) out.push('site-global');
+      if (d.listing && JSON.stringify(d.listing) !== JSON.stringify(def.listing)) out.push('listing');
+      if (d.cartBar && JSON.stringify(d.cartBar) !== JSON.stringify(def.cartBar)) out.push('cartbar');
+      return out;
+    }
+    function clearFreeDesign() {
+      var d = work(), def = S.defaultDesign();
+      d.pages.forEach(function (p) { if (p.kind === 'system') p.sections = []; });
+      d.tokens = clone(def.tokens); d.site = clone(def.site); d.listing = clone(def.listing); d.cartBar = clone(def.cartBar); d.roles = {};
+      st.selectedId = null; return commit(d, 'clear-free', null, null);
+    }
     // شكل بطاقة لمنطقة (أو لكل المناطق role='*') بخطوة واحدة: يستعمل بطاقة موجودة بهذا التصميم أو ينشئها
     function setRoleLayout(role, layout) {
       if (!S.CARD_LAYOUTS[layout]) return fail('unknown_type');
@@ -622,7 +638,7 @@
     }
 
     return {
-      applyTemplate: applyTemplate, setRoleLayout: setRoleLayout, setSite: setSite, setProps: setProps, addTree: addTree, setTokens: setTokens, saveIdentity: saveIdentity, applyIdentity: applyIdentity, removeIdentity: removeIdentity, savePart: savePart, insertPart: insertPart, removePart: removePart,
+      applyTemplate: applyTemplate, setRoleLayout: setRoleLayout, clearFreeDesign: clearFreeDesign, freeLeftovers: function () { return freeLeftovers(cur); }, setSite: setSite, setProps: setProps, addTree: addTree, setTokens: setTokens, saveIdentity: saveIdentity, applyIdentity: applyIdentity, removeIdentity: removeIdentity, savePart: savePart, insertPart: insertPart, removePart: removePart,
       subscribe: subscribe, getDesign: function () { return cur; }, getState: getState, find: function (id) { return locate(cur, id); },
       select: select, setPage: setPage, setDevice: setDevice, setMode: setMode,
       add: add, move: move, duplicate: duplicate, remove: remove, setOff: setOff, setLocked: setLocked, rename: rename, setProp: setProp, resetProp: resetProp,

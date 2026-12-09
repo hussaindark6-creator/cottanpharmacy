@@ -11,6 +11,7 @@ window.__toasts = []; window.showToast = (m) => window.__toasts.push(m); window.
 window.stuGroup = (id, icon, title, inner, closed) => '<div class="st-group' + (closed === false ? '' : ' closed') + '" data-gid="' + id + '"><div class="st-group-head"><span>' + icon + '</span><b>' + title + '</b></div><div class="st-group-body" id="stuBody-' + id + '">' + inner + '</div></div>';
 const S = window.DesignSchema, seed = S.fromLegacy({ primaryColor: '#445566', homeBlocks: [{ id: 'hero', on: true }, { id: 'categories', on: true }, { id: 'best-sellers', on: true }] });
 window.__log = []; window.__srv = { draft: null, published: null, rev: 0, version: 0, forceConflict: false, failSaves: 0, delay: 0 };
+if (window.__preSrv) window.__preSrv(window.__srv, S, seed);   // الاختبارات تهيّئ تصميماً قديماً قبل التحميل
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const resp = (status, json) => new Response(JSON.stringify(json), { status, headers: { 'Content-Type': 'application/json' } });
 window.fetch = async (url, init) => {

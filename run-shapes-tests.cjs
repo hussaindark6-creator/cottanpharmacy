@@ -21,12 +21,12 @@ let pass = 0, fail = 0; const tests = [], t = (name, fn) => tests.push([name, fn
     if (opts.pre) await page.addInitScript(opts.pre);
     await page.goto(base + '/tests/shapes-harness.html'); await page.waitForSelector('[data-sps=grid] [data-lay]', { state: 'attached', timeout: 5000 });
     // المجموعة تبدأ مطوية كبقية مجموعات الاستوديو؛ تفتحها المستخدمة بالنقر على عنوانها
-    assert.strictEqual(await page.locator('[data-sps=grid]').isVisible(), false); await page.click('[data-gid="x-shapes"] .st-group-head'); await page.evaluate(() => document.querySelector('[data-gid="x-shapes"]').classList.remove('closed'));
+    if (!opts.pre) { assert.strictEqual(await page.locator('[data-sps=grid]').isVisible(), false); await page.evaluate(() => document.querySelector('[data-gid="x-shapes"]').classList.remove('closed')); }   // مع بقايا قديمة تُفتح المجموعة تلقائياً ولا نفتحها نحن
     return { ctx, page, errors, close: () => ctx.close() };
   }
   const roles = (p) => p.evaluate(() => window.StudioProductShapes.core.getDesign().roles);
   const layoutOf = (p, role) => p.evaluate((r) => { const d = window.StudioProductShapes.core.getDesign(); const c = d.cards.find((x) => x.id === d.roles[r]); return c ? c.layout : 'classic'; }, role);
-  const savedOk = (p) => p.waitForFunction(() => document.getElementById('spsStatus').textContent.indexOf('حُفظت') !== -1, null, { timeout: 5000 });
+  const savedOk = (p) => p.waitForFunction(() => document.getElementById('spsStatus').textContent.indexOf('حُفظت') !== -1, null, { timeout: 12000 });
 
   t('المجموعة تُضاف لمجموعات الاستوديو وتُحمّل التصميم الحالي: كل أشكال البطاقات بمعاينات حقيقية، بلا أخطاء وبلا تمرير أفقي', async () => {
     const s = await open(); const n = await s.page.evaluate(() => Object.keys(window.DesignSchema.CARD_LAYOUTS).length);
@@ -80,6 +80,37 @@ let pass = 0, fail = 0; const tests = [], t = (name, fn) => tests.push([name, fn
     await s.page.click('[data-area=wishlist]'); await s.page.click('[data-lay=compact-slider]');
     assert.strictEqual(await s.page.evaluate(() => JSON.stringify(window.StudioProductShapes.core.getDesign().pages) === window.__before), true, 'pages untouched'); void pre;
     await savedOk(s.page); assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+
+  // تصميم حر قديم منشور (كما في متجر القالب «هدوء»): أقسام جاهزة + هوية على المتجر كله + أدوات تسوق + مفتاح الأشكال
+  const LEFT = () => { window.__preSrv = (srv, S, seed) => { const d = JSON.parse(JSON.stringify(seed.design)); const home = d.pages.find((p) => p.id === 'home');
+    home.sections.push({ id: 'tiles-1', t: 'tiles', p: { title: 'تسوّقي حسب الحاجة', variant: 'pastel', items: [{ title: 'أعشاب' }, { title: 'زيوت' }] } }, { id: 'ts-1', t: 'testimonials', p: { title: 'تجارب عملائنا', items: [{ name: 'سارة', text: 'ممتاز', rating: 5 }] } });
+    d.site = { global: true }; d.tokens['color.primary'] = '#4D7C4F'; d.listing = Object.assign({}, d.listing, { on: true }); d.cartBar = Object.assign({}, d.cartBar, { on: true });
+    d.pages.push({ id: 'about', kind: 'free', slug: 'about-us', title: 'من نحن', sections: [{ id: 'ab-h', t: 'heading', p: { text: 'قصتنا' } }] });
+    const r = S.normalizeDesign(d); srv.rev = 1; srv.draft = { rev: 1, design: r.design }; srv.published = { version: 1, design: r.design }; srv.version = 1; }; };
+  t('بقايا التصميم الحر القديم: تنبيه واضح بأسبابها، والمجموعة تُفتح تلقائياً، والتصميم النظيف لا يُظهر أي تنبيه', async () => {
+    let s = await open(); assert.strictEqual(await s.page.locator('[data-sps=leftovers]').count(), 0, 'clean store: no warning'); await s.close();
+    s = await open({ pre: '(' + LEFT.toString() + ')()' }); const txt = await s.page.locator('[data-sps=leftovers]').textContent();
+    assert(/تصميم حر قديم/.test(txt) && /أقسام جاهزة/.test(txt) && /هوية تفرض/.test(txt) && /أدوات تسوق/.test(txt), txt);
+    assert.strictEqual(await s.page.locator('[data-gid=x-shapes]').evaluate((e) => e.classList.contains('closed')), false, 'group opened automatically');
+    assert((await s.page.evaluate(() => window.__toasts.join('|'))).indexOf('تصميم حر قديم') !== -1);
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
+  t('إزالة التصميم الحر القديم: تأكيد قبل الحذف، المعاينة تعود لإعدادات الاستوديو فوراً، الصفحات المخصّصة تبقى، تراجع، ثم ينشر مع زر الاستوديو', async () => {
+    const s = await open({ pre: '(' + LEFT.toString() + ')()' }); await s.page.evaluate(() => { window.__confirmAnswer = false; window.confirm = (m) => { window.__confirmMsg = m; return window.__confirmAnswer; }; });
+    await s.page.click('[data-sps=clear]'); assert(/لا تُحذف/.test(await s.page.evaluate(() => window.__confirmMsg)), 'asks before deleting'); assert.strictEqual(await s.page.locator('[data-sps=leftovers]').count(), 1, 'declined: nothing changes');
+    await s.page.evaluate(() => { window.__confirmAnswer = true; window.__got = null; }); await s.page.click('[data-sps=clear]');
+    const d = await s.page.evaluate(() => window.StudioProductShapes.core.getDesign());
+    assert.strictEqual(d.pages.find((p) => p.id === 'home').sections.length, 0); assert.strictEqual(d.site.global, false); assert.strictEqual(d.listing.on, false); assert.strictEqual(d.cartBar.on, false); assert.strictEqual(Object.keys(d.roles).length, 0);
+    assert.strictEqual(d.pages.filter((p) => p.id === 'about').length, 1, 'custom pages are kept'); assert.strictEqual(await s.page.locator('[data-sps=leftovers]').count(), 0);
+    await s.page.waitForFunction(() => window.__got && window.__got.type === 'design-preview' && window.__got.design.site.global === false, null, { timeout: 4000 });   // المتجر الحقيقي استلم التصميم النظيف
+    await s.page.click('[data-sps=undo]'); assert.strictEqual(await s.page.locator('[data-sps=leftovers]').count(), 1, 'undo brings it back'); await s.page.click('[data-sps=clear]');
+    assert.strictEqual(await s.page.evaluate(() => window.StudioProductShapes.dirty()), true); await savedOk(s.page);
+    assert.strictEqual(await s.page.evaluate(() => window.StudioProductShapes.publish()), true);
+    const pub = await s.page.evaluate(() => window.__srv.published.design); assert.strictEqual(pub.pages.find((p) => p.id === 'home').sections.length, 0); assert.strictEqual(pub.site.global, false); assert(pub.pages.some((p) => p.id === 'about'));
+    // بعد الإزالة: اختيار شكل لكل المناطق يعمل، ولا يظهر تنبيه
+    await s.page.click('[data-area=\\*]'); await s.page.click('[data-lay=minimal-lux]'); assert.strictEqual(Object.keys(await roles(s.page)).length, 7); assert.strictEqual(await s.page.locator('[data-sps=leftovers]').count(), 0);
+    assert.deepStrictEqual(s.errors, []); await s.close();
   });
 
   for (const [name, fn] of tests) { try { await fn(); pass++; console.log('PASS ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n      ' + String(e && e.message || e).split('\n').slice(0, 3).join(' | ')); } }

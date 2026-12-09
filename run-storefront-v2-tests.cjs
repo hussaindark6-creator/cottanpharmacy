@@ -416,6 +416,19 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     assert.strictEqual(await s.page.locator('[data-home-section="best-sellers"] [class*="dnc-L-"]').count(), 0, 'classic card returns when role cleared');
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
+  t('إزالة التصميم الحر القديم على المتجر الحقيقي: تختفي أقسام القالب وهويته الشاملة، فتعمل ألوان الاستوديو وتعود كتل الرئيسية، ويتغير شكل المنتجات بعدها بكل المناطق', async () => {
+    const BCc = c.BuilderCore; const stale = BCc.create(S, J(fixture()), { mode: 'free' });
+    stale.add({ pageId: 'home' }, 'tiles'); stale.add({ pageId: 'home' }, 'testimonials'); stale.setSite({ global: true }); stale.setTokens({ 'color.primary': '#0F766E' }); stale.setRoleLayout('best-sellers', 'minimal-lux');
+    const s = await open({ design: stale.getDesign(), query: '&lookPreview=1', viewport: { width: 390, height: 800 } }); await s.page.addStyleTag({ content: '#menuOverlay,#dsLoader,#welcomeOfferModal{display:none!important}' });
+    const probe = () => s.page.evaluate(() => ({ accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toUpperCase(), v2: document.querySelectorAll('#view-home [data-v2-sec]').length, legacy: Array.from(document.querySelectorAll('#view-home [data-home-section]')).filter((n) => n.getBoundingClientRect().height > 0).length }));
+    const before = await probe(); assert.strictEqual(before.accent, '#0F766E', 'stale identity overrides the studio colors'); assert(before.v2 >= 2, 'template sections cover the home');
+    stale.clearFreeDesign(); await s.page.evaluate((d) => window.postMessage({ type: 'design-preview', design: d }, location.origin), stale.getDesign()); await sleep(500);
+    const after = await probe(); assert.notStrictEqual(after.accent, '#0F766E', 'studio colors work again'); assert.strictEqual(after.v2, 0, 'template sections are gone'); assert(after.legacy >= 3, 'legacy home blocks are back: ' + after.legacy);
+    stale.setRoleLayout('*', 'horizontal-list'); await s.page.evaluate((d) => window.postMessage({ type: 'design-preview', design: d }, location.origin), stale.getDesign()); await sleep(500);
+    const shape = await s.page.evaluate(() => ({ cards: document.querySelectorAll('#view-home [class*="dnc-L-horizontal-list"]').length, other: document.querySelectorAll('#view-home [class*="dnc-L-"]:not([class*="dnc-L-horizontal-list"])').length }));
+    assert(shape.cards >= 2 && shape.other === 0, 'one consistent product shape across all areas ' + JSON.stringify(shape));
+    assert.deepStrictEqual(s.errors, []); await s.close();
+  });
   t('إلغاء النشر (setDesign(null)): تزول الأقسام والتنقل والأنماط ويعود المتجر الأصلي', async () => {
     const s = await open({ design: fixture() }); assert(await s.page.locator('[data-v2-sec]').count() > 0);
     await s.page.evaluate(() => DSV2.setDesign(null)); await sleep(250);

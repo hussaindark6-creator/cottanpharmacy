@@ -7,7 +7,7 @@
   var S = root.DesignSchema, BC = root.BuilderCore, DR = root.DesignRenderer, R = root.LookRegistry;
   var DC = (root.DesignCards && root.DesignCards.create) ? root.DesignCards.create(S, {}) : null;   // محرك بطاقات المنتجات نفسه الذي يرسم المتجر
   var AREAS = [['*', 'كل المناطق'], ['best-sellers', 'الأكثر مبيعاً'], ['new-arrivals', 'وصل حديثاً'], ['offers', 'العروض'], ['related', 'المنتجات المشابهة'], ['listing', 'صفحة المنتجات'], ['search', 'نتائج البحث'], ['wishlist', 'المفضلة']];
-  var core = null, renderer = null, baseRev = 0, baseJson = '', saveTimer = null, saving = false, saveAgain = false, area = '*', loaded = false, loading = null, bodyEl = null, status = 'idle';
+  var undoClear = false, core = null, renderer = null, baseRev = 0, baseJson = '', saveTimer = null, saving = false, saveAgain = false, area = '*', loaded = false, loading = null, bodyEl = null, status = 'idle';
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); }
   async function call(path, method, body) {
@@ -62,7 +62,9 @@
           if (!DC || !ctx.design) return null; var card = null; ctx.design.cards.forEach(function (x) { if (x.id === cardId) card = x; }); if (!card) card = ctx.design.cards[0];
           var n = Math.max(2, Math.min(6, (bind && bind.limit) || 4)), list = []; for (var i = 0; i < n; i++) list.push(DC.SAMPLE[i % DC.SAMPLE.length]); return DC.renderList(card, list, {});
         } });
-      loaded = true; loading = null; render(); push(); markStudio(); return true;
+      loaded = true; loading = null; render(); push(); markStudio();
+      if (core.freeLeftovers().length) { var g = document.querySelector('.st-group[data-gid="x-shapes"]'); if (g) g.classList.remove('closed'); toast('يوجد تصميم حر قديم يغطي متجرك. راجعي مجموعة «أشكال المنتجات».'); }
+      return true;
     })();
     return loading;
   }
@@ -71,7 +73,7 @@
   var CSS = '.sps-areas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.sps-areas button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.sps-areas button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}' +
     '.sps-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.sps-card{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:5px;cursor:pointer;font:inherit;color:var(--ink);text-align:center;min-width:0}.sps-card b{font-size:12px}.sps-card.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}' +
     '.sps-th{position:relative;display:block;height:140px;overflow:hidden;border-radius:10px;background:var(--surface,#f6f6f6)}.sps-th iframe{position:absolute;top:0;right:0;width:620px;height:700px;border:0;transform:scale(.23);transform-origin:top right;pointer-events:none;background:#fff}' +
-    '.sps-note{font-size:12px;color:var(--text-soft);margin:0 0 8px}.sps-st{font-size:11.5px;color:var(--text-soft);margin-top:8px;min-height:16px}';
+    '.sps-warn{border:1.5px solid #f59e0b;background:#fffbeb;color:#78350f;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.6}.sps-warn b{display:block;margin-bottom:4px}.sps-warn button{margin-top:8px;border:0;border-radius:10px;background:#b45309;color:#fff;padding:8px 12px;font:inherit;font-weight:800;cursor:pointer}.sps-undo{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;margin-bottom:10px}.sps-note{font-size:12px;color:var(--text-soft);margin:0 0 8px}.sps-st{font-size:11.5px;color:var(--text-soft);margin-top:8px;min-height:16px}';
   function ensureCss() { if (!document.getElementById('spsCss')) { var s = document.createElement('style'); s.id = 'spsCss'; s.textContent = CSS; document.head.appendChild(s); } }
   function thumb(lay) {
     var d = JSON.parse(cur()); d.cards.push({ id: 'th-card', name: 'x', layout: lay, p: {}, comps: S.CARD_LAYOUTS[lay].comps.map(function (c) { return { c: c, on: true, p: {} }; }) });
@@ -89,18 +91,29 @@
     bodyEl = document.getElementById('stuBody-x-shapes'); if (!bodyEl) return;
     if (!loaded) { bodyEl.innerHTML = '<p class="sps-note">جارٍ تحميل أشكال المنتجات…</p>'; return; }
     ensureCss();
-    bodyEl.innerHTML = '<p class="sps-note">اختاري المنطقة ثم شكل البطاقة، ويتغير متجرك في المعاينة فوراً.</p>' +
+    var lo = core.freeLeftovers(), why = [];
+    if (lo.some(function (x) { return x.indexOf('sections:') === 0; })) why.push('أقسام جاهزة تغطي الصفحة الرئيسية (من القالب أو المحرر الحر)'); if (lo.indexOf('site-global') !== -1) why.push('هوية تفرض ألوانها وخطوطها على المتجر كله، لذلك لا تؤثر إعدادات الألوان هنا'); if (lo.indexOf('listing') !== -1 || lo.indexOf('cartbar') !== -1) why.push('أدوات تسوق وشريط سلة من التصميم القديم');
+    bodyEl.innerHTML = (lo.length ? '<div class="sps-warn" data-sps="leftovers"><b>يوجد تصميم حر قديم منشور يغيّر شكل متجرك</b>' + why.map(function (w) { return '• ' + w; }).join('<br>') + '<br>المنتجات الظاهرة في تلك الأقسام لها بطاقاتها الثابتة، ولهذا لا يغيّرها اختيار الأشكال. إزالتها تعيد المتجر لإعدادات الاستوديو (الصفحات المخصّصة لا تُمسّ).<br><button type="button" data-sps="clear">إزالة التصميم الحر القديم</button></div>' : '') +
+      (undoClear ? '<button type="button" class="sps-undo" data-sps="undo">تراجع عن الإزالة</button>' : '') +
+      '<p class="sps-note">اختاري المنطقة ثم شكل البطاقة، ويتغير متجرك في المعاينة فوراً.</p>' +
       '<div class="sps-areas" data-sps="areas">' + AREAS.map(function (a) { return '<button type="button" data-area="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<p class="sps-note" data-sps="hint"></p>' +
       '<div class="sps-grid" data-sps="grid">' + Object.keys(S.CARD_LAYOUTS).map(function (lay) { return '<button type="button" class="sps-card" data-lay="' + lay + '"><span class="sps-th">' + thumb(lay) + '</span><b>' + esc(S.CARD_LAYOUTS[lay].label) + '</b></button>'; }).join('') + '</div>' +
       '<div class="sps-st" id="spsStatus" role="status"></div>';
     bodyEl.onclick = function (e) {
+      if (e.target.closest('[data-sps=clear]')) { clearLeftovers(); return; } if (e.target.closest('[data-sps=undo]')) { undoClearLeftovers(); return; }
       var a = e.target.closest('[data-area]'), l = e.target.closest('[data-lay]');
       if (a) { area = a.getAttribute('data-area'); refreshSel(); navForArea(); return; }
-      if (l) { var r = core.setRoleLayout(area, l.getAttribute('data-lay')); if (!r.ok) { toast('تعذر تطبيق الشكل'); return; } refreshSel(); push(); scheduleSave(); markStudio(); }
+      if (l) { undoClear = false; var ub = bodyEl.querySelector('[data-sps=undo]'); if (ub) ub.remove(); var r = core.setRoleLayout(area, l.getAttribute('data-lay')); if (!r.ok) { toast('تعذر تطبيق الشكل'); return; } refreshSel(); push(); scheduleSave(); markStudio(); }
     };
     refreshSel();
   }
+  function clearLeftovers() {
+    if (!window.confirm('سيُزال التصميم الحر القديم من متجرك (أقسام الرئيسية الجاهزة والهوية العامة وأدوات التسوق)، وتعود الصفحة الرئيسية لإعدادات الاستوديو. الصفحات المخصّصة لا تُحذف. يظهر التغيير في المعاينة ولا يصل للزبائن إلا عند «نشر التصميم». متابعة؟')) return;
+    var r = core.clearFreeDesign(); if (!r.ok) { toast('تعذرت الإزالة'); return; }
+    undoClear = true; render(); push(); scheduleSave(); markStudio(); toast('أُزيل التصميم الحر القديم في المعاينة. اضغطي «نشر التصميم» ليظهر للزبائن.');
+  }
+  function undoClearLeftovers() { core.undo(); undoClear = false; render(); push(); scheduleSave(); markStudio(); }
   // يُستدعى من stuRenderExtras بعد بناء مجموعات الاستوديو: يضيف مجموعة «أشكال المنتجات» ويبدأ التحميل
   function mount(host, wasOpen) {
     if (!host || host.querySelector('.st-group[data-gid="x-shapes"]')) { render(); return; }
