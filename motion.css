@@ -1,0 +1,155 @@
+/* ==========================================================================
+   motion.css — نظام الحركات والتفاعلات الموحّد (المرحلة 1)
+   • يُحمَّل بعد style.css ويبني فوقه (لا يستبدل شيئاً): مفاتيح الإيقاف الموجودة تبقى سارية:
+       - prefers-reduced-motion  - html[data-lk-motion="off"]  - html[data-mo-off] (motion.level=off بالاستوديو)
+   • كل حركة مرتبطة بحالة حقيقية: [data-mo-state] تضعها motion.js فقط عند نتيجة فعلية (طلب/إضافة/خطأ).
+   ========================================================================== */
+:root {
+  --mo-dx: 1;
+  --mo-ease: cubic-bezier(.22, 1, .36, 1);
+  --mo-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --mo-ok: #16a34a;
+  --mo-err: #dc2626;
+}
+
+html[dir="ltr"] { --mo-dx: -1; }
+
+/* ---------- 1) الأزرار: حالات ثابتة (تعمل حتى بلا حركة) ---------- */
+.checkout-btn, .pd-add-btn, .pd-buy-now, .p-bag-btn, .dnc-btn, .dnc-wish, .wish-btn, .pd-fab, .cart-qty-btn {
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+[data-mo-state] { position: relative; overflow: hidden; }
+[data-mo-state="loading"], [data-mo-state="error"] { pointer-events: none; }
+.mo-ico {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: inherit; color: #fff; font-weight: 900; font-size: 13px; white-space: nowrap; pointer-events: none;
+}
+[data-mo-state="success"] > .mo-ico { background: var(--mo-ok); }
+[data-mo-state="error"] > .mo-ico { background: var(--mo-err); }
+[data-mo-state="success"] > :not(.mo-ico), [data-mo-state="error"] > :not(.mo-ico) { visibility: hidden; }
+.mo-ico svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mo-ico svg path { stroke-dasharray: 26; stroke-dashoffset: 26; }
+[data-mo-state="success"] .mo-ico svg path, [data-mo-state="error"] .mo-ico svg path { stroke-dashoffset: 0; }
+/* تحميل: دوّار بجانب نص الزر (أو وسط الزر إن كان أيقونة فقط) */
+[data-mo-state="loading"]::before {
+  content: ""; display: inline-block; width: 16px; height: 16px; margin-inline-end: 8px; vertical-align: -3px;
+  border: 2.5px solid currentColor; border-inline-end-color: transparent; border-radius: 50%;
+}
+.mo-iconbtn[data-mo-state="loading"]::before { position: absolute; inset: 0; margin: auto; }
+.mo-iconbtn[data-mo-state="loading"] > * { visibility: hidden; }
+
+/* ---------- 2) حركة مفعّلة فقط عند السماح بها ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* الأزرار: لكل وظيفة حركتها */
+  .checkout-btn, .pd-add-btn, .pd-buy-now { transition: transform .22s var(--mo-ease), box-shadow .22s var(--mo-ease), filter .2s; will-change: transform; }
+  .p-bag-btn, .dnc-btn { transition: transform .2s var(--mo-spring), box-shadow .2s, background-color .2s, color .2s; }
+  .cart-qty-btn { transition: transform .15s var(--mo-spring), background-color .15s; }
+  .wish-btn, .dnc-wish, .pd-fab { transition: transform .22s var(--mo-spring), background-color .2s, color .2s; }
+
+  .checkout-btn:active, .pd-add-btn:active, .pd-buy-now:active { transform: scale(.972); filter: brightness(.96); }
+  .p-bag-btn:active, .dnc-btn:active { transform: scale(.9); }
+  .cart-qty-btn:active { transform: scale(.82); }
+  .wish-btn:active, .dnc-wish:active, .pd-fab:active { transform: scale(.86); }
+
+  [data-mo-state="loading"]::before { animation: mo-spin .7s linear infinite; }
+  [data-mo-state="success"] > .mo-ico { animation: mo-pop .32s var(--mo-spring); }
+  [data-mo-state="success"] .mo-ico svg path, [data-mo-state="error"] .mo-ico svg path { transition: stroke-dashoffset .35s var(--mo-ease) .06s; }
+  [data-mo-state="error"] { animation: mo-shake .42s var(--mo-ease); }
+
+  /* Hover (للأجهزة التي تدعمه فقط): رفع الأزرار الرئيسية، تكبير أزرار الأيقونات */
+  @media (hover: hover) {
+    .checkout-btn:hover, .pd-add-btn:hover, .pd-buy-now:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0,0,0,.2); }
+    .p-bag-btn:hover, .dnc-btn:hover { transform: scale(1.08); box-shadow: 0 8px 18px rgba(0,0,0,.18); }
+    .cart-qty-btn:hover { background-color: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .wish-btn:hover, .dnc-wish:hover, .pd-fab:hover { transform: scale(1.12); }
+  }
+
+  /* القلب: نبضة حقيقية عند تبدّل الحالة فقط (الصنف يضيفه motion.js) */
+  .mo-heart-pop svg { animation: mo-heart .5s var(--mo-spring); }
+  .mo-bump { animation: mo-bump .38s var(--mo-spring); }
+
+  /* انتقال الصفحات الاتجاهي (فتح منتج = تقدّم، رجوع = رجوع) فوق viewIn الموجود */
+  html[data-mo-nav="forward"] .view.active { animation: mo-view-fwd .38s var(--mo-ease); }
+  html[data-mo-nav="back"] .view.active { animation: mo-view-back .34s var(--mo-ease); }
+
+  /* النوافذ المنبثقة: دخول ناعم (الإغلاق فوري كما هو) */
+  .welcome-modal-overlay.open, .notif-modal-overlay.open, .success-modal-overlay.open, .iab-modal.open, .consult-modal-overlay.open, .receipt-modal-overlay.open { animation: mo-fade .22s ease; }
+  .welcome-modal-overlay.open > *, .notif-modal-overlay.open > *, .success-modal-overlay.open > *, .iab-modal.open > *, .consult-modal-overlay.open > *, .receipt-modal-overlay.open > * { animation: mo-sheet .34s var(--mo-ease); }
+
+  /* السلة: دخول/خروج العناصر */
+  .cart-item.mo-leave { animation: mo-item-out .26s var(--mo-ease) forwards; }
+  .mo-card-leave { animation: mo-item-out .26s var(--mo-ease) forwards; }
+
+  /* تحميل الصور: لمعان مستمر حتى تصل الصورة فعلاً */
+  .product-thumb:not(.mo-img-ready):has(img)::after, .pd-image:not(.mo-img-ready):has(img)::after { animation-iteration-count: infinite; }
+  .mo-skel, .mo-skel * { animation: none; }
+  .mo-skel .mo-sk { background: linear-gradient(100deg, var(--surface, #f1f1f1) 30%, color-mix(in srgb, var(--card, #fff) 70%, var(--surface, #f1f1f1)) 50%, var(--surface, #f1f1f1) 70%); background-size: 220% 100%; animation: mo-shimmer 1.4s linear infinite; }
+  .mo-empty-ico { animation: mo-float 3.2s ease-in-out infinite; }
+}
+
+/* ---------- 3) الصور: ظهور تدريجي + بديل عند الفشل ---------- */
+.product-thumb img, .pd-image img, .dnc-img img, .cart-item .thumb img { transition: opacity .35s ease; }
+.mo-img-failed img { display: none; }
+.mo-img-failed::before {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 38%; max-width: 64px; aspect-ratio: 1; opacity: .35;
+  background: currentColor; color: var(--text-soft, #888); z-index: 1;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='1.6'/%3E%3Cpath d='m21 16-5-5-8 8'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='1.6'/%3E%3Cpath d='m21 16-5-5-8 8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- 4) هيكل التحميل (Skeleton) وحالة الفراغ ---------- */
+.mo-skel { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 22px; padding: 10px; overflow: hidden; }
+.mo-skel .mo-sk { background: var(--surface, #f1f1f1); border-radius: 12px; }
+.mo-skel .mo-sk-img { aspect-ratio: 1; border-radius: 16px; }
+.mo-skel .mo-sk-line { height: 11px; margin-top: 10px; width: 80%; }
+.mo-skel .mo-sk-line.s { width: 45%; }
+.mo-skel .mo-sk-line.p { width: 55%; height: 14px; margin-top: 14px; }
+.no-results .mo-empty-ico { display: block; width: 64px; height: 64px; margin: 0 auto 12px; color: var(--accent); opacity: .55; }
+.no-results .mo-empty-ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 5) معرض الصور: تكبير بالتحويم + شاشة كاملة ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .pd-image.mo-zoomable { cursor: zoom-in; overflow: hidden; }
+  .pd-image.mo-zoomable img { transition: transform .25s var(--mo-ease); will-change: transform; }
+  .pd-image.mo-zoom-on img { transform: scale(1.9); transition: transform .12s linear; }
+}
+.pd-image.mo-zoomable { cursor: zoom-in; touch-action: pan-y; }
+.pd-image.mo-zoomable img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+.mo-gal-dots { position: absolute; bottom: 10px; inset-inline: 0; display: flex; justify-content: center; gap: 6px; z-index: 3; pointer-events: none; }
+.mo-gal-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(0,0,0,.25); transition: width .25s var(--mo-ease), background-color .25s; }
+.mo-gal-dots i.on { width: 20px; border-radius: 4px; background: var(--accent); }
+.mo-lb { direction: ltr; position: fixed; inset: 0; z-index: 9990; background: rgba(15,18,20,.94); display: flex; align-items: center; justify-content: center; touch-action: none; opacity: 0; transition: opacity .22s ease; user-select: none; -webkit-user-select: none; }
+.mo-lb.on { opacity: 1; }
+.mo-lb-stage { width: 100%; height: 100%; overflow: hidden; position: relative; }
+.mo-lb-track { display: flex; height: 100%; width: 100%; will-change: transform; }
+.mo-lb-slide { flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mo-lb-slide img { max-width: 94%; max-height: 88%; object-fit: contain; will-change: transform; -webkit-user-drag: none; pointer-events: none; border-radius: 10px; }
+.mo-lb-close, .mo-lb-nav { position: absolute; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; display: grid; place-items: center; cursor: pointer; font-size: 22px; backdrop-filter: blur(6px); }
+.mo-lb-close { top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; }
+.mo-lb-nav { top: 50%; margin-top: -22px; }
+.mo-lb-nav.prev { left: 12px; } .mo-lb-nav.next { right: 12px; }
+.mo-lb-count { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); inset-inline: 0; text-align: center; color: #fff; font-weight: 800; font-size: 13px; opacity: .85; pointer-events: none; }
+@media (hover: none) { .mo-lb-nav { display: none; } }
+
+/* ---------- 6) مفاتيح الإيقاف: لا تبقى أي حركة (html[data-lk-motion=off] من الاستوديو، أو data-mo-off) ---------- */
+html[data-lk-motion="off"] *, html[data-lk-motion="off"] *::before, html[data-lk-motion="off"] *::after,
+html[data-mo-off] *, html[data-mo-off] *::before, html[data-mo-off] *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .mo-lb, .mo-lb * { transition: none !important; }
+}
+html[data-lk-motion="off"] .mo-lb, html[data-mo-off] .mo-lb { transition: none; }
+
+@keyframes mo-spin { to { transform: rotate(360deg); } }
+@keyframes mo-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes mo-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes mo-heart { 0% { transform: scale(1); } 30% { transform: scale(.7); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes mo-bump { 0% { transform: scale(1); } 45% { transform: scale(1.4); } 100% { transform: scale(1); } }
+/* التقدّم: ينزلق من الجهة غير القابلة للتمرير أفقياً (RTL=يمين، LTR=يسار) فلا يظهر شريط تمرير أثناء الحركة؛ الرجوع: تكبير خفيف بلا إزاحة */
+@keyframes mo-view-fwd { from { opacity: 0; transform: translateX(calc(var(--mo-dx, 1) * 26px)) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes mo-view-back { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+@keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mo-sheet { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes mo-item-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes mo-item-out { to { opacity: 0; transform: translateX(-24px); max-height: 0; padding-top: 0; padding-bottom: 0; } }
+@keyframes mo-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@keyframes mo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }

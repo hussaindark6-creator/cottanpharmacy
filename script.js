@@ -741,19 +741,24 @@ function addToCart(id, silent = false, quantity = 1) {
   cart[id] = (cart[id] || 0) + quantity;
   updateCartBadge();
   saveLocalState();
+  // 🎬 حدث حقيقي بعد تثبيت الإضافة (motion.js يحرّك الزر والعداد منه — لا حركة وهمية)
+  try { document.dispatchEvent(new CustomEvent('mo:cart-add', { detail: { id, quantity, total: getCartSubtotal() } })); } catch (e) { /* اختياري */ }
   if (!silent) showToast('تمت الإضافة للسلة ✓');
 }
 
 function changeCartQty(id, delta) {
   if (!cart[id]) return;
+  if (cart[id] + delta <= 0 && window.Motion && Motion.leaveCartItem && Motion.leaveCartItem(id, () => changeCartQty(id, delta))) return;   // خروج السطر بحركة ثم الحذف الفعلي
   cart[id] += delta;
   if (cart[id] <= 0) delete cart[id];
   updateCartBadge();
   saveLocalState();
   renderCart();
+  if (window.Motion && Motion.pulseCartRow) Motion.pulseCartRow(id);
 }
 
 function removeCartItem(id) {
+  if (window.Motion && Motion.leaveCartItem && Motion.leaveCartItem(id, () => removeCartItem(id))) return;
   delete cart[id];
   updateCartBadge();
   saveLocalState();
@@ -1013,7 +1018,10 @@ function renderProductGrid(targetId, list, emptyMsg) {
 
   if (displayList.length === 0) {
     if (window.DSV2 && window.DSV2.releaseGrid) window.DSV2.releaseGrid(el);   // يعيد صنف الشبكة الأصلي إن كان بطاقة v2 قبلها
-    el.innerHTML = `<div class="no-results">${sanitizeText(emptyMsg) || 'لا توجد منتجات مطابقة حالياً.'}</div>`;
+    // 🎬 الكتالوج لم يصل بعد (أول تحميل بلا كاش): هيكل تحميل بدل رسالة "لا منتجات" الخاطئة
+    if (!window.__catalogSettled && (products || []).length === 0 && window.Motion && Motion.skeleton) { el.innerHTML = Motion.skeleton(4); return; }
+    const emptyTxt = sanitizeText(emptyMsg) || 'لا توجد منتجات مطابقة حالياً.';
+    el.innerHTML = (window.Motion && Motion.emptyHtml) ? Motion.emptyHtml(emptyTxt) : `<div class="no-results">${emptyTxt}</div>`;
     return;
   }
   // 🎨 بطاقة v2 مخصّصة لهذا الدور (الأكثر مبيعاً/العروض/ذات الصلة/القائمة…): تُرسم هنا وإلا يستمر المسار الأصلي
@@ -1073,9 +1081,11 @@ function renderProductGrid(targetId, list, emptyMsg) {
 }
 
 function toggleWishlist(id) {
-  if (wishlist.has(id)) wishlist.delete(id);
-  else wishlist.add(id);
+  const turnedOn = !wishlist.has(id);
+  if (turnedOn) wishlist.add(id); else wishlist.delete(id);
   saveLocalState();
+  // 🎬 تحديث موضعي بحركة (بلا إعادة رسم الصفحة)؛ إن لم يُعثر على عناصر نرجع للسلوك القديم
+  try { if (window.Motion && Motion.wishChanged && Motion.wishChanged(id, turnedOn)) return; } catch (e) { /* نرجع للرسم */ }
   renderCurrentActiveView();
 }
 
@@ -1539,6 +1549,7 @@ async function fetchCatalogFromR2(forceBust = false) {
       const cacheStatus = res.headers.get('X-Cache-Status') || res.headers.get('cf-cache-status') || 'HIT';
       lastCatalogCacheStatus = cacheStatus;
       const data = await res.json();
+      window.__catalogSettled = true;
       if (Array.isArray(data) && data.length > 0) {
         products = data;
         products.forEach(p => {
@@ -1557,6 +1568,7 @@ async function fetchCatalogFromR2(forceBust = false) {
   } catch (e) {
     console.warn('R2 catalog fetch fallback to Firestore:', e);
   }
+  if (!window.__catalogSettled) { window.__catalogSettled = true; try { renderCurrentActiveView(); } catch (e) { /* لا شيء */ } }
   return false;
 }
 

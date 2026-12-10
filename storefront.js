@@ -98,13 +98,14 @@ async function confirmOrder() {
   if (confirmBtn) {
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'جاري التحقق من المخزون وتأكيد الطلب... ⏳';
+    if (window.Motion) Motion.state(confirmBtn, 'loading');   // 🎬 دوّار حقيقي طوال انتظار السيرفر
   }
 
   localStorage.setItem('saas_customer_saved_profile', JSON.stringify({ name, phone, address }));
 
   // 🗺️ إن كانت للصيدلية مناطق توصيل فيجب اختيار واحدة
   if (getDeliveryZones().length && !getDeliveryZones().some(z => String(z.name) === String(getSelectedDeliveryZone()))) {
-    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; }
+    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; if (window.Motion) Motion.state(confirmBtn, 'error'); }
     showToast('⚠️ يرجى اختيار منطقة التوصيل أولاً.');
     return;
   }
@@ -140,7 +141,7 @@ async function confirmOrder() {
     // 🛡️ حماية من البوتات: Turnstile (إن ضُبط مفتاحه) + حقل فخ مخفي يملؤه البوتات فقط
     const cfToken = TURNSTILE_SITE_KEY ? await getTurnstileToken() : '';
     if (TURNSTILE_SITE_KEY && !cfToken) {
-      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; }
+      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; if (window.Motion) Motion.state(confirmBtn, 'error'); }
       showToast('⚠️ تعذر التحقق الأمني، حدّثي الصفحة وحاولي مجدداً.');
       return;
     }
@@ -165,13 +166,13 @@ async function confirmOrder() {
     serverResult = await res.json();
   } catch (err) {
     console.error('Order network error:', err);
-    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; }
+    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; if (window.Motion) Motion.state(confirmBtn, 'error'); }
     showToast('⚠️ تعذر الاتصال بالسيرفر لتأكيد الطلب. تحققي من اتصال الإنترنت وحاولي مجدداً.');
     return;
   }
 
   if (!serverResult || !serverResult.success) {
-    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; }
+    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'تأكيد الطلب'; if (window.Motion) Motion.state(confirmBtn, 'error'); }
     showToast((serverResult && serverResult.message) || '⚠️ تعذر إتمام الطلب. حاولي مجدداً.');
     return;
   }
@@ -240,6 +241,7 @@ async function confirmOrder() {
   if (confirmBtn) {
     confirmBtn.disabled = false;
     confirmBtn.textContent = 'تأكيد الطلب';
+    if (window.Motion) Motion.state(confirmBtn, 'success', { label: 'تم تسجيل الطلب' });   // بعد تثبيت الطلب فعلياً بالسيرفر فقط
   }
 }
 
@@ -361,6 +363,7 @@ function updateCartBadge() {
   const b2 = document.getElementById('bnCartBadge');
   if (b1) { b1.style.display = count > 0 ? 'flex' : 'none'; b1.textContent = count; }
   if (b2) { b2.style.display = count > 0 ? 'flex' : 'none'; b2.textContent = count; }
+  try { document.dispatchEvent(new CustomEvent('mo:cart-count', { detail: { count } })); } catch (e) { /* اختياري */ }
 }
 
 function renderCart() {
