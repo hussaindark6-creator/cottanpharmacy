@@ -483,14 +483,11 @@ function closeMenu() {
   if (overlay) overlay.classList.remove('open');
 }
 
-function openWhatsapp() {
-  const targetNumber = (pharmacyProfile.socialWhatsapp || "9647813703288").replace(/\+/g, '').trim();
-  window.open(`https://wa.me/${targetNumber}`, '_blank');
-}
 
 function onSearch(val) {
   const term = val.trim();
   if (!term) return;
+  if (window.Shop) Shop.rememberSearch(term);
   listingMode = 'search';
   listingValue = term;
   listingCatActive = 'all';
@@ -542,6 +539,7 @@ function renderListing() {
 
   const countEl = document.getElementById('listingCount');
   if (countEl) countEl.textContent = list.length + ' منتج';
+  if (window.Shop && Shop.listingTransform) list = Shop.listingTransform(list);   // 🛍️ تصفية/ترتيب/عرض تدريجي (يتنحّى للترتيب والترقيم إن فُعِّلت أدوات v2)
   if (window.DSV2 && window.DSV2.listingTransform) list = window.DSV2.listingTransform(list);   // 🎨 تصفية/ترتيب/ترقيم v2 (إن فُعِّلت)
   renderProductGrid('listingGrid', list);
 }
@@ -911,6 +909,7 @@ function renderProductDetailDOM(p) {
       if (slot) slot.innerHTML = extra;
     } else if (slot) { slot.innerHTML = ''; }
   } catch (e) { console.warn('[Theme Engine] خطأ في صفحة المنتج:', e); }
+  if (window.Shop) { try { Shop.afterProductDetail(p); } catch (e) { console.warn('[Shop]', e); } }   // من نفس الماركة + زر المقارنة
 }
 
 // طيّ/فتح وصف المنتج بتصميم pdp=minimal (بقية التصاميم لا تتأثر)
@@ -934,6 +933,7 @@ function openProduct(id, isUserClick = false) {
   if (!p) return;
 
   renderProductDetailDOM(p);
+  if (window.Shop) Shop.viewed(id);   // سجل المشاهدة (محلي بجهاز الزبون)
 
   document.documentElement.style.scrollBehavior = 'auto';
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));

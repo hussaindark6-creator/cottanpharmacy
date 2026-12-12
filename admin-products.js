@@ -86,6 +86,16 @@ function apStatus(p) {
   if (q !== null && apThreshold() > 0 && q <= apThreshold()) return { k: 'low', t: 'منخفض' };
   return { k: 'ok', t: 'متوفر' };
 }
+// ⏳ انتهاء الصلاحية (خاص بالصيدلية): منتهٍ، أو ينتهي خلال 60 يوماً؛ يظهر بجانب حالة المخزون (كانت دالة قديمة في ملف منفصل لا يستدعيها أحد)
+function apExpiry(p) {
+  const exp = p.expiryDate ? String(p.expiryDate).slice(0, 10) : ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(exp)) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0); const days = Math.round((new Date(exp + 'T00:00:00') - today) / 86400000);
+  if (isNaN(days)) return null;
+  if (days < 0) return { k: 'out', t: 'منتهي' };
+  if (days <= 60) return { k: 'low', t: 'ينتهي خلال ' + days + ' يوم' };
+  return null;
+}
+function apExpiryChip(p) { const e = apExpiry(p); return e ? `<span class="ap-chip ${e.k}" title="تاريخ الانتهاء">⏳ ${e.t}</span>` : ''; }
 function apCatLabel(id) { const c = (typeof categories !== 'undefined' ? categories : []).find(x => String(x.id) === String(id)); return c ? c.label : (id || ''); }
 function apMoney(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function apProfit(p) {
@@ -128,7 +138,7 @@ function apRowHtml(p) {
     <div class="ap-c ap-hide-m mono">${pr ? apMoney(pr.cost) : '—'}</div>
     <div class="ap-c mono"><b>${apMoney(p.price)}</b></div>
     <div class="ap-c ap-hide-m mono">${pr ? `<span class="${pr.profit >= 0 ? 'pos' : 'neg'}">${apMoney(pr.profit)}</span><small> (${pr.pct}%)</small>` : '—'}</div>
-    <div class="ap-c"><span class="ap-chip ${st.k}">${st.t}</span></div>
+    <div class="ap-c"><span class="ap-chip ${st.k}">${st.t}</span>${apExpiryChip(p)}</div>
     <div class="ap-c ap-acts" onclick="event.stopPropagation()">
       <button type="button" class="ap-ic" onclick="openAdminQuickEditModal('${id}')" aria-label="تعديل">✏️</button>
       ${can('products.archive') ? `<button type="button" class="ap-ic danger" data-name="${sanitizeText(p.name)}" onclick="archiveProductConfirm('${id}', this.dataset.name)" aria-label="حذف">🗑️</button>` : ''}
@@ -139,7 +149,7 @@ function apCardHtml(p) {
   return `<div class="ap-card${String(apSelectedId) === String(p.id) ? ' sel' : ''}" onclick="apSelect('${id}')">
     <div class="ap-card-img">${img ? `<img src="${img}" alt="" loading="lazy">` : '📦'}<span class="ap-chip ${st.k}">${st.t}</span></div>
     <b class="ap-card-name">${sanitizeText(p.name)}</b>
-    <small class="dim">${sanitizeText(p.size || p.brand || '')}</small>
+    <small class="dim">${sanitizeText(p.size || p.brand || '')}</small>${apExpiryChip(p)}
     <div class="ap-card-foot"><span class="mono"><b>${apMoney(p.price)}</b> <small>د.ع</small></span><span class="ap-qty mono">${q === null ? '∞' : apMoney(q)}</span></div></div>`;
 }
 
@@ -416,6 +426,7 @@ function openAdminQuickEditModal(id) {
     const imgPreviewEl = document.getElementById('quickEditProdImgPreviewEl');
     const imgPreviewBox = document.getElementById('quickEditProdImgPreviewBox');
     if (imgUrlInp) imgUrlInp.value = p.imageUrl || '';
+    xiSet('quick', p.images);   // الصور الإضافية الحالية (إن وُجدت)
     if (p.imageUrl && imgPreviewEl && imgPreviewBox) {
       imgPreviewEl.src = p.imageUrl;
       imgPreviewBox.style.display = 'flex';
@@ -503,7 +514,8 @@ async function saveAdminQuickEdit() {
     inStock: inStock && stockQty > 0,
     isSpecialOffer,
     expiryDate,
-    batchNo
+    batchNo,
+    ...xiGet('quick')
   };
 
   const saveBtn = document.querySelector('#adminQuickEditModal .admin-btn-save');
@@ -572,6 +584,7 @@ function resetAdminProductForm() {
   document.getElementById('adminProdInStock').checked = true;
   document.getElementById('adminProdIsOffer').checked = false;
   document.getElementById('adminProdImgPreviewBox').style.display = 'none';
+  xiSet('add', []);
   document.getElementById('adminFormModeTitleV').textContent = 'إضافة منتج أو دواء جديد';
   document.getElementById('adminSaveProdBtn').textContent = '💾 حفظ المنتج في قاعدة البيانات';
 }
@@ -617,6 +630,7 @@ async function handleAdminProductSave(e) {
     isSpecialOffer: document.getElementById('adminProdIsOffer').checked,
     expiryDate: (() => { const v = document.getElementById('adminProdExpiry') ? document.getElementById('adminProdExpiry').value : ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; })(),
     batchNo: document.getElementById('adminProdBatch') ? sanitizeText(document.getElementById('adminProdBatch').value.trim()).slice(0, 40) : '',
+    ...xiGet('add'),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
 
@@ -770,3 +784,48 @@ function renderTrashBinList() {
     </div>
   `).join('');
 }
+
+
+// ================= 🖼️ صور إضافية للمنتج (معرض الزبون) =================
+// حقل `images` اختياري (حتى 4 روابط) يُضاف على مستند المنتج؛ المنتجات القديمة بلا الحقل تعمل كما هي ولا يلزم ترحيل بيانات.
+// الووركر يدمج حقول التحديث كما هي وقواعد Firestore لا تحجب حقولاً جديدة، فلا تعديل على الخادم.
+const XI_MAX = 4;
+const xiState = { quick: [], add: [] };
+function xiHost(which) {
+  const inp = document.getElementById(which === 'quick' ? 'quickEditProdImg' : 'adminProdImgUrl');
+  return inp ? (inp.closest('.form-field') || inp.parentNode) : null;
+}
+function xiMount(which) {
+  if (document.getElementById('xi-' + which)) return;
+  const host = xiHost(which); if (!host || !host.parentNode) return;
+  const box = document.createElement('div'); box.className = 'form-field'; box.id = 'xi-' + which;
+  box.innerHTML = `<label>صور إضافية للمعرض (اختياري — حتى ${XI_MAX})</label>
+    <div id="xiList-${which}" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"></div>
+    <input type="file" id="xiFile-${which}" accept="image/*" onchange="xiAdd('${which}', this)" style="width:100%; padding:8px; border:1.5px dashed var(--line); border-radius:12px; background:var(--surface,#f8fafc); font-size:12px;">
+    <input type="hidden" id="xiTmp-${which}" value="">
+    <small style="color:#6b7280; font-size:11px;">تظهر لزبائنك مع الصورة الرئيسية في معرض قابل للسحب والتكبير.</small>`;
+  host.parentNode.insertBefore(box, host.nextSibling);
+  xiRender(which);
+}
+function xiRender(which) {
+  const list = document.getElementById('xiList-' + which); if (!list) return;
+  list.innerHTML = xiState[which].map((u, i) => `<div style="position:relative; width:64px; height:64px;"><img src="${sanitizeUrl(u)}" alt="" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--line);"><button type="button" onclick="xiRemove('${which}', ${i})" aria-label="حذف الصورة" style="position:absolute; top:-6px; inset-inline-end:-6px; width:22px; height:22px; border-radius:50%; border:0; background:#dc2626; color:#fff; font-size:11px; cursor:pointer;">✕</button></div>`).join('');
+}
+async function xiAdd(which, input) {
+  if (xiState[which].length >= XI_MAX) { showToast('الحد الأقصى ' + XI_MAX + ' صور إضافية'); input.value = ''; return; }
+  const tmp = document.getElementById('xiTmp-' + which); if (!tmp) return; tmp.value = '';
+  await uploadDirectImageFile(input, 'xiTmp-' + which, null, null);
+  const v = tmp.value; input.value = ''; tmp.value = '';
+  if (!v) return;
+  if (/^data:/i.test(v)) { showToast('تعذّر رفع الصورة للسحابة. لا تُحفظ الصور الإضافية محلياً، أعيدي المحاولة.'); return; }
+  const url = sanitizeUrl(v); if (!url) return;
+  xiState[which].push(url); xiRender(which);
+}
+function xiRemove(which, i) { xiState[which].splice(i, 1); xiRender(which); }
+function xiSet(which, arr) {
+  xiState[which] = (Array.isArray(arr) ? arr : []).map((u) => sanitizeUrl(String(u || ''))).filter(Boolean).slice(0, XI_MAX);
+  xiMount(which); xiRender(which);
+}
+// يرجع القيمة فقط إن كان الحقل ظاهراً بالصفحة (حتى لا تُمسح صور موجودة من صفحة بلا هذا الحقل)
+function xiGet(which) { return document.getElementById('xi-' + which) ? { images: xiState[which].slice(0, XI_MAX) } : {}; }
+document.addEventListener('DOMContentLoaded', () => xiSet('add', []));

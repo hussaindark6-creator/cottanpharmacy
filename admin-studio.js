@@ -187,9 +187,11 @@ async function studioPublish() {
     stuDraftClear(); stuHistReset();
     stuRenderExtras();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (window.StudioProductShapes) await window.StudioProductShapes.publish();   // نشر أشكال المنتجات مع المظهر بزر واحد
+    // نشر أشكال المنتجات مع المظهر بزر واحد؛ نتيجته الفعلية تُحترم (قبلاً كانت تُتجاهل فتمحو رسالة النجاح رسالة الخطأ)
+    const shapesOk = window.StudioProductShapes ? await window.StudioProductShapes.publish() : true;
     stuMarkDirty();
-    showToast('🚀 تم نشر التصميم، يظهر لزبائنك خلال لحظات');
+    if (shapesOk === false) showToast('⚠️ نُشر المظهر، لكن أشكال المنتجات لم تُنشر. التعديلات محفوظة كمسودة، اضغطي «نشر التصميم» مجدداً.');
+    else showToast('🚀 تم نشر التصميم، يظهر لزبائنك خلال لحظات');
   } catch (err) {
     showToast('⚠️ ' + (err.message || 'تعذر النشر'));
   } finally {
@@ -363,10 +365,3 @@ function stuRenderHealth() {
 }
 
 
-// ================= اللوحة الجانبية (لم يعد هناك درج يغطي المعاينة) =================
-// تبقى الدالة للتوافق مع أي استدعاء قديم: على الشاشات الصغيرة تمرّر الصفحة إلى الخيارات الواقعة أسفل المعاينة.
-function studioToggleDrawer(force) {
-  if (force === false) return;
-  const box = stuEl('studioControls'); if (!box) return;
-  try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* غير حرج */ }
-}

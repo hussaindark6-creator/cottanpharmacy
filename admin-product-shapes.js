@@ -43,9 +43,19 @@
     saving = true; setStatus('saving'); var snap = cur(), res;
     try { res = await call('/api/admin/design/draft', 'POST', { design: JSON.parse(snap), baseRev: baseRev }); } catch (e) { res = { ok: false, status: 0, json: {} }; }
     saving = false;
-    if (res.ok && res.json && res.json.success) { baseRev = res.json.rev; if (saveAgain || cur() !== snap) { saveAgain = false; scheduleSave(); } else setStatus('saved'); return true; }
+    if (res.ok && res.json && res.json.success) { baseRev = res.json.rev; checkServerKept(snap, res.json.design); if (saveAgain || cur() !== snap) { saveAgain = false; scheduleSave(); } else setStatus('saved'); return true; }
     if (res.status === 409) { setStatus('error'); toast('تغيّرت مسودة التصميم من مكان آخر. حدّثي الصفحة ثم أعيدي التعديل.'); return false; }
     setStatus('error'); saveTimer = setTimeout(doSave, 5000); return false;
+  }
+  // 🔎 ووركر أقدم من المتجر يُسقط الأشكال الجديدة بصمت (فلا تصل للزبائن): نقارن ما أرسلناه بما أعاده السيرفر ونخبر المالكة
+  var warnedDrop = false;
+  function checkServerKept(sentJson, serverDesign) {
+    if (!serverDesign || !serverDesign.roles) return;
+    var sent; try { sent = JSON.parse(sentJson); } catch (e) { return; }
+    var layoutOf = function (d, r) { var id = d.roles && d.roles[r], c = id && (d.cards || []).filter(function (x) { return x.id === id; })[0]; return c ? c.layout : 'classic'; };
+    var lost = S.CARD_ROLES.filter(function (r) { return layoutOf(sent, r) !== layoutOf(serverDesign, r); });
+    if (lost.length && !warnedDrop) { warnedDrop = true; toast('⚠️ لم يحفظ السيرفر ' + lost.length + ' من أشكال المنتجات: ووركر المنصة أقدم من المتجر. ارفعي worker.js الأحدث على Cloudflare ثم أعيدي اختيار الشكل.'); }
+    if (!lost.length) warnedDrop = false;
   }
   async function flush() { if (saveTimer || status === 'dirty' || saveAgain) return doSave(); while (saving) await new Promise(function (r) { setTimeout(r, 20); }); return status !== 'error'; }
 
@@ -57,12 +67,16 @@
       if (!res.ok || !res.json || !res.json.success) { loading = null; return false; }
       var j = res.json, d = (j.draft && j.draft.design) || (j.published && j.published.design) || (j.seed && j.seed.design) || null; if (!d) { loading = null; return false; }
       baseRev = j.draft ? j.draft.rev : 0; core = BC.create(S, d, { mode: 'free' }); baseJson = cur();
+      // خط الأساس = المنشور (أو البذرة) لا المسودة: وإلا تُعدّ مسودة محفوظة تلقائياً ثم أُعيد تحميل الصفحة «منشورة» فيختفي زر النشر ولا تصل للزبائن أبداً
+      var pubD = (j.published && j.published.design) || (j.seed && j.seed.design) || null;
+      if (pubD && j.draft) { try { baseJson = JSON.stringify(BC.create(S, pubD, { mode: 'free' }).getDesign()); } catch (e) { /* نبقي خط الأساس كما هو */ } }
       renderer = DR.create(S, { fontFamily: function (id) { return (R.FONTS[id] && R.FONTS[id].fam) || 'system-ui, sans-serif'; }, extraCss: function (dd) { return DC ? DC.css(dd) : ''; },
         renderSample: function (cardId, bind, node, ctx) {
           if (!DC || !ctx.design) return null; var card = null; ctx.design.cards.forEach(function (x) { if (x.id === cardId) card = x; }); if (!card) card = ctx.design.cards[0];
           var n = Math.max(2, Math.min(6, (bind && bind.limit) || 4)), list = []; for (var i = 0; i < n; i++) list.push(DC.SAMPLE[i % DC.SAMPLE.length]); return DC.renderList(card, list, {});
         } });
       loaded = true; loading = null; render(); push(); markStudio();
+      if (dirty()) toast('لديكِ تعديلات على أشكال المنتجات غير منشورة. اضغطي «نشر التصميم» لتظهر لزبائنك.');
       if (core.freeLeftovers().length) { var g = document.querySelector('.st-group[data-gid="x-shapes"]'); if (g) g.classList.remove('closed'); toast('يوجد تصميم حر قديم يغطي متجرك. راجعي مجموعة «أشكال المنتجات».'); }
       return true;
     })();
@@ -81,7 +95,16 @@
     var out; try { out = renderer.renderEmbed(d, [node], { editor: true }); } catch (e) { out = { html: '', css: '' }; }
     return '<iframe loading="lazy" sandbox="" tabindex="-1" aria-hidden="true" title="معاينة" srcdoc="' + esc('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>html,body{margin:0;pointer-events:none}</style><style>' + renderer.baseCss(d) + out.css + '</style></head><body>' + out.html + '</body></html>') + '"></iframe>';
   }
+  // الخيار القديم «شكل بطاقة المنتج» (look.card) لا يعمل في منطقة لها شكل مخصّص هنا؛ نوضّح ذلك بدل أن تبدو الأزرار معطّلة
+  function legacyNote() {
+    var chip = document.querySelector('#studioControls .st-chip[data-k="card"]'), opt = chip && chip.closest('.st-opt'); if (!opt) return;
+    var old = opt.querySelector('.sps-legacy'); if (old) old.remove();
+    if (!core) return; var n = S.CARD_ROLES.filter(function (r) { return layoutOfRole(r) !== 'classic'; }).length; if (!n) return;
+    var p = document.createElement('p'); p.className = 'sps-warn sps-legacy'; p.style.marginTop = '8px';
+    p.textContent = 'هذا الخيار لا يؤثر الآن في ' + n + ' من مناطق المنتجات لأن «أشكال المنتجات» تحدّد شكلها. اختاري «الافتراضي» هناك ليعمل هذا الخيار.'; opt.appendChild(p);
+  }
   function refreshSel() {
+    legacyNote();
     if (!bodyEl) return; var c = layoutOfArea(area);
     bodyEl.querySelectorAll('[data-area]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-area') === area); });
     bodyEl.querySelectorAll('[data-lay]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-lay') === c); });
@@ -125,7 +148,11 @@
   async function publish() {
     if (!dirty()) return true; var ok = await flush(); if (!ok) { toast('تعذر حفظ مسودة أشكال المنتجات؛ لم تُنشر.'); return false; }
     var res = await call('/api/admin/design/publish', 'POST', { expectRev: baseRev, note: 'أشكال المنتجات' });
-    if (res.ok && res.json && res.json.success) { baseJson = cur(); setStatus('saved'); markStudio(); return true; }
+    if (res.ok && res.json && res.json.success) {
+      baseJson = cur(); setStatus('saved'); markStudio();
+      if (res.json.snapshotRebuilt === false) toast('⚠️ نُشرت الأشكال لكن تعذر تحديث لقطة المتجر؛ قد يتأخر ظهورها للزبائن قليلاً.');
+      return true;
+    }
     toast((res.json && res.json.message) || 'تعذر نشر أشكال المنتجات'); return false;
   }
   root.addEventListener('message', function (e) { if (e.origin === root.location.origin && e.data && e.data.type === 'look-preview-ready') push(); });
