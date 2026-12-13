@@ -83,6 +83,8 @@
   <link rel="stylesheet" href="hero-design.css">
   <link rel="stylesheet" href="section-layouts.css">
   <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="shopping.css">
+  <link rel="stylesheet" href="checkout.css">
 
   <!-- 🌿 (جديد — تصميم شاشة التحميل ملء الشاشة بطابع "الصيدلية العضوية العتيقة")
        أنماط ذاتية الاكتفاء بالكامل هنا (لا تعتمد على style.css)، لضمان ظهورها فوراً مع أول
@@ -502,7 +504,7 @@
       <div id="checkoutSummaryBlock"></div>
 
       <!-- فخ للبوتات: حقل مخفي لا يراه الزبون؛ أي قيمة فيه تُرفض بالسيرفر -->
-      <input type="text" id="hpWebsite" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;">
+      <input type="text" id="hpWebsite" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; clip-path:inset(50%); pointer-events:none;">
       <div id="turnstileBox" style="margin-top:12px; display:flex; justify-content:center;"></div>
 
       <button class="checkout-btn" id="confirmOrderBtn" onclick="confirmOrder()" style="margin-top:16px;">تأكيد الطلب</button>
@@ -742,6 +744,8 @@
   <script defer src="design-storefront.js"></script>
   <script defer src="script.js"></script>
   <script defer src="motion.js"></script>
+  <script defer src="shopping.js"></script>
+  <script defer src="checkout.js"></script>
   <script defer src="delivery-zones.js"></script>
   <script defer src="smart-search.js"></script>
   <script defer src="stock-alerts.js"></script>

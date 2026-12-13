@@ -1,0 +1,92 @@
+/* checkout.css — السلة الجانبية، خطوات إتمام الطلب، صفحة النجاح (المرحلة 3). يتبع متغيرات هوية كل صيدلية. */
+:root { --co-ok: #16a34a; --co-warn: #b45309; --co-err: #dc2626; --co-ease: cubic-bezier(.22, 1, .36, 1); }
+.co-link { border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; padding: 10px; width: 100%; text-align: center; }
+.co-x { border: 0; background: var(--surface, #f1f1f1); color: var(--ink); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 14px; display: grid; place-items: center; }
+
+/* ---------- تنبيهات السلة (نفاد/كمية/تغيّر سعر) ---------- */
+.co-issues { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.co-issue { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; font-size: 12.5px; font-weight: 700; line-height: 1.6; }
+.co-issue.block { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.co-issue.warn { background: #fffbeb; color: var(--co-warn); border: 1px solid #fde68a; }
+.co-issue button { border: 0; border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 12px; font-weight: 900; padding: 6px 12px; cursor: pointer; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+
+/* ---------- السلة الجانبية ---------- */
+.co-drawer { position: fixed; inset: 0; z-index: 9400; }
+.co-drawer[hidden] { display: none; }
+.co-dim { position: absolute; inset: 0; background: rgba(15,18,20,.5); opacity: 0; transition: opacity .25s ease; }
+.co-panel-side { position: absolute; top: 0; bottom: 0; inset-inline-end: 0; width: min(420px, 100vw); background: var(--card, #fff); display: flex; flex-direction: column; box-shadow: 0 0 50px rgba(0,0,0,.25); transform: translateX(calc(var(--mo-dx, 1) * -104%)); transition: transform .32s var(--co-ease); }
+.co-drawer.on .co-dim { opacity: 1; } .co-drawer.on .co-panel-side { transform: none; }
+.co-panel-side header { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+.co-panel-side header h3 { margin: 0; font-size: 17px; font-weight: 900; color: var(--ink); }
+.co-body { flex: 1; overflow-y: auto; padding: 14px 14px 8px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.co-list .cart-item { margin-bottom: 10px; }
+.co-item .cart-qty-btn { width: 34px; height: 34px; }
+.co-unit { display: inline-block; margin-inline-start: 6px; color: var(--text-soft); font-size: 11.5px; }
+.co-panel-side footer { padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--card, #fff); }
+.co-panel-side footer .checkout-btn:disabled, #view-cart .checkout-btn:disabled { opacity: .5; cursor: not-allowed; }
+.co-sum { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 13px; color: var(--text-soft); }
+.co-sum > div { display: flex; justify-content: space-between; } .co-sum b { color: var(--ink); }
+.co-sum .disc b { color: var(--co-ok); } .co-sum .tot { font-size: 16px; font-weight: 900; color: var(--ink); padding-top: 8px; border-top: 1px dashed var(--line); } .co-sum .tot b { color: var(--accent); font-size: 18px; }
+.co-empty { text-align: center; padding: 50px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); }
+.co-empty-ico { font-size: 52px; opacity: .5; } .co-empty p { margin: 0 0 8px; color: var(--text-soft); font-size: 13px; }
+/* شريط التوصيل المجاني: تعبئة ناعمة عند تغيّر المبلغ */
+.free-del-fill { transition: width .5s var(--co-ease); }
+.free-del-bar.done { animation: co-pop .4s var(--co-ease); }
+
+/* ---------- خطوات إتمام الطلب ---------- */
+.co-steps { list-style: none; margin: 14px 0 18px; padding: 0; display: flex; justify-content: space-between; position: relative; }
+.co-steps li { display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 1; flex: 1; font-size: 11.5px; font-weight: 800; color: var(--text-soft); }
+.co-dot { border: 0; background: none; padding: 0; cursor: default; }
+.co-dot i { font-style: normal; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); background: var(--card, #fff); display: grid; place-items: center; font-size: 13px; font-weight: 900; color: var(--text-soft); transition: background-color .3s, border-color .3s, color .3s, transform .3s var(--co-ease); }
+.co-steps li.cur .co-dot i { border-color: var(--accent); color: var(--accent); transform: scale(1.12); }
+.co-steps li.done .co-dot i { background: var(--accent); border-color: var(--accent); color: #fff; }
+.co-steps li.done .co-dot { cursor: pointer; } .co-steps li.cur { color: var(--ink); } .co-steps li.done { color: var(--ink); }
+.co-line { position: absolute; top: 14px; inset-inline: calc(100% / 8); height: 3px; background: var(--line); border-radius: 3px; z-index: 0; }
+.co-fill { height: 100%; background: var(--accent); border-radius: 3px; width: 0; transition: width .4s var(--co-ease); }
+[dir="rtl"] .co-fill, html[dir="rtl"] .co-fill { margin-inline-start: 0; }
+.co-pane[hidden] { display: none; } .co-title { margin: 0 0 14px; font-size: 16px; font-weight: 900; color: var(--ink); outline: none; }
+.co-pane.co-fwd { animation: co-in-fwd .34s var(--co-ease); } .co-pane.co-back { animation: co-in-back .34s var(--co-ease); }
+.co-err { margin-top: 6px; color: var(--co-err); font-size: 12px; font-weight: 700; }
+.form-field input[aria-invalid="true"], .form-field textarea[aria-invalid="true"], .form-field select[aria-invalid="true"] { border-color: var(--co-err); }
+.co-nav { display: flex; gap: 10px; margin: 18px 0 8px; } .co-nav .co-next { flex: 1; margin: 0; }
+.co-back { border: 1.5px solid var(--line); background: var(--card, #fff); color: var(--ink); border-radius: 16px; padding: 14px 18px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.co-pay-opt { display: flex; align-items: center; gap: 12px; padding: 14px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--card, #fff)); border-radius: 18px; margin-bottom: 14px; }
+.co-pay-opt b { display: block; font-size: 14px; color: var(--ink); } .co-pay-opt small { display: block; margin-top: 3px; color: var(--text-soft); font-size: 12px; line-height: 1.6; }
+.co-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--accent); display: grid; place-items: center; flex-shrink: 0; } .co-pay-opt.on .co-radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.co-rv { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; margin-bottom: 10px; }
+.co-rv-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } .co-rv-head b { font-size: 13px; color: var(--ink); }
+.co-rv-head button { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; padding: 4px; }
+.co-rv p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--ink); } .co-rv small { color: var(--text-soft); }
+.co-rv-item { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 13px; border-top: 1px dashed var(--line); } .co-rv-item:first-of-type { border-top: 0; }
+
+/* ---------- صفحة النجاح الكاملة ---------- */
+.success-modal-overlay.co-success { align-items: flex-start; background: var(--bg, #fafafa); overflow-y: auto; padding: 0; }
+.success-card.co-s-card { width: 100%; max-width: 560px; margin: 0 auto; border-radius: 0; box-shadow: none; background: transparent; padding: calc(28px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px)); text-align: center; max-height: none; }
+.co-check { width: 84px; height: 84px; display: block; margin: 0 auto 10px; }
+.co-ring { fill: color-mix(in srgb, var(--co-ok) 12%, transparent); stroke: var(--co-ok); stroke-width: 2.5; stroke-dasharray: 151; stroke-dashoffset: 0; }
+.co-tick { fill: none; stroke: var(--co-ok); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 0; }
+.co-s-h { margin: 6px 0 4px; font-size: 22px; font-weight: 900; color: var(--ink); outline: none; } .co-s-sub { margin: 0 0 16px; color: var(--text-soft); font-size: 13.5px; }
+.co-s-id { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--card, #fff); border: 1px dashed var(--accent); border-radius: 16px; padding: 12px; margin-bottom: 12px; } .co-s-id span { color: var(--text-soft); font-size: 12.5px; } .co-s-id b { font-size: 18px; color: var(--accent); }
+.co-s-id button { border: 0; background: var(--surface, #f1f1f1); border-radius: 10px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--ink); }
+.co-s-box { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; text-align: start; } .co-s-box h4 { margin: 0 0 8px; font-size: 13px; font-weight: 900; color: var(--ink); } .co-s-box p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--ink); } .co-s-box small { color: var(--text-soft); }
+.co-s-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; } .co-s-item + .co-s-item { border-top: 1px dashed var(--line); }
+.co-s-th { width: 44px; height: 44px; border-radius: 12px; background: var(--surface, #f3f3f3); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; } .co-s-th img { width: 100%; height: 100%; object-fit: cover; } .co-s-nm { flex: 1; min-width: 0; color: var(--ink); font-weight: 700; }
+.co-s-tot > div { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; color: var(--text-soft); } .co-s-tot b { color: var(--ink); } .co-s-tot .disc b { color: var(--co-ok); } .co-s-tot .grand { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; font-size: 15px; font-weight: 900; color: var(--ink); } .co-s-tot .grand b { color: var(--accent); font-size: 18px; }
+.co-s-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; } .co-s-row button { border: 1.5px solid var(--line); background: var(--card, #fff); color: var(--ink); border-radius: 14px; padding: 12px 8px; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+.order-card.co-hl { animation: co-hl 2.4s ease; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-lk-motion="off"]):not([data-mo-off]) .co-ring { stroke-dashoffset: 151; animation: co-draw .6s var(--co-ease) .1s forwards; }
+  html:not([data-lk-motion="off"]):not([data-mo-off]) .co-tick { stroke-dashoffset: 40; animation: co-draw-t .4s var(--co-ease) .5s forwards; }
+  html:not([data-lk-motion="off"]):not([data-mo-off]) .co-s-card { animation: co-rise .5s var(--co-ease); }
+}
+@media (prefers-reduced-motion: reduce) { .co-panel-side, .co-dim, .co-fill, .free-del-fill, .co-dot i { transition: none; } .co-pane.co-fwd, .co-pane.co-back, .order-card.co-hl, .free-del-bar.done { animation: none; } }
+html[data-lk-motion="off"] .co-panel-side, html[data-lk-motion="off"] .co-dim, html[data-lk-motion="off"] .co-fill, html[data-lk-motion="off"] .free-del-fill { transition: none; }
+html[data-lk-motion="off"] .co-pane.co-fwd, html[data-lk-motion="off"] .co-pane.co-back, html[data-lk-motion="off"] .order-card.co-hl { animation: none; }
+@keyframes co-in-fwd { from { opacity: 0; transform: translateX(calc(var(--mo-dx, 1) * 22px)); } to { opacity: 1; transform: none; } }
+/* الرجوع بلا إزاحة أفقية: الجهة المعاكسة قابلة للتمرير فتُظهر شريطاً أفقياً أثناء الحركة */
+@keyframes co-in-back { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes co-draw { to { stroke-dashoffset: 0; } } @keyframes co-draw-t { to { stroke-dashoffset: 0; } }
+@keyframes co-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes co-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+@keyframes co-hl { 0%, 60% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }

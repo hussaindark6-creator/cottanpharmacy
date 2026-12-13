@@ -229,14 +229,19 @@ async function confirmOrder() {
   const targetPhone = (pharmacyProfile.socialWhatsapp || "9647813703288").replace(/\+/g, '').trim();
   const whatsappUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(whatsappInvoiceMsg)}`;
 
-  const modalMsg = document.getElementById('successModalMsg');
-  if (modalMsg) {
-    modalMsg.textContent = `تم تسجيل طلبكِ رقم (#${orderId}) بنجاح بقيمة ${fmtPrice(grandTotal)}. جاري التوجيه للواتساب لتأكيد الشحن فوراً.`;
+  // 🧾 صفحة النجاح الكاملة (من ردّ الووركر الموثَّق فقط). واتساب صار زراً فيها بدل التحويل التلقائي الذي كان يُخرج الزبون من الصفحة قبل أن يرى طلبه
+  // (الصيدلية تصلها إشعارات الطلب من الووركر مباشرة). إن لم يُحمَّل checkout.js نرجع للسلوك القديم.
+  const shownNew = window.CheckoutFlow && CheckoutFlow.showSuccess && CheckoutFlow.showSuccess({
+    orderId, order: newOrderObj, items: verifiedItems, subtotal: calculatedSubtotal, discount: discountAmount, deliveryFee, total: grandTotal,
+    whatsappUrl, deliveryMethod, name, phone, address
+  });
+  if (!shownNew) {
+    const modalMsg = document.getElementById('successModalMsg');
+    if (modalMsg) modalMsg.textContent = `تم تسجيل طلبكِ رقم (#${orderId}) بنجاح بقيمة ${fmtPrice(grandTotal)}. جاري التوجيه للواتساب لتأكيد الشحن فوراً.`;
+    const successModal = document.getElementById('orderSuccessModal');
+    if (successModal) successModal.classList.add('open');
+    window.location.href = whatsappUrl;
   }
-  const successModal = document.getElementById('orderSuccessModal');
-  if (successModal) successModal.classList.add('open');
-
-  window.location.href = whatsappUrl;
 
   if (confirmBtn) {
     confirmBtn.disabled = false;
@@ -807,7 +812,7 @@ function renderMyOrders() {
     const isCancelled = ord.status && ord.status.includes('ملغي');
 
     return `
-      <div class="order-card">
+      <div class="order-card" id="order-card-${sanitizeText(ord.id)}">
         <div class="order-card-header">
           <span class="order-card-id mono">#${sanitizeText(ord.id)}</span>
           <span class="order-card-status ${isCancelled ? 'cancelled' : ''}">${sanitizeText(ord.status || 'قيد المعالجة والتجهيز 🚚')}</span>

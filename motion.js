@@ -70,9 +70,14 @@
   // تحريك سطر السلة (الكمية/السعر) بعد تغيير فعلي
   M.pulse = function (el) { anim(el, [{ scale: '1' }, { scale: '1.25' }, { scale: '1' }], { duration: 280, easing: SPRING }); };
   function cartRowFor(id, fn) {
-    var els = doc.querySelectorAll('#cartItemsList [onclick*="' + fn + '"]');
-    for (var i = 0; i < els.length; i++) if ((els[i].getAttribute('onclick') || '').indexOf("'" + id + "'") !== -1) return els[i].closest('.cart-item');
-    return null;
+    var els = doc.querySelectorAll('#cartItemsList [onclick*="' + fn + '"], #shDrawerList [onclick*="' + fn + '"]'), hidden = null;
+    for (var i = 0; i < els.length; i++) {
+      if ((els[i].getAttribute('onclick') || '').indexOf("'" + id + "'") === -1) continue;
+      var row = els[i].closest('.cart-item'); if (!row) continue;
+      if (row.offsetParent !== null) return row;   // نفضّل الصف الظاهر (السلة الجانبية أو صفحة السلة)
+      hidden = hidden || row;
+    }
+    return hidden;
   }
   M.pulseCartRow = function (id) {
     var row = cartRowFor(id, 'changeCartQty'); if (!row) return;
