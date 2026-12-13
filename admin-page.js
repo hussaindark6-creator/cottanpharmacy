@@ -742,6 +742,13 @@
           if (document.getElementById('adminDeliveryExpress')) document.getElementById('adminDeliveryExpress').value = p.deliveryFeeExpress || 8000;
           if (document.getElementById('adminDeliveryZones')) document.getElementById('adminDeliveryZones').value = (Array.isArray(p.deliveryZones) ? p.deliveryZones : []).map(z => `${z.name} : ${z.fee}`).join('\n');
           if (document.getElementById('adminFreeDeliveryThreshold')) document.getElementById('adminFreeDeliveryThreshold').value = Number(p.freeDeliveryThreshold || 0);
+      { const bb = p.bundleBuilder || {}, lo = p.loyalty || {}, g = (id) => document.getElementById(id);
+        if (g('adminBundleEnabled')) g('adminBundleEnabled').checked = bb.enabled !== false;
+        if (g('adminBundleMin')) g('adminBundleMin').value = Math.max(2, Number(bb.minItems) || 2);
+        if (g('adminBundleCoupon')) g('adminBundleCoupon').value = bb.couponCode || '';
+        if (g('adminLoyaltyEnabled')) g('adminLoyaltyEnabled').checked = lo.enabled === true;
+        if (g('adminLoyaltySpend')) g('adminLoyaltySpend').value = Math.max(100, Number(lo.spendPerPoint) || 1000);
+        if (g('adminLoyaltyReward')) g('adminLoyaltyReward').value = lo.rewardText || ''; }
           if (document.getElementById('adminLowStockThreshold')) document.getElementById('adminLowStockThreshold').value = (p.lowStockThreshold === undefined ? 5 : Number(p.lowStockThreshold) || 0);
           if (document.getElementById('adminHeroMainTitle')) document.getElementById('adminHeroMainTitle').value = p.heroMainTitle || '';
           if (document.getElementById('adminHeroSubTitle')) document.getElementById('adminHeroSubTitle').value = p.heroSubTitle || '';
@@ -804,6 +811,17 @@
       }
       const freeDeliveryThreshold = Math.max(0, Number(document.getElementById('adminFreeDeliveryThreshold')?.value || 0));
       const lowStockThreshold = Math.max(0, Number(document.getElementById('adminLowStockThreshold')?.value ?? 5));
+      // 🎁 ابنِ بكجك + ⭐ الولاء: حقول اختيارية تُضاف على مستند الصيدلية (لا ترحيل: غيابها = الافتراضي)، وتُظهر فقط ما حدّده المدير
+      const bundleBuilder = {
+        enabled: document.getElementById('adminBundleEnabled') ? document.getElementById('adminBundleEnabled').checked : true,
+        minItems: Math.max(2, Math.min(10, Math.round(Number(document.getElementById('adminBundleMin')?.value || 2)))),
+        couponCode: String(document.getElementById('adminBundleCoupon')?.value || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30)
+      };
+      const loyalty = {
+        enabled: !!document.getElementById('adminLoyaltyEnabled')?.checked,
+        spendPerPoint: Math.max(100, Math.round(Number(document.getElementById('adminLoyaltySpend')?.value || 1000))),
+        rewardText: sanitizeText(String(document.getElementById('adminLoyaltyReward')?.value || '').trim()).slice(0, 400)
+      };
 
       const bannerImgUrl = sanitizeUrl(document.getElementById('adminBannerImgInput').value.trim());
       const heroMainTitle = document.getElementById('adminHeroMainTitle').value.trim();
@@ -840,6 +858,8 @@
           deliveryFeeExpress,
           deliveryZones,
           freeDeliveryThreshold,
+          bundleBuilder,
+          loyalty,
           lowStockThreshold,
           bannerImgUrl,
           heroMainTitle: sanitizeText(heroMainTitle),

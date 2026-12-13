@@ -1,0 +1,48 @@
+/* smart.css — الميزات الذكية (المرحلة 4). يعيد استخدام أنماط النوافذ من shopping.css (.sh-sheet …) ويتبع هوية الصيدلية. */
+.sm-entries { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 4px; }
+.sm-entries:has(> :only-child) { grid-template-columns: 1fr; }
+.sm-entry { border: 1px solid var(--line); background: var(--card, #fff); border-radius: 22px; padding: 14px; text-align: start; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; color: var(--ink); transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s; }
+.sm-entry span { font-size: 26px; } .sm-entry b { font-size: 14px; font-weight: 900; } .sm-entry small { font-size: 11.5px; color: var(--text-soft); line-height: 1.6; }
+.sm-entry:active { transform: scale(.97); } @media (hover: hover) { .sm-entry:hover { box-shadow: 0 12px 26px rgba(0,0,0,.1); transform: translateY(-2px); } }
+.sm-hint { margin: 2px 0 10px; font-size: 12px; color: var(--text-soft); line-height: 1.7; }
+.sm-recs { margin-top: 22px; }
+
+/* مساعد العناية */
+.sm-body { padding: 16px; }
+.sm-bar { height: 4px; background: var(--line); } .sm-bar i { display: block; height: 100%; background: var(--accent); transition: width .35s cubic-bezier(.22, 1, .36, 1); }
+.sm-stepno { font-size: 12px; font-weight: 800; color: var(--text-soft); }
+.sm-q { margin: 0 0 12px; font-size: 16px; font-weight: 900; color: var(--ink); }
+.sm-opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; }
+.sm-opt { padding: 10px 16px; font-size: 13.5px; } .sm-opt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sm-sw { margin-top: 18px; }
+.sm-foot { display: flex; gap: 10px; } .sm-foot .sh-apply { flex: 1; } .sm-foot .co-back { flex: 0 0 auto; }
+.sm-sum { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .sm-tag { background: color-mix(in srgb, var(--accent) 14%, var(--card, #fff)); color: var(--ink); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 800; }
+.sm-count { margin: 0 0 10px; font-weight: 900; font-size: 14px; color: var(--ink); }
+.sm-empty { text-align: center; padding: 22px 8px; color: var(--ink); } .sm-empty p { color: var(--text-soft); font-size: 13px; } .sm-empty .sm-opts { justify-content: center; }
+.sm-disc { margin: 16px 0 6px; padding: 10px 12px; background: var(--surface, #f6f6f6); border-radius: 14px; font-size: 12px; line-height: 1.8; color: var(--text-soft); }
+.sm-why { margin: 6px 8px 8px; padding: 6px 10px; background: color-mix(in srgb, var(--accent) 9%, var(--card, #fff)); border-radius: 10px; font-size: 11px; line-height: 1.6; color: var(--ink); font-weight: 700; }
+.sm-body .product-grid { display: grid; }
+
+/* ابنِ بكجك */
+.bb-groups { padding: 10px 14px 4px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } .bb-groups .sh-pill { flex-shrink: 0; }
+.bb-list { padding: 6px 12px; }
+.bb-row { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-bottom: 1px solid var(--line); border-radius: 14px; transition: background-color .2s; } .bb-row.on { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.bb-add { border: 1.5px solid var(--accent); background: none; color: var(--accent); border-radius: 12px; font: inherit; font-size: 12.5px; font-weight: 800; padding: 8px 14px; cursor: pointer; flex-shrink: 0; }
+.bb-step { display: inline-flex; align-items: center; gap: 4px; background: var(--accent); color: #fff; border-radius: 12px; padding: 2px; flex-shrink: 0; }
+.bb-step button { width: 32px; height: 32px; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); color: #fff; font-size: 17px; cursor: pointer; } .bb-step button:disabled { opacity: .4; } .bb-step b { min-width: 22px; text-align: center; font-size: 13px; }
+.bb-tray { margin-bottom: 10px; font-size: 13px; color: var(--ink); } .bb-tray b { font-weight: 900; } .bb-tray small { display: block; margin-top: 3px; color: var(--text-soft); font-size: 12px; font-weight: 700; }
+.sh-apply:disabled { opacity: .5; cursor: not-allowed; }
+
+/* يكمل طلبك */
+.sm-cartrecs { margin: 14px 0 6px; padding: 12px; border: 1px dashed var(--line); border-radius: 18px; } .sm-cartrecs h4 { margin: 0 0 6px; font-size: 13px; font-weight: 900; color: var(--ink); }
+.sm-rrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .sm-rrow .sh-th { width: 42px; height: 42px; cursor: pointer; }
+.sm-rrow button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+
+/* نقاط الولاء */
+.sm-loyal { margin: 0 0 14px; padding: 14px; border-radius: 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--card, #fff)), var(--card, #fff)); border: 1px solid var(--line); }
+.sm-loyal-top { display: flex; align-items: center; gap: 10px; } .sm-loyal-top > span { font-size: 28px; } .sm-loyal-top > div { flex: 1; display: flex; flex-direction: column; } .sm-loyal-top b { font-size: 15px; font-weight: 900; color: var(--ink); } .sm-loyal-top small { font-size: 11.5px; color: var(--text-soft); } .sm-loyal-top strong { font-size: 28px; color: var(--accent); }
+.sm-loyal p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--ink); } .sm-loyal-p { color: var(--text-soft) !important; } .sm-loyal-rw { font-weight: 800; }
+
+/* إشعار التوفر: الحالة بعد التسجيل */
+.sm-subbed { opacity: .85; } .p-bag-btn.sm-subbed { background: var(--sh-ok, #16a34a); color: #fff; }
+.sh-sheet.sm-sheet { z-index: 9550; }
