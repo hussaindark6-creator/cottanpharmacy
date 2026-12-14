@@ -32,6 +32,7 @@
   /* ---------- 1) سجل المشاهدة ---------- */
   var RV_MAX = 12;
   Shop.viewed = function (id) {
+    if (root.Retain && Retain.pref && Retain.pref('history') === false) return;   // الزبون أوقف حفظ السجل
     id = String(id); var a = load('sh_viewed', []).filter(function (x) { return String(x) !== id; }); a.unshift(id); save('sh_viewed', a.slice(0, RV_MAX));
   };
   function viewedList(excludeId) {
@@ -40,7 +41,7 @@
     return out;
   }
   function mountRecent(where, host, before) {
-    var id = 'shRecent-' + where, el = $(id), list = viewedList(where === 'product' && typeof currentProductId !== 'undefined' ? currentProductId : '');
+    var id = 'shRecent-' + where, el = $(id), list = (root.Retain && Retain.pref && Retain.pref('history') === false) ? [] : viewedList(where === 'product' && typeof currentProductId !== 'undefined' ? currentProductId : '');
     if (!host || !list.length) { if (el) el.remove(); return; }
     var sig = list.map(function (p) { return p.id + ':' + p.price + ':' + inStock(p); }).join('|');
     if (el && el.getAttribute('data-sig') === sig) return;

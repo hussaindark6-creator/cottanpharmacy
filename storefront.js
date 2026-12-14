@@ -787,7 +787,7 @@ function renderMyOrders() {
     const items = ord.items || [];
     let itemsCalcSubtotal = 0;
     
-    const itemsHtml = items.map(it => {
+    const itemsHtml = items.map((it, itemIdx) => {
       const unitPrice = Number(it.price || it.unitPrice || 0);
       const qty = Number(it.quantity || 1);
       const lineTotal = Number(it.lineTotal) || (unitPrice * qty);
@@ -795,7 +795,7 @@ function renderMyOrders() {
       return `
         <div class="order-item-row">
           <span>• ${it.isBundle ? '🎁 [بكج] ' : ''}${sanitizeText(it.name)} (${fmtPrice(unitPrice)} × ${qty} قطع)</span>
-          <span class="mono" style="font-weight:800;">${fmtPrice(lineTotal)}</span>
+          <span class="mono" style="font-weight:800;">${fmtPrice(lineTotal)} <button type="button" class="rt-again" onclick="reorderOneItem('${sanitizeText(ord.id)}', ${itemIdx})" aria-label="أعيدي هذا المنتج للسلة" title="أعيدي هذا المنتج">🔁</button></span>
         </div>
       `;
     }).join('');
@@ -817,11 +817,11 @@ function renderMyOrders() {
           <span class="order-card-id mono">#${sanitizeText(ord.id)}</span>
           <span class="order-card-status ${isCancelled ? 'cancelled' : ''}">${sanitizeText(ord.status || 'قيد المعالجة والتجهيز 🚚')}</span>
         </div>
-        <div class="order-tracker-timeline">
+        ${isCancelled ? '<div class="order-cancel-note">تم إلغاء هذا الطلب.</div>' : `<div class="order-tracker-timeline">
           <div class="order-step done"><div class="order-step-dot">1</div><span>تم الطلب</span></div>
           <div class="order-step ${ord.status && (ord.status.includes('الشحن') || ord.status.includes('التسليم')) ? 'done active' : ''}"><div class="order-step-dot">2</div><span>خرج للتوصيل</span></div>
           <div class="order-step ${ord.status && ord.status.includes('التسليم') ? 'done' : ''}"><div class="order-step-dot">3</div><span>تم التسليم</span></div>
-        </div>
+        </div>`}
         <div style="font-size:11.5px; color:var(--text-soft); margin-bottom:8px;">
           التاريخ: <span class="mono">${sanitizeText(ord.date)}</span> · العنوان: ${sanitizeText(ord.address)} (${ord.deliveryMethod === 'express' ? 'توصيل سريع' : 'توصيل عادي'})
         </div>
@@ -837,6 +837,7 @@ function renderMyOrders() {
           <div>
             ${isProcessing ? `<button type="button" class="btn-cancel-order" onclick="cancelMyOrder('${sanitizeText(ord.id)}')">❌ إلغاء الطلب</button>` : ''}
             ${(ord.items || []).length ? `<button type="button" class="btn-reorder" onclick="reorderMyOrder('${sanitizeText(ord.id)}')">🔁 أعد الطلب</button>` : ''}
+            <button type="button" class="btn-reorder" onclick="copyOrderTrackLink('${sanitizeText(ord.id)}')">🔗 رابط التتبّع</button>
           </div>
           <div>
             <span style="font-size:12px; color:var(--text-soft);">المجموع الكلي: </span>

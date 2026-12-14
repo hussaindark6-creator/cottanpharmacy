@@ -1,0 +1,37 @@
+/* retain.css — الاحتفاظ بالزبائن (المرحلة 5). يتبع متغيرات هوية الصيدلية ويعيد استخدام أنماط النوافذ من shopping.css. */
+.rt-btn { border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; padding: 9px 14px; cursor: pointer; flex-shrink: 0; }
+.rt-x { border: 0; background: var(--surface, #f1f1f1); color: var(--text-soft); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 12px; flex-shrink: 0; }
+.rt-link { border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; padding: 10px; width: 100%; text-align: center; }
+.rt-note { margin: 4px 0 10px; font-size: 12px; color: var(--text-soft); line-height: 1.7; }
+
+/* مركز الزبون */
+.rt-hub { margin: 4px 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.rt-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rt-tiles button { border: 1px solid var(--line); background: var(--card, #fff); border-radius: 18px; padding: 14px 6px; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink); transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
+.rt-tiles b { font-size: 22px; color: var(--accent); } .rt-tiles span { font-size: 12px; font-weight: 800; } .rt-tiles button:active { transform: scale(.96); }
+.rt-last { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--card, #fff); border-radius: 18px; padding: 12px 14px; } .rt-last > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .rt-last b { font-size: 13.5px; color: var(--ink); } .rt-last small { font-size: 11.5px; color: var(--text-soft); }
+.rt-prefs { border: 1px solid var(--line); background: var(--card, #fff); border-radius: 18px; padding: 12px 14px; } .rt-prefs h4 { margin: 0 0 6px; font-size: 14px; font-weight: 900; color: var(--ink); }
+.rt-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); cursor: pointer; } .rt-sw span { display: flex; flex-direction: column; gap: 2px; } .rt-sw b { font-size: 13px; color: var(--ink); } .rt-sw small { font-size: 11.5px; color: var(--text-soft); line-height: 1.6; }
+.rt-sw input { width: 44px; height: 26px; appearance: none; -webkit-appearance: none; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; flex-shrink: 0; transition: background-color .2s; }
+.rt-sw input::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: inset-inline-start .2s cubic-bezier(.22, 1, .36, 1); }
+.rt-sw input:checked { background: var(--accent); } .rt-sw input:checked::after { inset-inline-start: 21px; } .rt-sw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* تنبيهات الرئيسية */
+.rt-alerts { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.rt-alert { display: flex; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--card, #fff)); border-radius: 18px; padding: 10px 12px; } .rt-alert > span { font-size: 22px; } .rt-alert-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .rt-alert-tx b { font-size: 13px; color: var(--ink); } .rt-alert-tx small { font-size: 11.5px; color: var(--text-soft); }
+.rt-offers { margin-top: 22px; }
+
+/* تذكير السلة */
+.rt-cartnote { position: fixed; inset-inline: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); max-width: 520px; margin-inline: auto; z-index: 7900; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--card, #fff); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 34px rgba(0,0,0,.2); }
+.rt-cartnote > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .rt-cartnote b { font-size: 13px; color: var(--ink); } .rt-cartnote small { font-size: 11.5px; color: var(--text-soft); }
+
+/* السلة المشارَكة */
+.rt-srow { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); } .rt-srow.off { opacity: .55; text-decoration: line-through; }
+.rt-stotal { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; font-weight: 800; color: var(--ink); } .rt-stotal b { color: var(--accent); }
+
+/* بطاقة الطلب */
+.rt-again { border: 0; background: var(--surface, #f1f1f1); border-radius: 8px; width: 26px; height: 26px; margin-inline-start: 6px; cursor: pointer; font-size: 13px; vertical-align: middle; }
+.order-cancel-note { margin: 8px 0; padding: 8px 12px; background: #fef2f2; color: #991b1b; border-radius: 12px; font-size: 12.5px; font-weight: 800; }
+
+@media (prefers-reduced-motion: reduce) { .rt-sw input, .rt-sw input::after, .rt-tiles button { transition: none; } }
+html[data-lk-motion="off"] .rt-sw input, html[data-lk-motion="off"] .rt-sw input::after, html[data-lk-motion="off"] .rt-tiles button { transition: none; }

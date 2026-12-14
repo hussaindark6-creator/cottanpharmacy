@@ -203,6 +203,7 @@
   Smart.recs = {
     list: function (max, opts) {
       opts = opts || {}; var inCart = {}, brands = {}, catsW = {}, sig = 0;
+      if (root.Retain && Retain.pref && Retain.pref('personalize') === false) return [];   // الزبون أوقف الاقتراحات المخصّصة
       Object.keys(CART()).forEach(function (id) { inCart[id] = 1; var p = byId(id); if (p) { if (p.brand) brands[p.brand] = (brands[p.brand] || 0) + 3; if (p.category) catsW[p.category] = (catsW[p.category] || 0) + 3; sig++; } });
       if (!opts.cartOnly) {
         var wl = typeof wishlist !== 'undefined' && wishlist ? Array.from(wishlist) : [], vw = load('sh_viewed', []);
