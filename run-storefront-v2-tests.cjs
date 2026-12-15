@@ -226,7 +226,7 @@ const FIREBASE_STUB = "(function(){var a=new Proxy({},{get:function(t,k){if(k===
     await s.page.locator('[data-dsv2-more]').evaluate((e) => e.click()); await sleep(250); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 10);
     await s.page.locator('[data-dsv2-more]').evaluate((e) => e.click()); await sleep(250); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 14); assert.strictEqual(await s.page.locator('[data-dsv2-more]').count(), 0);
     await s.page.evaluate(() => DSV2.setDesign(Object.assign({}, JSON.parse(JSON.stringify(DSV2.design)), { listing: { on: false } }))); await s.page.evaluate(() => openBestSellers()); await sleep(300);
-    assert.strictEqual(await s.page.locator('#dsv2ListingBar').count(), 0); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 14); await s.close();
+    assert.strictEqual(await s.page.locator('#dsv2ListingBar').count(), 0); assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 12); assert.strictEqual(await s.page.locator('#shMore').count(), 1); await s.close();
   });
   t('شريط السلة الثابت: يظهر بعد الإضافة بالعدد والمجموع، يختفي بصفحة السلة، ويفتح السلة', async () => {
     const d = fixture(); d.cartBar = { on: true, style: 'pill', label: 'اذهبي للسلة', showTotal: true };

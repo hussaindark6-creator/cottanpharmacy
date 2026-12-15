@@ -114,7 +114,8 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
   t('الطلب: دوّار حقيقي + قفل الضغط المتكرر (طلب واحد فقط) + حالة خطأ عند الفشل ثم نجاح عند النجاح', async () => {
     const s = await open({ orderDelay: 700, orderResp: (n) => n === 1 ? { success: false, message: 'فشل تجريبي' } : { success: true, orderId: 'T1', verifiedTotal: 5000, verifiedItems: [], order: { id: 'T1', subtotal: 5000, deliveryFee: 0, discountAmount: 0, total: 5000, date: 'x', items: [] } } });
     await s.page.evaluate(() => { addToCart('p1'); showView('checkout'); });
-    await s.page.fill('#custName', 'اختبار'); await s.page.fill('#custPhone', '07700000000'); await s.page.fill('#custAddress', 'بغداد');
+    await s.page.fill('#custName', 'اختبار'); await s.page.fill('#custPhone', '07700000000'); await s.page.locator('#coNav .co-next').click(); await sleep(450);
+    await s.page.fill('#custAddress', 'بغداد - الكرادة'); await s.page.locator('#coNav .co-next').click(); await sleep(450); await s.page.locator('#coNav .co-next').click(); await sleep(450);
     const b = s.page.locator('#confirmOrderBtn'); await b.click(); await sleep(150);
     assert.strictEqual(await b.getAttribute('data-mo-state'), 'loading'); assert.strictEqual(await b.getAttribute('aria-busy'), 'true');
     await b.click({ force: true }).catch(() => {}); await s.page.evaluate(() => document.getElementById('confirmOrderBtn').click());

@@ -25,7 +25,7 @@ const JS_DRIVEN = { pd_info: 'design-system.js', digits: 'design-system.js', wel
 for (const [k, f] of Object.entries(JS_DRIVEN)) { exempt.add(k); ok(read(f).includes('data-lk-' + k.replace(/_/g, '-')), `الخيار ${k} يقرؤه ${f}`); }
 const missing = [];
 for (const g of R.GROUPS) for (const o of g.options) {
-  if (exempt.has(o.key)) continue;
+  if (exempt.has(o.key) || g.id === 'mx') continue; // mx: قواعدها تولَّد في mx-studio.js
   for (const v of o.values) {
     if (v.v === o.def) continue;
     const sel = `data-lk-${o.key.replace(/_/g, '-')}="${v.v}"`;

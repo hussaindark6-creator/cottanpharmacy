@@ -394,6 +394,6 @@
     if (typeof root.renderCurrentActiveView === 'function') { try { root.renderCurrentActiveView(); } catch (e) { /* لا يعطّل التحميل */ } }
     checkHash(); syncCartBar();
   }
-  root.DSV2 = { listingTransform: listingTransform, syncCartBar: syncCartBar, renderGridInto: renderGridInto, releaseGrid: releaseGrid, toVM: toVM, setDesign: setDesign, homeProfile: homeProfile, applyHome: applyHome, applyExtra: applyExtra, renderCurrent: renderCurrent, openPage: openPage, go: go, productsFor: productsFor,
+  root.DSV2 = { listingTransform: listingTransform, listingOn: function () { return !!(design && design.listing && design.listing.on); }, syncCartBar: syncCartBar, renderGridInto: renderGridInto, releaseGrid: releaseGrid, toVM: toVM, setDesign: setDesign, homeProfile: homeProfile, applyHome: applyHome, applyExtra: applyExtra, renderCurrent: renderCurrent, openPage: openPage, go: go, productsFor: productsFor,
     get design() { return design; }, get meta() { return meta; } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -187,6 +187,21 @@
     ] }
   ];
 
+  // ✨ Animation & Interactions: خيارات الحركة لكل نوع عنصر (كلها معطّلة افتراضياً)
+  function mxOpt(key, label, list) { return { key: key, label: label, def: list[0][0], values: list.map(function (x) { return { v: x[0], l: x[1] }; }) }; }
+  var mxOptions = [];
+  [['sections', 'الأقسام'], ['cards', 'البطاقات'], ['banners', 'البانرات'], ['buttons', 'الأزرار']].forEach(function (t) {
+    [['in', 'الظهور', [['none', 'بلا'], ['fade', 'Fade In'], ['up', 'Fade Up'], ['down', 'Fade Down'], ['slide', 'Slide In'], ['scale', 'Scale In'], ['zoom', 'Zoom'], ['blur', 'Blur Reveal'], ['stagger', 'متتابع']]],
+     ['when', 'التوقيت', [['load', 'عند التحميل'], ['scroll', 'عند التمرير']]],
+     ['speed', 'المدة', [['normal', 'عادية'], ['fast', 'سريعة'], ['slow', 'بطيئة']]],
+     ['delay', 'التأخير', [['none', 'بلا'], ['short', 'قصير'], ['long', 'طويل']]],
+     ['hover', 'عند المرور', [['none', 'بلا'], ['smooth', 'ناعم'], ['lift', 'Card Lift'], ['scale', 'تكبير'], ['glow', 'توهج']]],
+     ['press', 'عند الضغط', [['none', 'بلا'], ['press', 'Button Press'], ['bounce', 'ضغط قوي']]],
+     ['dev', 'الأجهزة', [['all', 'الكل'], ['desktop', 'الكمبيوتر'], ['mobile', 'الهاتف']]]
+    ].forEach(function (p) { mxOptions.push(mxOpt('mx_' + t[0] + '_' + p[0], t[1] + ' — ' + p[1], p[2])); });
+  });
+  G.push({ id: 'mx', title: 'Animation & Interactions', icon: '🎬', options: mxOptions });
+
   // خطوط جوجل المسموحة (روابط ثابتة من هنا فقط — لا تُبنى أبداً من نص مخزَّن)
   var FONTS = {
     cairo:   { fam: "'Cairo', sans-serif",              q: 'Cairo:wght@400;600;700;800;900' },

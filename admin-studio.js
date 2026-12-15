@@ -77,6 +77,23 @@ function stuRenderOptions() {
       return '<div class="st-opt"><div class="st-opt-label">' + stuEsc(o.label) + '</div><div class="st-chips">' + chips + '</div></div>';
     }).join('');
     box.innerHTML = '<div class="st-group-head"><span>' + g.icon + '</span><b>' + stuEsc(g.title) + '</b></div><div class="st-group-body">' + opts + '</div>';
+    if (g.id === 'mx') {
+      const bar = document.createElement('div'); bar.className = 'st-chips';
+      [['replay', '🔁 إعادة الحركة'], ['all', 'طبّق حركة الأقسام على الكل'], ['off', 'تعطيل الكل']].forEach(function (a) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'st-chip'; b.textContent = a[1];
+        b.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (a[0] === 'replay') { const f = document.querySelector('iframe[src*="lookPreview"]'); if (f) f.contentWindow.postMessage({ type: 'mx-replay' }, location.origin); return; }
+          g.options.forEach(function (o) {
+            const m = o.key.split('_');
+            if (a[0] === 'off') stuLook[o.key] = o.def; else stuLook[o.key] = stuLook['mx_sections_' + m[2]];
+          });
+          stuRefreshChips(); studioPush(g.options[0].key);
+        });
+        bar.appendChild(b);
+      });
+      box.querySelector('.st-group-body').prepend(bar);
+    }
     host.appendChild(box);
   });
 }
