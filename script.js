@@ -627,6 +627,7 @@ function applyLook(rawLook) {
   const L = window.LookRegistry;
   if (!L) return null;
   const look = L.normalizeLook(rawLook);
+  if (window.Splash && !window.__LOOK_PREVIEW && !document.documentElement.classList.contains('ds-ready')) window.Splash.apply(document.getElementById('dsLoader'), look.splash);
   const root = document.documentElement;
   Object.keys(look).forEach(k => root.setAttribute('data-lk-' + k.replace(/_/g, '-'), look[k]));
   const body = L.FONTS[look.font_body] || L.FONTS.cairo;
@@ -1423,6 +1424,29 @@ function refreshStorefrontCache() {
 
 
 
+function applyStorefrontSnapshot(data) {
+  applyPharmacyDocData(data.pharmacy);
+  applyCategoriesData(data.categories || []);
+  applyBundlesData(data.bundles || []);
+  // الواجهة كانت تعتمد Timestamp من Firestore (toDate)؛ نعيد تغليف التاريخ النصي بنفس الشكل
+  applyNotificationsData((data.notifications || []).map(n => {
+    const iso = n.createdAt;
+    return { ...n, createdAt: iso ? { toDate: () => new Date(iso) } : null };
+  }));
+  // 🎨 التصميم المنشور (v2) من نفس اللقطة — بلا طلب إضافي. غيابه = المتجر يعمل كما كان.
+  if (window.DSV2) window.DSV2.setDesign(data.design || null, data.designMeta || null);
+}
+
+// آخر لقطة ناجحة: تُستخدم فقط إذا فشل الطلب الحي، كي لا تُكشف الصفحة بالترتيب الافتراضي.
+function applyCachedStorefrontSnapshot() {
+  try {
+    const data = JSON.parse(localStorage.getItem(getStorageKey('snapshot_cache')) || 'null');
+    if (!data || !data.pharmacy) return false;
+    applyStorefrontSnapshot(data);
+    return true;
+  } catch (e) { return false; }
+}
+
 async function loadStorefrontSnapshot() {
   try {
     const res = await fetch(`${WORKER_API_BASE}/api/storefront?pharmacy=${encodeURIComponent(currentPharmacyId)}`, {
@@ -1431,16 +1455,8 @@ async function loadStorefrontSnapshot() {
     if (!res.ok) return false;
     const data = await res.json();
     if (!data || !data.pharmacy) return false;
-    applyPharmacyDocData(data.pharmacy);
-    applyCategoriesData(data.categories || []);
-    applyBundlesData(data.bundles || []);
-    // الواجهة كانت تعتمد Timestamp من Firestore (toDate)؛ نعيد تغليف التاريخ النصي بنفس الشكل
-    applyNotificationsData((data.notifications || []).map(n => {
-      const iso = n.createdAt;
-      return { ...n, createdAt: iso ? { toDate: () => new Date(iso) } : null };
-    }));
-    // 🎨 التصميم المنشور (v2) من نفس اللقطة — بلا طلب إضافي. غيابه = المتجر يعمل كما كان.
-    if (window.DSV2) window.DSV2.setDesign(data.design || null, data.designMeta || null);
+    applyStorefrontSnapshot(data);
+    try { localStorage.setItem(getStorageKey('snapshot_cache'), JSON.stringify(data)); } catch (e) { /* التخزين ممتلئ */ }
     return true;
   } catch (e) {
     console.warn('Storefront snapshot fallback to Firestore:', e);
@@ -1503,9 +1519,14 @@ function initFirestoreSync() {
   }
 
   // الجميع (زوار وأدمن) يأخذون لقطة المتجر من الووركر (R2 بـ ETag): صفر قراءات Firestore.
-  const baseDataPromise = loadStorefrontSnapshot().then(ok => {
-    if (!ok) retryWithBackoff(loadStorefrontSnapshot);
-  });
+  // محاولة ثانية فورية، ثم آخر لقطة محفوظة، وبعدها فقط إعادة المحاولة في الخلفية.
+  const baseDataPromise = loadStorefrontSnapshot()
+    .then(ok => ok || loadStorefrontSnapshot())
+    .then(ok => {
+      if (ok) return;
+      applyCachedStorefrontSnapshot();
+      retryWithBackoff(loadStorefrontSnapshot);
+    });
 
   // المنتجات من كتالوج R2 فقط (يتحدث فوراً مع كل حفظ أدمن ومع كل طلب، وبـ ETag فلا تظهر نسخة قديمة).
   // الأدمن يتزامن مع أجهزة الطاقم الأخرى عبر إعادة الجلب عند العودة للتبويب.

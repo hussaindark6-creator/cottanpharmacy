@@ -230,6 +230,16 @@
   }); });
 
   // يُرجع كائناً نظيفاً: مفاتيح معروفة فقط + قيم مسموحة فقط + الافتراضي لما عداها
+  var SPLASH_STYLES = ['minimal', 'reveal', 'progress', 'gradient', 'product', 'geometric', 'app', 'pharmacy', 'off'];
+  var SPLASH_ANIMS = ['fade', 'rise', 'zoom', 'pulse', 'none'];
+  var SPLASH_COLORS = { bg: '#ffffff', primary: '#2f6b4f', motion: '#7fae93', text: '#1f2a24', bar: '#2f6b4f' };
+  function normalizeSplash(c) {
+    var o = { style: SPLASH_STYLES.indexOf(c.style) !== -1 ? c.style : 'minimal', anim: SPLASH_ANIMS.indexOf(c.anim) !== -1 ? c.anim : 'fade' };
+    Object.keys(SPLASH_COLORS).forEach(function (k) { o[k] = /^#[0-9a-fA-F]{6}$/.test(c[k]) ? c[k] : SPLASH_COLORS[k]; });
+    var ms = parseInt(c.ms, 10); o.ms = ms >= 0 && ms <= 4000 ? ms : 1500;
+    o.logo = /^https:\/\/[^\s"'<>]{1,500}$/.test(c.logo || '') ? c.logo : '';
+    return o;
+  }
   function normalizeLook(raw) {
     var out = {};
     raw = (raw && typeof raw === 'object') ? raw : {};
@@ -237,6 +247,7 @@
       var v = raw[k];
       out[k] = (typeof v === 'string' && ALLOWED[k].indexOf(v) !== -1) ? v : DEFAULTS[k];
     });
+    if (raw.splash && typeof raw.splash === 'object') out.splash = normalizeSplash(raw.splash);
     return out;
   }
   function fontsUrl(look) {
@@ -398,7 +409,7 @@
 
   // ================= نظام بناء منطقة التعريف (Hero Builder): تكوينات مستقلة + عناصر قابلة للإضافة والترتيب =================
   // كل القيم من قوائم مسموحة أو ألوان HEX أو نصوص قصيرة منقّاة أو صور رفعتها الصيدلية نفسها. لا HTML ولا CSS ولا روابط عشوائية.
-  var HERO_MODES = ['classic', 'overlay', 'split', 'brand', 'editorial', 'cards', 'slides', 'minimal'];
+  var HERO_MODES = ['classic', 'overlay', 'split', 'brand', 'editorial', 'cards', 'slides', 'minimal', 'mosaic'];
   var HERO_ENUM = {
     fit: ['cover', 'contain'], ratio: ['wide', 'square', 'portrait', 'tall'], pos: ['start', 'center', 'end'], side: ['start', 'end'],
     size: ['compact', 'standard', 'tall', 'immersive'], radius: ['sharp', 'soft', 'round', 'pill'], overlay: ['none', 'soft', 'dark', 'brand'],
@@ -408,7 +419,7 @@
   var HERO_GO = ['listing', 'offers', 'bundles', 'categories', 'new', 'none'];
   var HERO_ICONS = ['✦', '❀', '✿', '❋', '♡', '★', '☘', '☾', '✚', '✔', '❖', '✧'];
   var HERO_EL_MAX = { title: 80, subtitle: 100, text: 280, button: 24, badge: 30 };
-  var HERO_LIMITS = { els: 12, slides: 6, cards: 5 };
+  var HERO_LIMITS = { els: 12, slides: 6, cards: 5, tiles: 6 };
 
   function heroEnum(v, key, def) { var a = HERO_ENUM[key]; return (typeof v === 'string' && a.indexOf(v) !== -1) ? v : def; }
   function heroHex(v) { return (typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v)) ? v.toUpperCase() : ''; }
@@ -438,6 +449,15 @@
     if (!c || typeof c !== 'object') return null;
     return { img: dsImageUrl(c.img), t: dsText(c.t, 40), x: dsText(c.x, 100), b: dsText(c.b, 24), go: heroGo(c.go), bg: heroHex(c.bg), big: c.big === true };
   }
+  var MOSAIC = { tpl: ['duo', 'big2', 'trio', 'quad', 'stage', 'editorial', 'banner', 'free'], mtpl: ['stack', 'two', 'first', 'swipe'], height: ['m', 's', 'l'], width: ['box', 'full'], mratio: ['wide', 'square', 'tall'] };
+  var TILE = { look: ['over', 'below', 'image'], at: ['bs', 'bc', 'cs', 'cc', 'ts', 'tc'], fit: ['cover', 'contain'] };
+  function pick(v, a) { return a.indexOf(v) !== -1 ? v : a[0]; }
+  function num(v, min, max, def) { var n = parseInt(v, 10); return (n >= min && n <= max) ? n : def; }
+  function normalizeHeroTile(c) {
+    if (!c || typeof c !== 'object') return null;
+    return { img: dsImageUrl(c.img), t: dsText(c.t, 40), x: dsText(c.x, 100), b: dsText(c.b, 24), go: heroGo(c.go), bg: heroHex(c.bg), ink: heroHex(c.ink),
+      look: pick(c.look, TILE.look), at: pick(c.at, TILE.at), fit: pick(c.fit, TILE.fit), w: num(c.w, 3, 12, 6), r: num(c.r, 1, 3, 1), mo: num(c.mo, 0, 6, 0), mh: c.mh === true };
+  }
   function heroList(raw, fn, max) {
     if (!Array.isArray(raw)) return null;
     var out = [];
@@ -457,6 +477,8 @@
     var ovl = parseInt(raw.ovl, 10); o.ovl = (isFinite(ovl) && ovl >= 0 && ovl <= 80) ? ovl : 35;
     o.gap = heroEnum(raw.gap, 'gap', 'm'); o.shadow = heroEnum(raw.shadow, 'shadow', 'soft'); o.card = heroEnum(raw.card, 'card', 'on');
     o.stage = heroEnum(raw.stage, 'stage', 'm');
+    Object.keys(MOSAIC).forEach(function (k) { o[k] = pick(raw[k], MOSAIC[k]); });
+    o.tiles = heroList(raw.tiles, normalizeHeroTile, HERO_LIMITS.tiles);
     o.els = heroList(raw.els, normalizeHeroEl, HERO_LIMITS.els);
     o.slides = heroList(raw.slides, normalizeHeroSlide, HERO_LIMITS.slides);
     o.cards = heroList(raw.cards, normalizeHeroCard, HERO_LIMITS.cards);
@@ -471,7 +493,7 @@
       case 'brand': return [E('logo', { s: 'xl', a: 'center' }), E('badge', { x: 'عناية تستحقينها', a: 'start' }), E('title', { s: 'xl', x: 'عنايتكِ تبدأ من *اسم المتجر*' }), E('text'), E('button')];
       case 'editorial': return [E('badge', { x: 'مختارات الموسم' }), E('title', { s: 'xl' }), E('divider', { st: 'vline' }), E('text'), E('button', { st: 'outline' })];
       case 'minimal': return [E('logo', { s: 's', a: 'center' }), E('title', { s: 'l', a: 'center' }), E('text', { a: 'center' }), E('button', { a: 'center' })];
-      case 'cards': case 'slides': return [];
+      case 'cards': case 'slides': case 'mosaic': return [];
       default: return [E('title'), E('subtitle'), E('button')];
     }
   }

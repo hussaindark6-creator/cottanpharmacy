@@ -5,7 +5,7 @@
 let stuHero = null;            // heroDesign الحالي (مطبَّع) أو null إن لم يُلمس بعد
 let stuSavedHero = '';         // JSON للمنشور سابقاً ('' = لا يوجد)
 let stuHeroTouched = false, stuHeroSaved = false;
-let stuHeroOpen = { el: -1, sl: -1, cd: -1 };
+let stuHeroOpen = { el: -1, sl: -1, cd: -1, tl: -1 };
 let stuHeroBound = false;
 
 const STU_HERO_MODES = [
@@ -14,11 +14,13 @@ const STU_HERO_MODES = [
   ['split', 'صورة ونص منفصلان', 'صورة بجانب بطاقة نصية'],
   ['brand', 'هوية الشعار', 'مساحة شعار كبيرة + عنوان تعريفي'],
   ['editorial', 'تحريري', 'عنوان ضخم وصور بأحجام مختلفة'],
+  ['mosaic', 'شبكة مربعات', 'تخطيطات متعددة مع ترتيب خاص للهاتف'],
   ['cards', 'بطاقات', 'بطاقة رئيسية وبطاقات أصغر'],
   ['slides', 'شرائح', 'شرائح صور ونصوص وشعار'],
   ['minimal', 'بسيط', 'شعار صغير وعنوان ومساحات بيضاء']
 ];
 const STU_HERO_SETS = {
+  mosaic: ['tpl', 'height', 'width', 'radius', 'gap', 'mtpl', 'mratio'],
   overlay: ['img', 'fit', 'overlay', 'ovl', 'pos', 'size', 'radius', 'gap'],
   split: ['img', 'fit', 'ratio', 'side', 'pos', 'size', 'radius', 'gap', 'shadow'],
   brand: ['card', 'stage', 'pos', 'radius', 'gap', 'shadow'],
@@ -28,6 +30,7 @@ const STU_HERO_SETS = {
   minimal: ['pos', 'radius', 'gap']
 };
 const STU_HERO_COLORS = {
+  mosaic: ['ink', 'accent'],
   overlay: ['bg', 'ink', 'accent'], split: ['bg2', 'ink', 'accent'], brand: ['bg', 'bg2', 'ink', 'accent'], editorial: ['bg', 'ink', 'accent'],
   cards: ['ink', 'accent'], slides: ['bg', 'ink', 'accent'], minimal: ['bg', 'ink', 'accent']
 };
@@ -49,13 +52,30 @@ const STU_EL_LABELS = { logo: 'الشعار', title: 'عنوان', subtitle: 'ع
 const STU_GO_LABELS = [['listing', 'كل المنتجات'], ['offers', 'العروض'], ['bundles', 'البكجات'], ['categories', 'الأقسام'], ['new', 'وصل حديثاً'], ['none', 'بدون رابط']];
 const STU_SIZE4 = [['s', 'صغير'], ['m', 'متوسط'], ['l', 'كبير'], ['xl', 'ضخم']];
 
+const STU_MOS_LABELS = {
+  tpl: ['تخطيط الكمبيوتر', [['duo', 'مربعان'], ['big2', 'كبير + صغيران'], ['trio', 'ثلاثة'], ['quad', 'أربعة'], ['stage', 'رئيسية + مصغرات'], ['editorial', 'مجلة غير متماثلة'], ['banner', 'عريض + صف'], ['free', 'حر']]],
+  mtpl: ['تخطيط الهاتف', [['stack', 'عمود'], ['two', 'عمودان'], ['first', 'الأول كبير'], ['swipe', 'سحب أفقي']]],
+  height: ['الارتفاع', [['m', 'متوسط'], ['s', 'قصير'], ['l', 'عالٍ']]], width: ['العرض', [['box', 'ضمن الصفحة'], ['full', 'كامل الشاشة']]],
+  mratio: ['نسبة صور الهاتف', [['wide', 'عريضة'], ['square', 'مربعة'], ['tall', 'طولية']]]
+};
+Object.assign(STU_HERO_ENUM_LABELS, STU_MOS_LABELS);
+function stuTileExtra(c, i) {
+  const s = function (k, label, opts) { return stkField(label, stkSel('tl', k, i, String(c[k]), opts)); };
+  const n = function (a) { return a.map(function (v) { return [String(v), String(v)]; }); };
+  return '<div class="stk-grid">' + s('look', 'أسلوب المربع', [['over', 'نص فوق الصورة'], ['below', 'نص تحت الصورة'], ['image', 'صورة فقط']]) +
+    s('at', 'موضع النص', [['bs', 'أسفل'], ['bc', 'أسفل وسط'], ['cs', 'منتصف'], ['cc', 'مركز'], ['ts', 'أعلى'], ['tc', 'أعلى وسط']]) +
+    s('fit', 'احتواء الصورة', [['cover', 'تملأ المربع'], ['contain', 'كاملة (للمنتجات)']]) +
+    s('w', 'العرض (للتخطيط الحر، من 12)', n([3, 4, 5, 6, 7, 8, 9, 12])) + s('r', 'الارتفاع (للتخطيط الحر)', n([1, 2, 3])) +
+    s('mo', 'ترتيبه على الهاتف', [['0', 'تلقائي']].concat(n([1, 2, 3, 4, 5, 6]))) + stkField('لون النص', stkColor('tl', 'ink', i, c.ink)) +
+    stkField('إخفاء على الهاتف', '<input type="checkbox" data-h="tl" data-k="mh" data-i="' + i + '"' + (c.mh ? ' checked' : '') + '>') + '</div>';
+}
 function stuHeroNorm(x) { return STU_R.normalizeHeroDesign(x) || STU_R.normalizeHeroDesign({ mode: 'classic' }); }
 function stuHeroCur() { if (!stuHero) stuHero = stuHeroNorm(null); return stuHero; }
 function stuHeroLoad(pp) {
   stuHeroSaved = !!(pp && pp.heroDesign && typeof pp.heroDesign === 'object');
   stuHero = stuHeroNorm(pp && pp.heroDesign);
   stuSavedHero = stuHeroSaved ? JSON.stringify(stuHero) : '';
-  stuHeroTouched = false; stuHeroOpen = { el: -1, sl: -1, cd: -1 };
+  stuHeroTouched = false; stuHeroOpen = { el: -1, sl: -1, cd: -1, tl: -1 };
 }
 function stuHeroPayload() { return (stuHeroTouched || stuHeroSaved) ? stuHeroCur() : undefined; }
 function stuHeroDirty() { return stuHeroTouched && JSON.stringify(stuHeroCur()) !== (stuSavedHero || JSON.stringify(stuHeroNorm(null))); }
@@ -80,6 +100,7 @@ function stuHeroThumb(m) {
     case 'split': b = '<rect x="4" y="4" width="56" height="64" rx="8" fill="#9fb8ae"/><circle cx="32" cy="36" r="14" fill="#c4d6ce"/><rect x="60" y="4" width="56" height="64" rx="8" fill="#f4ede2"/>' + bar(70, 22, 36, A, 5) + bar(70, 34, 30) + btn(80, 46); break;
     case 'brand': b = '<rect x="4" y="4" width="112" height="34" rx="8" fill="' + G + '"/><rect x="34" y="9" width="52" height="24" rx="8" fill="' + W + '"/><circle cx="50" cy="21" r="7" fill="' + A + '"/>' + bar(62, 19, 18) + bar(72, 46, 38, A, 6) + bar(62, 46, 8, D, 6) + bar(76, 57, 30) + btn(80, 64, A); break;
     case 'editorial': b = bar(70, 12, 40, A, 3) + bar(60, 22, 50, '#33403a', 8) + bar(70, 36, 40) + btn(84, 50, 'none') + '<rect x="84" y="46" width="26" height="9" rx="4.5" fill="none" stroke="' + A + '"/><rect x="8" y="8" width="34" height="44" rx="5" fill="#c9a2b0"/><rect x="44" y="30" width="16" height="26" rx="4" fill="#9fb8ae"/><rect x="14" y="56" width="44" height="14" rx="4" fill="#e6d6a8"/>'; break;
+    case 'mosaic': b = '<rect x="4" y="4" width="50" height="64" rx="6" fill="#9bb8a4"/><rect x="58" y="4" width="30" height="30" rx="6" fill="#c9d8cd"/><rect x="58" y="38" width="30" height="30" rx="6" fill="#c9d8cd"/>'; break;
     case 'cards': b = '<rect x="4" y="4" width="54" height="64" rx="7" fill="#c9a2b0"/>' + bar(14, 52, 30, W, 5) + '<rect x="62" y="4" width="26" height="30" rx="6" fill="#9fb8ae"/><rect x="90" y="4" width="26" height="30" rx="6" fill="#fbe3ec"/><rect x="62" y="38" width="54" height="30" rx="6" fill="#e6d6a8"/>'; break;
     case 'slides': b = '<rect x="4" y="4" width="112" height="56" rx="8" fill="#5b6a63"/><circle cx="30" cy="30" r="14" fill="#788a82"/>' + bar(66, 22, 38, W, 6) + btn(78, 38, W) + '<rect x="50" y="64" width="14" height="4" rx="2" fill="' + A + '"/><circle cx="72" cy="66" r="2" fill="' + D + '"/><circle cx="80" cy="66" r="2" fill="' + D + '"/>'; break;
     case 'minimal': b = '<rect x="4" y="4" width="112" height="64" rx="8" fill="' + W + '" stroke="#e6e9e7"/><circle cx="60" cy="16" r="5" fill="' + A + '"/>' + bar(40, 28, 40, '#33403a', 6) + bar(46, 40, 28) + btn(47, 50, A); break;
@@ -155,7 +176,7 @@ function stuHeroElsHtml(h) {
 }
 
 function stuHeroListEditor(kind, h) {
-  const isS = kind === 'sl', list = (isS ? h.slides : h.cards) || [], max = isS ? STU_R.HERO_LIMITS.slides : STU_R.HERO_LIMITS.cards;
+  const isS = kind === 'sl', isT = kind === 'tl', key = isS ? 'slides' : (isT ? 'tiles' : 'cards'), list = h[key] || [], max = STU_R.HERO_LIMITS[key];
   const rows = list.map(function (c, i) {
     const open = stuHeroOpen[kind] === i;
     return '<div class="stk-row' + (open ? ' open' : '') + '"><div class="stk-row-h"><button type="button" class="stk-row-t" data-h="' + kind + 'open" data-i="' + i + '"><b>' + (isS ? 'شريحة ' : 'بطاقة ') + (i + 1) + '</b><em>' + (c.t ? ' — ' + stuEsc(c.t.slice(0, 20)) : '') + '</em></button>' +
@@ -167,7 +188,7 @@ function stuHeroListEditor(kind, h) {
         '<input type="text" data-h="' + kind + '" data-k="b" data-i="' + i + '" value="' + stuEsc(c.b || '') + '" placeholder="نص الزر" maxlength="24">' +
         '<div class="stk-grid">' + stkField('الوجهة', stkSel(kind, 'go', i, c.go, STU_GO_LABELS)) + stkField('لون الخلفية', stkColor(kind, 'bg', i, c.bg)) +
         (isS ? stkField('لون النص', stkColor(kind, 'ink', i, c.ink)) + stkField('يعرض الشعار', '<input type="checkbox" data-h="sl" data-k="logo" data-i="' + i + '"' + (c.logo ? ' checked' : '') + '>')
-          : stkField('بطاقة رئيسية كبيرة', '<input type="checkbox" data-h="cd" data-k="big" data-i="' + i + '"' + (c.big ? ' checked' : '') + '>')) + '</div></div>' : '') + '</div>';
+          : isT ? '' : stkField('بطاقة رئيسية كبيرة', '<input type="checkbox" data-h="cd" data-k="big" data-i="' + i + '"' + (c.big ? ' checked' : '') + '>')) + '</div>' + (isT ? stuTileExtra(c, i) : '') + '</div>' : '') + '</div>';
   }).join('');
   return rows + '<div class="stk-add"><button type="button" class="stk-mini" data-h="' + kind + 'add"' + (list.length >= max ? ' disabled' : '') + '>+ ' + (isS ? 'إضافة شريحة' : 'إضافة بطاقة') + '</button>' +
     (list.length ? '' : '<small> (بدون عناصر يُستخدم الافتراضي' + (isS ? ': شرائح المتجر الحالية' : '') + ')</small>') + '</div>';
@@ -180,7 +201,8 @@ function stuHeroHtml() {
     body += '<div class="stk-sec"><h4>الألوان والتفاصيل</h4>' + stuHeroSettingsHtml(h) + '</div>';
     if (h.mode === 'slides') body += '<div class="stk-sec"><h4>الشرائح</h4>' + stuHeroListEditor('sl', h) + '</div>';
     if (h.mode === 'cards') body += '<div class="stk-sec"><h4>البطاقات</h4>' + stuHeroListEditor('cd', h) + '</div>';
-    if (h.mode !== 'slides') body += '<div class="stk-sec"><h4>' + (h.mode === 'cards' ? 'نص مقدّمة فوق البطاقات (اختياري)' : 'عناصر المنطقة') + '</h4>' + stuHeroElsHtml(h) + '</div>';
+    if (h.mode === 'mosaic') body += '<div class="stk-sec"><h4>المربعات (حتى 6)</h4>' + stuHeroListEditor('tl', h) + '</div>';
+    if (h.mode !== 'slides' && h.mode !== 'mosaic') body += '<div class="stk-sec"><h4>' + (h.mode === 'cards' ? 'نص مقدّمة فوق البطاقات (اختياري)' : 'عناصر المنطقة') + '</h4>' + stuHeroElsHtml(h) + '</div>';
   }
   return '<div class="stk">' + body + '<input type="file" accept="image/*" id="stkFile" data-h="file" hidden></div>';
 }
@@ -210,6 +232,7 @@ function stuTarget(ctx) {
   if (ctx.t === 'root') return h;
   if (ctx.t === 'el') return stuHeroMaterialize()[ctx.i];
   if (ctx.t === 'sl') return h.slides && h.slides[ctx.i];
+  if (ctx.t === 'tl') return h.tiles && h.tiles[ctx.i];
   if (ctx.t === 'cd') return h.cards && h.cards[ctx.i];
   return null;
 }
@@ -226,8 +249,8 @@ function stuHeroClick(e) {
   const h = stuHeroCur();
   switch (act) {
     case 'mode':
-      h.mode = v; stuHeroOpen = { el: -1, sl: -1, cd: -1 };
-      if (v === 'cards' || v === 'slides') h.els = null; // بطاقات/شرائح: لا عناصر مقدّمة افتراضياً (عناصر التكوين السابق لا تنتقل إليها)
+      h.mode = v; stuHeroOpen = { el: -1, sl: -1, cd: -1, tl: -1 };
+      if (v === 'cards' || v === 'slides' || v === 'mosaic') h.els = null; // بطاقات/شرائح: لا عناصر مقدّمة افتراضياً (عناصر التكوين السابق لا تنتقل إليها)
       stuHeroTouch(true); break;
     case 'eopen': stuHeroOpen.el = stuHeroOpen.el === i ? -1 : i; stuHeroRefresh(); break;
     case 'eup': if (stuMove(stuHeroMaterialize(), i, -1)) { stuHeroOpen.el = -1; stuHeroTouch(true); } break;
@@ -238,6 +261,10 @@ function stuHeroClick(e) {
     case 'clr': { const o = stuTarget({ t: el.getAttribute('data-t') === 'set' ? 'root' : el.getAttribute('data-t'), i: i }); if (o) { o[el.getAttribute('data-k')] = ''; stuHeroTouch(true); } break; }
     case 'slopen': stuHeroOpen.sl = stuHeroOpen.sl === i ? -1 : i; stuHeroRefresh(); break;
     case 'cdopen': stuHeroOpen.cd = stuHeroOpen.cd === i ? -1 : i; stuHeroRefresh(); break;
+    case 'tlopen': stuHeroOpen.tl = stuHeroOpen.tl === i ? -1 : i; stuHeroRefresh(); break;
+    case 'tladd': if (!Array.isArray(h.tiles)) h.tiles = []; if (h.tiles.length < STU_R.HERO_LIMITS.tiles) { h.tiles.push(STU_R.normalizeHeroDesign({ tiles: [{ t: 'عنوان المربع' }] }).tiles[0]); stuHeroOpen.tl = h.tiles.length - 1; stuHeroTouch(true); } break;
+    case 'tlup': case 'tldown': if (stuMove(h.tiles, i, act === 'tlup' ? -1 : 1)) stuHeroTouch(true); break;
+    case 'tldel': h.tiles.splice(i, 1); stuHeroTouch(true); break;
     case 'sladd': case 'cdadd': {
       const isS = act === 'sladd', key = isS ? 'slides' : 'cards'; if (!Array.isArray(h[key])) h[key] = [];
       if (h[key].length >= STU_R.HERO_LIMITS[key]) break;
@@ -271,9 +298,10 @@ async function stuHeroInput(e) {
   if (e.type === 'change' && isText) return true; // النص يُحدَّث أثناء الكتابة (input) فقط
   let val = el.type === 'checkbox' ? el.checked : el.value;
   const h = stuHeroCur();
-  let o = act === 'set' ? h : (act === 'el' ? stuHeroMaterialize()[i] : (act === 'sl' ? h.slides[i] : h.cards[i]));
+  let o = act === 'set' ? h : (act === 'el' ? stuHeroMaterialize()[i] : (act === 'sl' ? h.slides[i] : (act === 'tl' ? h.tiles[i] : h.cards[i])));
   if (!o) return true;
   if (k === 'ovl') val = Math.max(0, Math.min(80, parseInt(val, 10) || 0));
+  if (k === 'w' || k === 'r' || k === 'mo') val = parseInt(val, 10);
   o[k] = val;
   // إعادة بناء الواجهة فقط عند ما يغيّر مظهرها (قوائم/ألوان/مربعات)، لا أثناء الكتابة كي لا يضيع التركيز
   stuHeroTouched = true;

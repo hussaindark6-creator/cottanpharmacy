@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light">
   <!-- 🌐 توجيه الدومينات (يعمل فقط عند ضبط VITE_PLATFORM_ROOT_DOMAIN) — يجب أن يسبق أي سكربت آخر -->
   <script src="app-config.js"></script>
+  <script src="splash.js"></script>
   <script src="platform-host.js"></script>
   <meta name="theme-color" content="#E85D8A">
   <meta name="description" content="متجر إلكتروني للعناية بالبشرة والصحة — منتجات أصلية ومعتمدة وتوصيل سريع.">
@@ -205,6 +206,7 @@
           if (look.loader === 'reveal') { nm.textContent = ''; name.split('').forEach(function (ch, i) { var sp = document.createElement('span'); sp.textContent = ch === ' ' ? '\u00a0' : ch; sp.style.animationDelay = (i * 55) + 'ms'; nm.appendChild(sp); }); }
           else nm.textContent = name;
         }
+        if (window.Splash) window.Splash.apply(document.getElementById('dsLoader'), look.splash);
       } catch (e) { /* غير حرج */ }
     })();
   </script>

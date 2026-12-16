@@ -15,7 +15,7 @@
   window.AppSplash = {
     ready: function () {
       if (shown) return;
-      var wait = Math.max(0, cfg.SPLASH_MIN_MS - performance.now());
+      var wait = Math.max(0, (window.__splashMs != null ? window.__splashMs : cfg.SPLASH_MIN_MS) - performance.now());
       setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(reveal); }); }, wait);
     }
   };

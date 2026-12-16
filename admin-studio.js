@@ -14,7 +14,7 @@ let stuOpenBlock = '';
 function stuEl(id) { return document.getElementById(id); }
 function stuPid() { return (typeof currentPharmacyId !== 'undefined' && currentPharmacyId) || (typeof getActivePharmacyId === 'function' ? getActivePharmacyId() : ''); }
 function stuColors() { return (typeof readThemeInputs === 'function') ? readThemeInputs() : {}; }
-function stuSame(a, b) { return Object.keys(STU_R.DEFAULTS).every(function (k) { return a[k] === b[k]; }); }
+function stuSame(a, b) { return Object.keys(STU_R.DEFAULTS).every(function (k) { return a[k] === b[k]; }) && JSON.stringify(a.splash) === JSON.stringify(b.splash); }
 function stuEsc(s) { return String(s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); }
 
 function stuMarkDirty() {
@@ -193,7 +193,7 @@ async function studioPublish() {
     const data = await res.json().catch(function () { return {}; });
     if (!res.ok || !data.success) throw new Error(data.message || 'تعذر النشر');
     // 🔎 ووركر قديم يُسقط الخيارات الجديدة بصمت (فلا تظهر لزبائنك): نكشف ذلك ونخبر المالكة
-    const lost = Object.keys(stuLook).filter(function (k) { return stuLook[k] !== STU_R.DEFAULTS[k] && (!data.look || data.look[k] !== stuLook[k]); });
+    const lost = Object.keys(stuLook).filter(function (k) { return JSON.stringify(stuLook[k]) !== JSON.stringify(STU_R.DEFAULTS[k]) && (!data.look || JSON.stringify(data.look[k]) !== JSON.stringify(stuLook[k])); });
     if (lost.length) { showToast('⚠️ لم يحفظ السيرفر ' + lost.length + ' من خياراتك: ووركر المنصة قديم. ارفعي worker.js الأحدث على Cloudflare ثم انشري مجدداً.'); }
     stuSaved = STU_R.normalizeLook(data.look || stuLook);
     pharmacyProfile = Object.assign({}, pharmacyProfile, data.colors || {}, { look: stuSaved });
@@ -273,12 +273,14 @@ function stuRenderExtras() {
   host.querySelectorAll('.st-group[data-gid^="x-"]').forEach(function (n) { keepOpen[n.getAttribute('data-gid')] = !n.classList.contains('closed'); n.remove(); });
   const html = stuGroup('x-blocks', '🧱', 'ترتيب أقسام الرئيسية', stuBlocksHtml(), keepOpen['x-blocks'] ? false : true) +
     stuGroup('x-copy', '✍️', 'النصوص وصيغة المخاطبة', stuCopyHtml(), keepOpen['x-copy'] ? false : true) +
+    stuGroup('x-splash', '⏳', 'شاشة التحميل', stuSplashHtml(), keepOpen['x-splash'] ? false : true) +
     stuGroup('x-health', '✅', 'درجة صحة التصميم', '<div id="stuHealth"></div>', keepOpen['x-health'] ? false : true);
   host.insertAdjacentHTML('beforeend', html);
   const heroOpen = ('x-hero' in keepOpen) ? keepOpen['x-hero'] : true, cg = stuEl('studioColorsGroup');
   const heroHtml = stuGroup('x-hero', '🧩', 'منطقة التعريف (تكوين حر)', stuHeroHtml(), heroOpen ? false : true);
   if (cg) cg.insertAdjacentHTML('afterend', heroHtml); else host.insertAdjacentHTML('afterbegin', heroHtml);
   stuHeroBind();
+  stuSplashBind(host);
   if (window.StudioProductShapes) window.StudioProductShapes.mount(host, keepOpen['x-shapes']);   // أشكال المنتجات (ميزة التعديل على شكل عرض المنتجات)
   stuRenderHealth();
 }
@@ -382,3 +384,37 @@ function stuRenderHealth() {
 }
 
 
+
+// ---------- شاشة التحميل ----------
+function stuSplashHtml() {
+  const c = stuLook.splash;
+  if (!c) return '<p>الشاشة الحالية تتبع ألوان المتجر.</p><button type="button" data-spl="on">تصميم شاشة مستقلة</button>';
+  const sel = function (k, label, o) { return '<label style="display:block;margin:6px 0">' + label + ' <select data-spl="' + k + '">' + o.map(function (x) { return '<option value="' + x[0] + '"' + (String(c[k]) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>'; };
+  const col = function (k, label) { return '<label style="display:inline-block;margin:4px">' + label + ' <input type="color" data-spl="' + k + '" value="' + c[k] + '"></label>'; };
+  return '<div id="stuSplashPrev" style="height:300px;border-radius:14px"></div>' +
+    sel('style', 'التصميم', [['minimal', 'اسم هادئ'], ['reveal', 'ظهور الشعار'], ['progress', 'شريط تقدم'], ['gradient', 'تدرج أنيق'], ['product', 'عبوة منتج'], ['geometric', 'حركة هندسية'], ['app', 'أيقونة تطبيق'], ['pharmacy', 'هوية صيدلية'], ['off', 'بدون شاشة']]) +
+    sel('anim', 'حركة الشعار', [['fade', 'تلاشٍ'], ['rise', 'صعود'], ['zoom', 'تكبير'], ['pulse', 'نبض'], ['none', 'بلا']]) +
+    sel('ms', 'أقل مدة ظهور', [['0', 'بلا انتظار'], ['800', '0.8 ثانية'], ['1500', '1.5 ثانية'], ['2500', '2.5 ثانية'], ['3500', '3.5 ثانية']]) +
+    col('bg', 'الخلفية') + col('primary', 'الأساسي') + col('motion', 'المتحرك') + col('text', 'النص') + col('bar', 'المؤشر') +
+    '<label style="display:block;margin:6px 0">شعار خاص <input type="file" accept="image/*" data-spl="logo"></label><button type="button" data-spl="reset">العودة للشاشة الأصلية</button>';
+}
+function stuSplashSet(splash) {
+  const next = Object.assign({}, stuLook);
+  if (splash) next.splash = splash; else delete next.splash;
+  stuLook = STU_R.normalizeLook(next); stuRenderExtras(); studioPush();
+}
+function stuSplashBind(host) {
+  if (window.Splash && stuLook.splash) window.Splash.apply(stuEl('stuSplashPrev'), stuLook.splash, { name: (pharmacyProfile || {}).name || 'صيدليتك' });
+  if (host.__splBound) return; host.__splBound = true;
+  host.addEventListener('click', function (e) {
+    const a = e.target.getAttribute && e.target.getAttribute('data-spl');
+    if (e.target.tagName === 'BUTTON' && a) stuSplashSet(a === 'on' ? {} : null);
+  });
+  host.addEventListener('change', async function (e) {
+    const k = e.target.getAttribute && e.target.getAttribute('data-spl'); if (!k || !stuLook.splash) return;
+    try {
+      const v = k === 'logo' ? await stuUploadImage(e.target.files[0]) : e.target.value;
+      const patch = {}; patch[k] = v; stuSplashSet(Object.assign({}, stuLook.splash, patch));
+    } catch (err) { showToast('تعذر رفع الشعار'); }
+  });
+}

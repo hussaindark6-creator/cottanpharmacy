@@ -4195,3 +4195,13 @@ html[data-lk-pdp="split"] .pd-buy .pd-qty-stepper { order: 0; }
 html[data-lk-pdp="split"] .pd-buy .pd-add-btn { order: 1; }
 html[data-lk-pdp="split"] .pd-buy .pd-buy-now { order: 2; }
 html[data-lk-pdp="sheet"] .pd-info-col { margin-inline: -16px; padding-inline: 20px; }
+
+/* 🔗 وراثة خيارات المظهر العامة لبطاقات التصميم (dnc-*) */
+html[data-lk-card-desc="hidden"] .dnc .dnc-desc,html[data-lk-card-oldprice="hidden"] .dnc .dnc-old,html[data-lk-card-stock="hidden"] .dnc .dnc-stock,html[data-lk-card-wish="hidden"] .dnc .dnc-wish{display:none}
+html[data-lk-card-shadow="none"] .dnc.dnc:not([data-ov~="shadow"]){box-shadow:none}
+html[data-lk-card-shadow="lift"] .dnc.dnc:not([data-ov~="shadow"]){box-shadow:0 10px 26px rgba(0,0,0,.14)}
+html[data-lk-card-shadow="glow"] .dnc.dnc:not([data-ov~="shadow"]){box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent),0 8px 24px color-mix(in srgb,var(--accent) 30%,transparent)}
+html[data-lk-card-align="center"] .dnc:not([data-ov~="align"]) :is(.dnc-name,.dnc-desc,.dnc-brand){text-align:center}
+html[data-lk-card-align="center"] .dnc:not([data-ov~="align"]) .dnc-prices{justify-content:center}
+html[data-lk-price-style="accent"] .dnc:not([data-ov~="price"]) .dnc-price{color:var(--accent)}
+html[data-lk-price-style="pill"] .dnc:not([data-ov~="price"]) .dnc-price{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);border-radius:999px;padding:2px 10px}

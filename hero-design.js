@@ -163,7 +163,18 @@
   function buildMinimal(h, p) {
     return '<section class="' + rootCls(h) + '"' + rootVars(h) + '><div class="hd-min-in">' + elsHtml(listOrDefault(h), p) + '</div></section>';
   }
-  var BUILDERS = { overlay: buildOverlay, split: buildSplit, brand: buildBrand, editorial: buildEditorial, cards: buildCards, slides: buildSlides, minimal: buildMinimal };
+  function buildMosaic(h, p) {
+    var tiles = (h.tiles && h.tiles.length) ? h.tiles : defaultCards().map(function (c) { return { img: '', t: c.t, x: c.x, b: c.b, go: c.go, look: 'over', at: 'bs', fit: 'cover', w: 6, r: 1 }; });
+    var html = tiles.map(function (c, i) {
+      var st = '--w:' + (c.w || 6) + ';--r:' + (c.r || 1) + ';--o:' + (c.mo || i + 1) + (c.bg ? ';--tbg:' + c.bg : '') + (c.ink ? ';--tink:' + c.ink : '');
+      var copy = c.look === 'image' ? '' : (c.t ? '<h3>' + accent(withName(c.t, p)) + '</h3>' : '') + (c.x ? '<p>' + esc(c.x) + '</p>' : '') + (c.b ? '<span class="hd-card-btn">' + esc(c.b) + '</span>' : '');
+      return '<div class="hd-tile hd-look-' + c.look + ' hd-at-' + c.at + (c.img ? ' has-img' : '') + (c.mh ? ' hd-mh' : '') + '" style="' + st + '"' + clickAttr(c.go) + ' role="button" tabindex="0" aria-label="' + esc(c.t || 'بانر ' + (i + 1)) + '">' +
+        (c.img ? '<div class="hd-tpic"><img class="hd-fit-' + h2fit(c.fit) + '" src="' + esc(c.img) + '" alt="" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>' : '') +
+        (copy ? '<div class="hd-tcopy">' + copy + '</div>' : '') + '</div>';
+    }).join('');
+    return '<section class="' + rootCls(h, 'hd-w-' + h.width + ' hd-h-' + h.height) + '"' + rootVars(h) + '><div class="hd-mos hd-tpl-' + h.tpl + ' hd-m-' + h.mtpl + ' hd-mr-' + h.mratio + ' hd-n-' + tiles.length + '">' + html + '</div></section>';
+  }
+  var BUILDERS = { mosaic: buildMosaic, overlay: buildOverlay, split: buildSplit, brand: buildBrand, editorial: buildEditorial, cards: buildCards, slides: buildSlides, minimal: buildMinimal };
 
   function wireSlides(host) {
     var track = host.querySelector('.hd-track'); if (!track) return;

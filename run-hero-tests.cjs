@@ -8,7 +8,9 @@ const IMG = 'https://api.example.com/api/images/pharmacy_x_1.webp';
 
 t('بدون heroDesign: يرجع null (الهيرو القديم كما هو)', R.normalizeHeroDesign(undefined) === null && R.normalizeHeroDesign('x') === null && R.normalizeHeroDesign([]) === null);
 t('mode غير معروف يصير classic', R.normalizeHeroDesign({ mode: 'evil' }).mode === 'classic');
-t('كل التكوينات الثمانية مقبولة', R.HERO_MODES.length === 8 && R.HERO_MODES.every(m => R.normalizeHeroDesign({ mode: m }).mode === m));
+t('كل التكوينات الثمانية مقبولة', R.HERO_MODES.length === 9 && R.HERO_MODES.every(m => R.normalizeHeroDesign({ mode: m }).mode === m));
+const m = R.normalizeHeroDesign({ mode: 'mosaic', tpl: 'x', mtpl: 'swipe', tiles: Array(20).fill({ img: 'javascript:1', w: 99, ink: 'red' }) });
+t('المربعات: حد 6 وقيم آمنة', m.tiles.length === 6 && m.tpl === 'duo' && m.mtpl === 'swipe' && m.tiles[0].img === '' && m.tiles[0].w === 6 && m.tiles[0].ink === '');
 const x = R.normalizeHeroDesign({ mode: 'brand', els: [{ t: 'title', x: '<img src=x onerror=alert(1)>`\\مرحبا', c: 'red' }, { t: 'logo', u: 'javascript:alert(1)' }, { t: 'image', u: 'https://evil.com/a.png' }, { t: 'logo', u: IMG }, { t: 'script' }, null, { t: 'button', go: 'http://evil.com' }] });
 t('النصوص تُنقّى من < > ` \\', !/[<>`\\]/.test(x.els[0].x));
 t('لون غير HEX يُمسح', x.els[0].c === '');
@@ -19,7 +21,7 @@ const big = R.normalizeHeroDesign({ mode: 'slides', els: Array(50).fill({ t: 'sp
 t('الحدود القصوى: 12 عنصراً و6 شرائح و5 بطاقات', big.els.length === 12 && big.slides.length === 6 && big.cards.length === 5);
 t('ovl خارج النطاق ولون غير صالح وقيمة غير مسموحة تأخذ الافتراضي', big.ovl === 35 && big.bg === '' && big.radius === 'round');
 t('els غير موجودة = null (يُستخدم الافتراضي)', R.normalizeHeroDesign({ mode: 'overlay' }).els === null);
-t('لا مفاتيح زائدة تتسرب', Object.keys(R.normalizeHeroDesign({ mode: 'minimal', __proto__x: 1, evil: 'x', constructor: 'y' })).every(k => ['mode','bg','bg2','ink','accent','img','img2','img3','fit','ratio','pos','side','size','radius','overlay','ovl','gap','shadow','card','stage','els','slides','cards'].includes(k)));
+t('لا مفاتيح زائدة تتسرب', Object.keys(R.normalizeHeroDesign({ mode: 'minimal', __proto__x: 1, evil: 'x', constructor: 'y' })).every(k => ['mode','bg','bg2','ink','accent','img','img2','img3','fit','ratio','pos','side','size','radius','overlay','ovl','gap','shadow','card','stage','els','slides','cards','tpl','mtpl','height','width','mratio','tiles'].includes(k)));
 t('عناصر افتراضية لكل تكوين تمر من المنقّي', R.HERO_MODES.every(m => R.heroDefaultEls(m).every(e => e && R.HERO_EL_TYPES.includes(e.t))));
 t('الإعدادات القديمة (look/homeBlocks/copy) لم تتأثر', Object.keys(R.normalizeLook({})).length >= 50 && R.normalizeHomeBlocks([]).length === 12);
 

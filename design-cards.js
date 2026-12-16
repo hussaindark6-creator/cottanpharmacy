@@ -48,6 +48,15 @@
     }
     function on(cx, k) { return has(cx.comps, k); }
     function P(cx, k) { return cx.comps[k] || {}; }
+    // الخيار العام من «المظهر»: يسري فقط حين لا تحدد البطاقة قيمة، وحين يختلف عن الافتراضي.
+    function general(name, def) { var d = typeof document !== 'undefined' && document.documentElement, v = d && d.getAttribute('data-lk-' + name); return v && v !== def ? v : ''; }
+    function overrides(card, cx) {
+      var p = card.p || {}, o = [];
+      if (p.shadow) o.push('shadow');
+      if (p.align || P(cx, 'name').align) o.push('align');
+      if (P(cx, 'price').style) o.push('price');
+      return o.length ? ' data-ov="' + o.join(' ') + '"' : '';
+    }
 
     function fImage(cx, def) {
       if (!on(cx, 'image')) return '';
@@ -65,7 +74,7 @@
     }
     function fBadge(cx, def) {
       if (!on(cx, 'badge')) return '';
-      var vm = cx.vm, st = P(cx, 'badge').style || def || 'pill', cls = 'dnc-chip dnc-chip-badge dnc-chip-' + (['pill', 'tag', 'round'].indexOf(st) !== -1 ? st : 'pill');
+      var vm = cx.vm, st = P(cx, 'badge').style || general('badge', 'pill') || def || 'pill', cls = 'dnc-chip dnc-chip-badge dnc-chip-' + (['pill', 'tag', 'round'].indexOf(st) !== -1 ? st : 'pill');
       if (!vm.inStock) return '<span class="' + cls + ' is-out">نفذت الكمية</span>';
       if (vm.discount) return '<span class="' + cls + '">عرض</span>';
       return '';
@@ -113,7 +122,7 @@
     // زر السلة: cart/bag/plus (أيقونة دائرية) — text (شريحة) — wide (عريض) — link (رابط بخط سفلي)
     function fCta(cx, defStyle) {
       if (!on(cx, 'addToCart')) return '';
-      var p = P(cx, 'addToCart'), st = ['cart', 'bag', 'plus', 'text', 'wide', 'link', 'outline', 'flat'].indexOf(p.style) !== -1 ? p.style : (defStyle || 'cart'), vm = cx.vm, label = p.label || 'أضيفي للسلة';
+      var p = P(cx, 'addToCart'), st = ['cart', 'bag', 'plus', 'text', 'wide', 'link', 'outline', 'flat'].indexOf(p.style) !== -1 ? p.style : (general('add-btn', 'cart') || defStyle || 'cart'), vm = cx.vm, label = p.label || 'أضيفي للسلة';
       var out = !vm.inStock, act = out ? 'alert' : 'add', aria = out ? 'أبلغيني عند التوفر' : 'أضف إلى السلة';
       var icon = out ? ICON.bell : (st === 'bag' ? ICON.bag : (st === 'plus' ? ICON.plus : ICON.cart));
       var txt = out ? 'أبلغيني عند التوفر' : label;
@@ -364,7 +373,7 @@
     function renderCard(card, vm, o) {
       o = o || {};
       var def = L[card.layout] || L.classic, cx = Ctx(card, vm, o), hover = (card.p && ['none', 'lift', 'zoom', 'reveal'].indexOf(card.p.hover) !== -1) ? card.p.hover : 'none';
-      return '<article class="dnc dnc-L-' + esc(card.layout) + ' dnc-k-' + esc(card.id) + '" data-dnc-act="open" data-pid="' + esc(vm.id) + '"' + (hover !== 'none' ? ' data-hover="' + hover + '"' : '') + ' id="dnc-' + esc(vm.id) + '">' + def.html(cx) + '</article>';
+      return '<article class="dnc dnc-L-' + esc(card.layout) + ' dnc-k-' + esc(card.id) + '" data-dnc-act="open" data-pid="' + esc(vm.id) + '"' + (hover !== 'none' ? ' data-hover="' + hover + '"' : '') + overrides(card, cx) + ' id="dnc-' + esc(vm.id) + '">' + def.html(cx) + '</article>';
     }
     // يعيد { cls, html, style }: الصف الحاوي (class + متغيرات الأعمدة) + بطاقاته. cls يُلحَق بعنصر الحاوية (renderer أو المتجر).
     function renderList(card, vms, o) {
