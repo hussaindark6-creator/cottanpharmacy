@@ -82,10 +82,12 @@
           await db.collection('pharmacies').doc(newSlug).collection('private_settings').doc('config').set(privatePayload);
           await db.collection('pharmacies').doc(oldSlug).delete();
           showToast(`تم تغيير معرّف الصيدلية إلى (${newSlug}) بنجاح! 🚀`);
+          await window.superRefreshPharmacy(newSlug);
         } else {
           await db.collection('pharmacies').doc(oldSlug).set(publicPayload, { merge: true });
           await db.collection('pharmacies').doc(oldSlug).collection('private_settings').doc('config').set(privatePayload, { merge: true });
           showToast('تم حفظ التعديلات وعزل الأسرار بنجاح ✓');
+          await window.superRefreshPharmacy(oldSlug);
         }
 
         await ensureOwnerStaffDoc(newSlug, adminEmail);
@@ -155,6 +157,13 @@
         return { success: false, message: err.message };
       }
     }
+
+    // 🔄 بعد تعديل الاشتراك/الإيقاف بـ Firestore مباشرة: نُعيد بناء ثيم الصيدلية ونمسح كاشه، وإلا بقي المتجر مقفلاً حتى انتهاء الكاش
+    window.superRefreshPharmacy = async function (slug) {
+      const r = await superApiFetch('/api/admin/theme/rebuild', { method: 'POST', headers: { 'X-Pharmacy-Id': slug }, body: '{}' });
+      if (!r || !r.success) showToast('⚠️ حُفظ التعديل لكن تعذر تحديث المتجر فوراً: ' + ((r && r.message) || 'خطأ') + ' — سيتحدّث تلقائياً خلال دقائق.', true);
+      return !!(r && r.success);
+    };
 
     // 🆕 مزامنة كاش بنك المنتجات بعد أي تعديل بـ Firestore. كانت الاستدعاءات تُرسل بلا انتظار ولا فحص
     // للنتيجة (fire-and-forget)، فإذا فشل الطلب لأي سبب (توكن منتهٍ، خطأ ووركر...) بقيت صفحات

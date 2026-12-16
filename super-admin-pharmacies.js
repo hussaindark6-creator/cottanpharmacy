@@ -179,6 +179,7 @@ async function ensureOwnerStaffDoc(slug, adminEmail) {
       try {
         await db.collection('pharmacies').doc(slug).set({ isActive: !suspend }, { merge: true });
         showToast(suspend ? 'تم إيقاف الصيدلية' : 'تم تفعيل الصيدلية بنجاح');
+        if (window.superRefreshPharmacy) await window.superRefreshPharmacy(slug);
         fetchPharmaciesList();
       } catch (e) {
         showToast('خطأ: ' + e.message, true);
