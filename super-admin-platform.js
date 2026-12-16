@@ -160,7 +160,9 @@
 
     // 🔄 بعد تعديل الاشتراك/الإيقاف بـ Firestore مباشرة: نُعيد بناء ثيم الصيدلية ونمسح كاشه، وإلا بقي المتجر مقفلاً حتى انتهاء الكاش
     window.superRefreshPharmacy = async function (slug) {
-      const r = await superApiFetch('/api/admin/theme/rebuild', { method: 'POST', headers: { 'X-Pharmacy-Id': slug }, body: '{}' });
+      const opt = { method: 'POST', headers: { 'X-Pharmacy-Id': slug }, body: '{}' };
+      const [snap, theme] = await Promise.all([superApiFetch('/api/admin/storefront/rebuild', opt), superApiFetch('/api/admin/theme/rebuild', opt)]);
+      const r = snap && snap.success ? snap : (snap || theme);
       if (!r || !r.success) showToast('⚠️ حُفظ التعديل لكن تعذر تحديث المتجر فوراً: ' + ((r && r.message) || 'خطأ') + ' — سيتحدّث تلقائياً خلال دقائق.', true);
       return !!(r && r.success);
     };
