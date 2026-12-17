@@ -9,8 +9,8 @@ JS = """()=>{
   st.textContent=DC.css({cards:[card]});document.body.innerHTML='<div style="width:260px">'+DC.renderCard(card,vm,{})+'</div>';
   return [...document.querySelectorAll('.dnc,.dnc *')].map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return [c.color,c.backgroundColor,c.borderRadius,c.boxShadow,c.textAlign,c.fontSize,c.objectFit,c.padding,c.webkitLineClamp,Math.round(r.width),Math.round(r.height),e.textContent.length,e.className&&e.getAttribute('class')].join()}).join('|');};
  const vals={fg:'#FF0000',bg:'#00FF00',accent:'#FF00FF'}, out=[];
- const test=(cn,k,def)=>{const vs=def.v||(def.t==='text'?['نص']:[vals[k]||'#ff0000']);let n=0;
-  for(const l of layouts){const base=sig(l,null,null);if(vs.some(v=>sig(l,k,cn,v)!==base))n++;} out.push([(cn||'البطاقة')+'.'+k,n,layouts.length]);};
+ const test=(cn,k,def)=>{const sp=l=>DC.supports({layout:l,comps:[]});const vs=def.v||(def.t==='text'?['نص']:[vals[k]||'#ff0000']);let n=0;
+  const ls=cn?layouts.filter(l=>(sp(l)[cn]||[]).includes(k)):layouts;for(const l of ls){const base=sig(l,null,null);if(vs.some(v=>sig(l,k,cn,v)!==base))n++;} out.push([(cn||'البطاقة')+'.'+k,n,ls.length]);};
  for(const c of names)for(const [k,d] of Object.entries(S.CARD_COMPONENTS[c].props))test(c,k,d);
  const probe={bg:{},fg:{},accent:{},radius:{v:['none','lg','pill']},shadow:{v:['none','lift']},padX:{v:['none','lg','s','l']},padY:{v:['none','lg','s','l']},align:{v:['center','end']},hover:{v:['lift','zoom','reveal']}};
  for(const [k,d] of Object.entries(probe))test(null,k,d);

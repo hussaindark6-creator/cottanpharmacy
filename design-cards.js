@@ -354,12 +354,51 @@
       if (p.align && has(ALIGN, p.align)) v.push('--dnc-al:' + ALIGN[p.align]);
       return v.join(';');
     }
+    // خصائص البطاقة التي يحددها المدير تُطبَّق على الحاوية مباشرة، مهما كان تنسيق الشكل نفسه.
+    function direct(sel, p) {
+      var d = [], out = '';
+      if (p.bg && HEX.test(p.bg)) d.push('background:' + p.bg);
+      if (p.radius && has(RAD, p.radius)) d.push('border-radius:' + RAD[p.radius]);
+      if (p.shadow && has(SHAD, p.shadow)) d.push('box-shadow:' + SHAD[p.shadow]);
+      if (p.padX && has(PAD, p.padX)) d.push('padding-inline:' + PAD[p.padX]);
+      if (p.padY && has(PAD, p.padY)) d.push('padding-block:' + PAD[p.padY]);
+      if (p.accent && HEX.test(p.accent)) d.push('--accent:' + p.accent, '--dnc-accent:' + p.accent);
+      if (p.align && has(ALIGN, p.align)) d.push('text-align:' + ALIGN[p.align]);
+      var acc = p.accent && HEX.test(p.accent) ? p.accent : '';
+      if (d.length) out = sel.replace('.dnc-k-', '.dnc.dnc-k-') + '{' + d.join(';') + '}';
+      if (acc) { var b = sel.replace('.dnc-k-', '.dnc.dnc-k-') + ' .dnc-btn';
+        out += b + '{background:' + acc + ';border-color:' + acc + ';color:#fff}' + b + ':is(.dnc-btn-outline,.dnc-btn-link,.dnc-btn-text){background:transparent;color:' + acc + '}'; }
+      if (p.align && has(ALIGN, p.align)) out += sel + ' .dnc-prices{justify-content:' + ALIGN[p.align] + '}';
+      return out;
+    }
+    // ما يدعمه الشكل فعلاً: يُرسَم مع الخيار وبدونه، فإن لم يتغير الناتج فالخيار بلا أثر.
+    function supports(card) {
+      var S0 = S.CARD_COMPONENTS, names = Object.keys(S0), res = {};
+      var base = { img: 'x.png', name: 'n', price: '1', oldPrice: '2', discount: 10, badge: 'b', desc: 'd', brand: 'b', size: 's', rating: 5, low: 2, inStock: true, id: '1' };
+      var vms = [Object.assign({}, window.DesignCards.SAMPLE[0], base), Object.assign({}, window.DesignCards.SAMPLE[0], base, { inStock: false })];
+      var mine = {}; (card.comps || []).forEach(function (x) { mine[x.c] = x.p || {}; });
+      function html(name, on, p) {
+        var comps = names.map(function (c) { return { c: c, on: c === name ? on : true, p: c === name ? p : (mine[c] || {}) }; });
+        return vms.map(function (v) { return renderCard({ id: 's', layout: card.layout, p: {}, comps: comps }, v, {}); }).join('');
+      }
+      names.forEach(function (n) {
+        var cur = mine[n] || {};
+        if (html(n, true, cur) === html(n, false, cur)) return;
+        res[n] = Object.keys(S0[n].props).filter(function (k) {
+          var d = S0[n].props[k], values = d.v || ['zz'], seen = {};
+          [undefined].concat(values).forEach(function (v) { var p = Object.assign({}, cur); if (v === undefined) delete p[k]; else p[k] = v; seen[html(n, true, p)] = 1; });
+          return Object.keys(seen).length > 1;
+        });
+      });
+      if (res.image && L[card.layout] && /aspect-ratio:auto!important/.test(L[card.layout].css)) res.image = res.image.filter(function (k) { return k !== 'ratio'; });
+      return res;
+    }
     function cardCss(card) {
       var sel = '.dnc-k-' + card.id, p = card.p || {}, r = card.r || {}, out = '', base = cardVars(p);
-      if (base) out += sel + '{' + base + '}';
+      if (base) out += sel + '{' + base + '}' + direct(sel, p);
       var tab = Object.assign({}, p, r.tablet || {}), mob = Object.assign({}, tab, r.mobile || {});
-      if (r.tablet) { var t = cardVars(r.tablet); if (t) out += '@media (max-width:' + BP.tablet + 'px){' + sel + '{' + t + '}}'; }
-      if (r.mobile) { var m = cardVars(r.mobile); if (m) out += '@media (max-width:' + BP.mobile + 'px){' + sel + '{' + m + '}}'; }
+      if (r.tablet) { var t = cardVars(r.tablet); if (t) out += '@media (max-width:' + BP.tablet + 'px){' + sel + '{' + t + '}' + direct(sel, r.tablet) + '}'; }
+      if (r.mobile) { var m = cardVars(r.mobile); if (m) out += '@media (max-width:' + BP.mobile + 'px){' + sel + '{' + m + '}' + direct(sel, r.mobile) + '}'; }
       void mob; return out;
     }
     function css(design, onlyLayouts) {
@@ -382,7 +421,7 @@
       if (!vms || !vms.length) return { cls: 'dnc-host', style: '', html: '<div class="dnc-empty">لا توجد منتجات مطابقة حالياً.</div>' };
       return { cls: cls, style: containerStyleVars(card.layout), html: vms.map(function (vm) { return renderCard(card, vm, o); }).join('') };
     }
-    return { renderCard: renderCard, renderList: renderList, css: css, layouts: Object.keys(L), SAMPLE: SAMPLE, esc: esc, LAYOUT_DEFS: L };
+    return { supports: supports, renderCard: renderCard, renderList: renderList, css: css, layouts: Object.keys(L), SAMPLE: SAMPLE, esc: esc, LAYOUT_DEFS: L };
   }
 
   var api = { create: createCards, SAMPLE: SAMPLE, esc: esc };

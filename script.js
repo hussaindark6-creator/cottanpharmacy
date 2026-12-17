@@ -935,7 +935,7 @@ function renderBundleCardHtml(b) {
   return `
     <div class="bundle-strip" onclick="openBundleDetail('${sanitizeText(b.id)}')">
       <div class="bundle-strip-media">${cleanImg ? `<img src="${cleanImg}" alt="${sanitizeText(b.title)}" loading="lazy">` : ''}</div>
-      ${!cleanImg && thumbsHtml ? `<div class="bundle-strip-thumbs">${thumbsHtml}</div>` : ''}
+      ${thumbsHtml ? `<div class="bundle-strip-thumbs${cleanImg ? ' has-img' : ''}">${thumbsHtml}</div>` : ''}
       <div class="bundle-strip-overlay"></div>
       <div class="bundle-strip-body">
         ${b.savingsBadge ? `<span class="bundle-strip-badge">${sanitizeText(b.savingsBadge)}</span>` : ''}

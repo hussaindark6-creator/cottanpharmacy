@@ -94,7 +94,7 @@ t('كل نص مهرَّب: بلا وسوم/معالجات أحداث، حتى م
 t('خصائص البطاقة تتحول لـCSS عبر جداول وألوان HEX فقط (حقن CSS مستحيل)', () => {
   const d = S.normalizeDesign({ cards: [{ id: 'k1', layout: 'modern-shop', p: { bg: '#112233', fg: '#ABCDEF', accent: '#ff0000', radius: 'lg', shadow: 'lift', padX: 'l', padY: 's', align: 'center', hover: 'zoom' }, r: { mobile: { radius: 'none', accent: '#00ff00' } } }] }).design;
   const css = DC.css(d); ['--dnc-bg-o:#112233', '--dnc-fg-o:#ABCDEF', '--dnc-accent-o:#FF0000', '--dnc-r:22px', '--dnc-px:1.5rem', '--dnc-py:.5rem', '--dnc-al:center'].forEach((x) => assert(css.includes(x), x));
-  assert(/@media \(max-width:600px\)\{\.dnc-k-k1\{--dnc-r:0\}\}/.test(css)); assert(!/#00FF00/.test(css));   // accent غير استجابي فيُهمل بالجهاز
+  assert(/@media \(max-width:600px\)\{\.dnc-k-k1\{--dnc-r:0\}\.dnc\.dnc-k-k1\{border-radius:0\}\}/.test(css)); assert(!/#00FF00/.test(css));   // accent غير استجابي فيُهمل بالجهاز
   const bad = J(d); bad.cards[1].p = { bg: 'red;}x{', accent: 'url(x)', radius: 'huge' }; const nd = S.normalizeDesign(bad); assert(!/red;|url\(x|huge/.test(DC.css(nd.design)));
   assert(/data-hover="zoom"/.test(DC.renderCard(d.cards.find((c) => c.id === 'k1'), vm0, {})));
 });

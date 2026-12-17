@@ -56,6 +56,22 @@
         { v: 'plain', l: 'مسطّحة', d: 'بلا ظل، إطار رفيع وزاوية صغيرة (أسلوب المتاجر العالمية)' },
         { v: 'catalog', l: 'كتالوج', d: 'إطار حاد رفيع ونص صغير بالمنتصف' },
         { v: 'float', l: 'عائمة', d: 'بلا إطار على خلفية رمادية دافئة وزر صغير' } ] },
+      { key: 'bundle_style', label: 'تصميم البكجات', def: 'strip', values: [
+        { v: 'strip', l: 'الشريط الحالي' }, { v: 'grid', l: 'شبكة' }, { v: 'featured', l: 'بكج مميز' }, { v: 'horizontal', l: 'أفقي' }, { v: 'giftbox', l: 'صندوق هدية' }, { v: 'showcase', l: 'عرض كبير' }, { v: 'compact', l: 'قائمة مدمجة' }, { v: 'split', l: 'منقسم' }, { v: 'editorial', l: 'تحريري' } ] },
+      { key: 'bundle_items', label: 'منتجات البكج المصغرة', def: 'auto', values: [
+        { v: 'auto', l: 'تلقائي' }, { v: 'shown', l: 'إظهار' }, { v: 'hidden', l: 'إخفاء' } ] },
+      { key: 'bundle_old', label: 'السعر السابق للبكج', def: 'shown', values: [
+        { v: 'shown', l: 'إظهار' }, { v: 'hidden', l: 'إخفاء' } ] },
+      { key: 'bundle_badge', label: 'شارة البكج', def: 'shown', values: [
+        { v: 'shown', l: 'إظهار' }, { v: 'hidden', l: 'إخفاء' } ] },
+      { key: 'btn_style', label: 'نمط الأزرار العام', def: 'theme', values: [
+        { v: 'theme', l: 'حسب القالب' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
+      { key: 'btn_products', label: 'أزرار المنتجات', def: 'inherit', values: [
+        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
+      { key: 'btn_bundles', label: 'أزرار البكجات', def: 'inherit', values: [
+        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
+      { key: 'btn_primary', label: 'الأزرار الرئيسية', def: 'inherit', values: [
+        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
       { key: 'add_btn', label: 'زر الإضافة للسلة', def: 'cart', values: [
         { v: 'cart', l: 'عربة' }, { v: 'bag', l: 'كيس تسوق' }, { v: 'plus', l: 'زائد (+)' }, { v: 'text', l: 'نص «أضف»' }, { v: 'wide', l: 'زر عريض كامل' } ] },
       { key: 'thumb_ratio', label: 'نسبة إطار الصورة', def: 'square', values: [

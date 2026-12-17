@@ -1,8 +1,8 @@
 /* mx-studio.js — Animation & Interactions: يقرأ data-lk-mx-* على <html> (من look-registry) ويحرّك عناصر المتجر. */
 (function () {
   if (typeof document === 'undefined') return;
-  var T = { sections: '.section,.ds-block', cards: '.product-card,.modern-cat-card', banners: '.hero-wrap,.double-banner-card,.qutn-hybrid-banner',
-    buttons: '.hero-cta-btn,.double-banner-btn,.ds-btn,.product-card button' };
+  var T = { sections: '.section,.ds-block', cards: '.product-card,.dnc,.modern-cat-card', banners: '.hero-wrap,.double-banner-card,.qutn-hybrid-banner',
+    buttons: '.hero-cta-btn,.double-banner-btn,.ds-btn,.product-card button,.dnc-btn' };
   var IN = { fade: 'opacity:0', up: 'opacity:0;translate:0 24px', down: 'opacity:0;translate:0 -24px', slide: 'opacity:0;translate:40px 0',
     scale: 'opacity:0;scale:.92', zoom: 'opacity:0;scale:1.12', blur: 'opacity:0;filter:blur(10px)', stagger: 'opacity:0;translate:0 18px' };
   var HOVER = { smooth: 'translate:0 -2px', lift: 'translate:0 -6px;box-shadow:0 12px 26px rgba(0,0,0,.12)', scale: 'scale:1.04', glow: 'box-shadow:0 0 0 4px rgba(22,163,74,.25)' };

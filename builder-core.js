@@ -367,6 +367,10 @@
     function resetCardProp(id, key, device) {
       return patchCard(id, function (c) { S.resetProp(c, key, device || 'desktop'); }, 'card-prop', 'cardp:' + id + ':' + key + ':' + (device || 'desktop'));
     }
+    function supportOf(c) {
+      var D = typeof window !== 'undefined' && window.DesignCards;
+      return D && D.create ? D.create(S, {}).supports(c) : null;
+    }
     function compOf(c, comp) { for (var i = 0; i < c.comps.length; i++) if (c.comps[i].c === comp) return c.comps[i]; return null; }
     function setCardComp(id, comp, on) {
       return patchCard(id, function (c) { var x = compOf(c, comp); if (!x) return 'not_found'; x.on = !!on; }, 'card-comp', null);
@@ -387,7 +391,9 @@
     function moveCardComp(id, comp, delta) {
       return patchCard(id, function (c) {
         var x = compOf(c, comp); if (!x) return 'not_found';
-        var i = c.comps.indexOf(x), j = i + (delta < 0 ? -1 : 1); if (j < 0 || j >= c.comps.length) return 'edge';
+        var sup = supportOf(c), step = delta < 0 ? -1 : 1, i = c.comps.indexOf(x), j = i + step;
+        while (sup && c.comps[j] && !sup[c.comps[j].c]) j += step; // تخطَّ العناصر المخفية عن المحرر
+        if (j < 0 || j >= c.comps.length) return 'edge';
         c.comps.splice(i, 1); c.comps.splice(j, 0, x);
       }, 'card-comp', null);
     }
@@ -433,11 +439,12 @@
         var def = defs[key], f = { key: key, type: def.t, label: LABELS[key] || key, value: val };
         if (def.v) f.options = def.v.slice(); if (def.t === 'text') f.max = def.max; return f;
       }
+      var sup = supportOf(c);
       var inList = {}; c.comps.forEach(function (x) { inList[x.c] = 1; });
       return { id: id, name: c.name, layout: c.layout, usage: cardUsage(cur, id), isClassic: id === 'classic',
         style: Object.keys(S.CARD_PROPS).map(function (k) { return field(S.CARD_PROPS, k, c.p ? c.p[k] : undefined); }),
-        comps: c.comps.map(function (x) { var def = S.CARD_COMPONENTS[x.c]; return { c: x.c, label: def.label, on: x.on !== false, fields: Object.keys(def.props).map(function (k) { return field(def.props, k, x.p ? x.p[k] : undefined); }) }; }),
-        available: Object.keys(S.CARD_COMPONENTS).filter(function (k) { return !inList[k]; }).map(function (k) { return { c: k, label: S.CARD_COMPONENTS[k].label }; }) };
+        comps: c.comps.filter(function (x) { return !sup || sup[x.c]; }).map(function (x) { var def = S.CARD_COMPONENTS[x.c]; return { c: x.c, label: def.label, on: x.on !== false, fields: Object.keys(def.props).filter(function (k) { return !sup || sup[x.c].indexOf(k) !== -1; }).map(function (k) { return field(def.props, k, x.p ? x.p[k] : undefined); }) }; }),
+        available: Object.keys(S.CARD_COMPONENTS).filter(function (k) { return !inList[k] && (!sup || sup[k]); }).map(function (k) { return { c: k, label: S.CARD_COMPONENTS[k].label }; }) };
     }
 
 
