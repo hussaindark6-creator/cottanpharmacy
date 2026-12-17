@@ -53,6 +53,9 @@ function sanitizeLookInput(rawLook) {
     const v = src[key];
     if (typeof v === "string" && DESIGN_LOOK_ALLOWED[key].includes(v)) out[key] = v;
   }
+  if (src.splash && typeof src.splash === "object") out.splash = normalizeSplash(src.splash);
+  if (src.btns && typeof src.btns === "object") out.btns = normalizeButtons(src.btns);
+  if (src.dark && typeof src.dark === "object") out.dark = normalizeDark(src.dark);
   return out;
 }
 

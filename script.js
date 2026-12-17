@@ -627,6 +627,8 @@ function applyLook(rawLook) {
   const L = window.LookRegistry;
   if (!L) return null;
   const look = L.normalizeLook(rawLook);
+  if (window.BtnLook) window.BtnLook.apply(look.btns);
+  if (window.DarkMode && document.body) window.DarkMode.apply(look);
   if (window.Splash && !window.__LOOK_PREVIEW && !document.documentElement.classList.contains('ds-ready')) window.Splash.apply(document.getElementById('dsLoader'), look.splash);
   const root = document.documentElement;
   Object.keys(look).forEach(k => root.setAttribute('data-lk-' + k.replace(/_/g, '-'), look[k]));
@@ -1109,7 +1111,7 @@ function renderAdminCategoriesList() {
     const count = products.filter(p => p.category === c.id && p.isDeleted !== true).length;
     const cleanImg = sanitizeUrl(c.imageUrl);
     return `
-      <div style="background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between;">
+      <div style="background:var(--card,#fff); border:1px solid var(--line); border-radius:12px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between;">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:42px; height:42px; border-radius:8px; background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden;">
             ${cleanImg ? `<img loading="lazy" decoding="async" src="${cleanImg}" style="width:100%; height:100%; object-fit:cover;">` : (catIcons[c.icon] || catIcons.jar)('var(--accent, #E85D8A)')}
@@ -1651,7 +1653,7 @@ function renderNotifications() {
   const adminHistory = document.getElementById('adminNotifsHistoryList');
   if (adminHistory) {
     adminHistory.innerHTML = notifications.map(n => `
-      <div style="background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; justify-content:space-between; align-items:center;">
+      <div style="background:var(--card,#fff); border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <div style="font-weight:800; font-size:13px; color:var(--rose-deep);">${sanitizeText(n.title)}</div>
           <div style="font-size:12px; color:var(--text-soft);">${sanitizeText(n.body)}</div>

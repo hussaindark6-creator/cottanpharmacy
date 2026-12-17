@@ -64,14 +64,18 @@
         { v: 'shown', l: 'إظهار' }, { v: 'hidden', l: 'إخفاء' } ] },
       { key: 'bundle_badge', label: 'شارة البكج', def: 'shown', values: [
         { v: 'shown', l: 'إظهار' }, { v: 'hidden', l: 'إخفاء' } ] },
+      { key: 'bundle_count', label: 'عدد منتجات البكج الظاهرة', def: 'all', values: [
+        { v: 'all', l: 'الكل' }, { v: 'two', l: '2' }, { v: 'three', l: '3' }, { v: 'four', l: '4' } ] },
       { key: 'btn_style', label: 'نمط الأزرار العام', def: 'theme', values: [
-        { v: 'theme', l: 'حسب القالب' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
+        { v: 'theme', l: 'حسب القالب' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' }, { v: 'split', l: 'منقسم' } ] },
       { key: 'btn_products', label: 'أزرار المنتجات', def: 'inherit', values: [
-        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
+        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' }, { v: 'split', l: 'منقسم' } ] },
       { key: 'btn_bundles', label: 'أزرار البكجات', def: 'inherit', values: [
-        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
+        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' }, { v: 'split', l: 'منقسم' } ] },
       { key: 'btn_primary', label: 'الأزرار الرئيسية', def: 'inherit', values: [
-        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' } ] },
+        { v: 'inherit', l: 'حسب العام' }, { v: 'soft', l: 'ناعم' }, { v: 'solid', l: 'ممتلئ' }, { v: 'outline', l: 'محدّد' }, { v: 'ghost', l: 'شفاف' }, { v: 'elevated', l: 'بارز' }, { v: 'gradient', l: 'متدرج' }, { v: 'underline', l: 'تسطير' }, { v: 'square', l: 'مربع' }, { v: 'pill', l: 'كبسولة' }, { v: 'split', l: 'منقسم' } ] },
+      { key: 'dark_mode', label: 'الوضع الليلي', def: 'off', values: [
+        { v: 'off', l: 'معطّل' }, { v: 'toggle', l: 'اختياري للزبون' }, { v: 'default', l: 'ليلي افتراضياً مع تبديل' } ] },
       { key: 'add_btn', label: 'زر الإضافة للسلة', def: 'cart', values: [
         { v: 'cart', l: 'عربة' }, { v: 'bag', l: 'كيس تسوق' }, { v: 'plus', l: 'زائد (+)' }, { v: 'text', l: 'نص «أضف»' }, { v: 'wide', l: 'زر عريض كامل' } ] },
       { key: 'thumb_ratio', label: 'نسبة إطار الصورة', def: 'square', values: [
@@ -246,16 +250,6 @@
   }); });
 
   // يُرجع كائناً نظيفاً: مفاتيح معروفة فقط + قيم مسموحة فقط + الافتراضي لما عداها
-  var SPLASH_STYLES = ['minimal', 'reveal', 'progress', 'gradient', 'product', 'geometric', 'app', 'pharmacy', 'off'];
-  var SPLASH_ANIMS = ['fade', 'rise', 'zoom', 'pulse', 'none'];
-  var SPLASH_COLORS = { bg: '#ffffff', primary: '#2f6b4f', motion: '#7fae93', text: '#1f2a24', bar: '#2f6b4f' };
-  function normalizeSplash(c) {
-    var o = { style: SPLASH_STYLES.indexOf(c.style) !== -1 ? c.style : 'minimal', anim: SPLASH_ANIMS.indexOf(c.anim) !== -1 ? c.anim : 'fade' };
-    Object.keys(SPLASH_COLORS).forEach(function (k) { o[k] = /^#[0-9a-fA-F]{6}$/.test(c[k]) ? c[k] : SPLASH_COLORS[k]; });
-    var ms = parseInt(c.ms, 10); o.ms = ms >= 0 && ms <= 4000 ? ms : 1500;
-    o.logo = /^https:\/\/[^\s"'<>]{1,500}$/.test(c.logo || '') ? c.logo : '';
-    return o;
-  }
   function normalizeLook(raw) {
     var out = {};
     raw = (raw && typeof raw === 'object') ? raw : {};
@@ -264,6 +258,8 @@
       out[k] = (typeof v === 'string' && ALLOWED[k].indexOf(v) !== -1) ? v : DEFAULTS[k];
     });
     if (raw.splash && typeof raw.splash === 'object') out.splash = normalizeSplash(raw.splash);
+    if (raw.dark && typeof raw.dark === 'object') out.dark = normalizeDark(raw.dark);
+    if (raw.btns && typeof raw.btns === 'object') out.btns = normalizeButtons(raw.btns);
     return out;
   }
   function fontsUrl(look) {
@@ -514,6 +510,32 @@
     }
   }
 
+  var SPLASH_STYLES = ['minimal', 'reveal', 'progress', 'gradient', 'product', 'geometric', 'app', 'pharmacy', 'off'];
+  var SPLASH_ANIMS = ['fade', 'rise', 'zoom', 'pulse', 'none'];
+  var SPLASH_COLORS = { bg: '#ffffff', primary: '#2f6b4f', motion: '#7fae93', text: '#1f2a24', bar: '#2f6b4f' };
+  function normalizeSplash(c) {
+    var o = { style: SPLASH_STYLES.indexOf(c.style) !== -1 ? c.style : 'minimal', anim: SPLASH_ANIMS.indexOf(c.anim) !== -1 ? c.anim : 'fade' };
+    Object.keys(SPLASH_COLORS).forEach(function (k) { o[k] = /^#[0-9a-fA-F]{6}$/.test(c[k]) ? c[k] : SPLASH_COLORS[k]; });
+    var ms = parseInt(c.ms, 10); o.ms = ms >= 0 && ms <= 4000 ? ms : 1500;
+    o.logo = /^https:\/\/[^\s"'<>]{1,500}$/.test(c.logo || '') ? c.logo : '';
+    return o;
+  }
+  function normalizeButtons(raw) {
+    var out = {};
+    ['all', 'products', 'bundles', 'primary'].forEach(function (t) {
+      var v = raw[t], o = {}; if (!v || typeof v !== 'object') return;
+      ['bg', 'fg', 'bc'].forEach(function (k) { if (/^#[0-9a-fA-F]{6}$/.test(v[k])) o[k] = v[k]; });
+      var lists = { bw: [0, 1, 2, 3], h: [32, 40, 48, 56], px: [8, 14, 22, 32], r: [0, 6, 12, 999], fs: [12, 14, 16, 18], fw: [400, 600, 800], gap: [2, 6, 12] };
+      Object.keys(lists).forEach(function (k) { if (v[k] !== '' && v[k] != null && lists[k].indexOf(Number(v[k])) !== -1) o[k] = Number(v[k]); });
+      if (Object.keys(o).length) out[t] = o;
+    });
+    return out;
+  }
+  function normalizeDark(raw) {
+    var o = {};
+    ['bg', 'card', 'ink'].forEach(function (k) { if (/^#[0-9a-fA-F]{6}$/.test(raw[k])) o[k] = raw[k]; });
+    return o;
+  }
   // @@SHARED-END
 
   // ================= ترحيل القوالب القديمة إلى خيارات التصميم =================

@@ -3020,14 +3020,14 @@ header .nav .logo-block {
 .admin-stat-card-v .num { font-size: 22px; font-weight: 900; color: var(--rose-deep); }
 .admin-stat-card-v .lbl { font-size: 12px; font-weight: 700; color: var(--text-soft); margin-top: 2px; }
 
-.admin-chart-wrap { background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow-soft); }
+.admin-chart-wrap { background: var(--card, #fff); border: 1.5px solid var(--line); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow-soft); }
 .admin-chart-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; }
 .chart-bars-row { display: flex; align-items: flex-end; justify-content: space-between; height: 130px; gap: 8px; padding-top: 10px; }
 .chart-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
 .chart-bar-fill { width: 100%; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, var(--accent) 0%, #FBBF24 100%); min-height: 4px; transition: height .4s ease; }
 .chart-bar-lbl { font-size: 10.5px; font-weight: 700; color: var(--text-soft); }
 
-.admin-rank-list { background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 20px; box-shadow: var(--shadow-soft); }
+.admin-rank-list { background: var(--card, #fff); border: 1.5px solid var(--line); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 20px; box-shadow: var(--shadow-soft); }
 .admin-rank-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .admin-rank-item:last-child { border-bottom: none; }
 .admin-rank-badge { width: 22px; height: 22px; border-radius: 50%; background: var(--surface); color: var(--accent); font-weight: 800; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -3096,7 +3096,7 @@ header .nav .logo-block {
 }
 
 .admin-prod-card {
-  background: #fff;
+  background: var(--card, #fff);
   border: 1.5px solid var(--line);
   border-radius: 14px;
   padding: 10px;
@@ -3141,7 +3141,7 @@ header .nav .logo-block {
   font-weight: 800;
 }
 
-.admin-order-manage-card { background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius-md); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-soft); text-align: right; }
+.admin-order-manage-card { background: var(--card, #fff); border: 1.5px solid var(--line); border-radius: var(--radius-md); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-soft); text-align: right; }
 .admin-order-status-select { padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); outline: none; cursor: pointer; }
 
 .admin-fieldset { border: 1.5px solid var(--line); border-radius: var(--radius-md); padding: 18px 16px; margin-bottom: 18px; background: #FFFFFF; box-shadow: var(--shadow-soft); }
@@ -3628,7 +3628,7 @@ html[data-lk-add-btn="text"] .p-bag-btn .p-bag-plus { display: none; }
 html[data-lk-thumb-ratio="portrait"] .product-thumb { aspect-ratio: 4 / 5; }
 html[data-lk-thumb-ratio="wide"] .product-thumb { aspect-ratio: 4 / 3; }
 html[data-lk-thumb-fit="cover"] .product-thumb img { object-fit: cover; padding: 0; mix-blend-mode: normal; }
-html[data-lk-thumb-tone="white"] .product-thumb { background: #fff; }
+html[data-lk-thumb-tone="white"] .product-thumb { background: var(--card, #fff); }
 html[data-lk-thumb-tone="clear"] .product-thumb { background: transparent; }
 html[data-lk-thumb-tone="clear"] .product-thumb::after { display: none; }
 
@@ -3796,7 +3796,7 @@ html[data-lk-card="soft"] .p-oldprice { font-size: 10.5px; }
 .ds-contact p { margin: 0; font-size: 12.5px; opacity: .92; }
 .ds-contact[data-ds-style="bar"] { border-radius: 0; margin-inline: -16px; }
 .ds-contact-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: var(--lk-r-btn, 999px); background: #fff; color: var(--accent); font-weight: 800; font-size: 13px; text-decoration: none; }
+.ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: var(--lk-r-btn, 999px); background: var(--card, #fff); color: var(--accent); font-weight: 800; font-size: 13px; text-decoration: none; }
 
 /* التذييل */
 .ds-footer { margin: 18px 0 90px; padding: 18px 8px 8px; border-top: 1px solid var(--line); display: grid; gap: 12px; text-align: center; }
@@ -3926,11 +3926,11 @@ html[data-lk-card="tint"] .p-name, html[data-lk-card="tint"] .p-size, html[data-
 html[data-lk-card="tint"] .p-foot { margin-inline: 16px; border-top: 0; }
 html[data-lk-card="plain"] .product-card { box-shadow: none; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
 html[data-lk-card="plain"] .product-card:hover { box-shadow: none; transform: none; border-color: var(--accent); }
-html[data-lk-card="plain"] .product-thumb { border-radius: 8px; background: #fff; }
+html[data-lk-card="plain"] .product-thumb { border-radius: 8px; background: var(--card, #fff); }
 html[data-lk-card="plain"] .p-foot { border-top: 0; }
 html[data-lk-card="catalog"] .product-card { border-radius: 0; box-shadow: none; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); text-align: center; padding: 8px; }
 html[data-lk-card="catalog"] .product-card:hover { box-shadow: none; transform: none; }
-html[data-lk-card="catalog"] .product-thumb { border-radius: 0; background: #fff; }
+html[data-lk-card="catalog"] .product-thumb { border-radius: 0; background: var(--card, #fff); }
 html[data-lk-card="catalog"] .p-name, html[data-lk-card="catalog"] .p-size, html[data-lk-card="catalog"] .p-meta { text-align: center; }
 html[data-lk-card="catalog"] .p-name { font-size: 12.5px; }
 html[data-lk-card="catalog"] .p-foot { flex-direction: column; border-top: 0; gap: 6px; }
@@ -4037,7 +4037,7 @@ html[data-lk-loader="reveal"] .dsl-name { font-size: 28px; }
    ========================================================== */
 html[data-lk-hero-bg="brand"] .qutn-hybrid-banner, html[data-lk-hero-bg="brand"] .hero-promo-slide { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000)); border-color: transparent; }
 html[data-lk-hero-bg="brand"] .banner-text-col .main-title, html[data-lk-hero-bg="brand"] .banner-text-col .sub-title, html[data-lk-hero-bg="brand"] .banner-text-col .desc-title { color: var(--on-accent, #fff); }
-html[data-lk-hero-bg="brand"] .hero-cta-btn { background: #fff; color: var(--accent); }
+html[data-lk-hero-bg="brand"] .hero-cta-btn { background: var(--card, #fff); color: var(--accent); }
 html[data-lk-hero-bg="paper"] .qutn-hybrid-banner, html[data-lk-hero-bg="paper"] .hero-promo-slide { background: var(--card, #fff); }
 html[data-lk-hero-text="light"] .banner-text-col .main-title, html[data-lk-hero-text="light"] .banner-text-col .sub-title, html[data-lk-hero-text="light"] .banner-text-col .desc-title { color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
 html[data-lk-hero-text="dark"] .banner-text-col .main-title, html[data-lk-hero-text="dark"] .banner-text-col .sub-title, html[data-lk-hero-text="dark"] .banner-text-col .desc-title { color: #1f1f24; }
@@ -4275,3 +4275,77 @@ html[data-lk-btn-bundles="pill"] .bundle-strip-add:not(#_),html[data-lk-btn-styl
 html[data-lk-btn-primary="pill"] .checkout-btn:not(#_),html[data-lk-btn-style="pill"][data-lk-btn-primary="inherit"] .checkout-btn:not(#_),html[data-lk-btn-primary="pill"] .hero-cta-btn:not(#_),html[data-lk-btn-style="pill"][data-lk-btn-primary="inherit"] .hero-cta-btn:not(#_),html[data-lk-btn-primary="pill"] .pd-add-btn:not(#_),html[data-lk-btn-style="pill"][data-lk-btn-primary="inherit"] .pd-add-btn:not(#_){border-radius:999px}
 :is(.p-bag-btn,.dnc-btn,.bundle-strip-add,.checkout-btn,.pd-add-btn):active{filter:brightness(.92)}
 :is(.p-bag-btn,.dnc-btn,.bundle-strip-add,.checkout-btn,.pd-add-btn):disabled{opacity:.5;cursor:not-allowed}
+
+/* عدد المصغرات، الزر المنقسم، حالة النجاح */
+html[data-lk-bundle-count="two"] .bundle-strip-thumbs>:nth-child(n+3){display:none}
+html[data-lk-bundle-count="three"] .bundle-strip-thumbs>:nth-child(n+4){display:none}
+html[data-lk-bundle-count="four"] .bundle-strip-thumbs>:nth-child(n+5){display:none}
+html[data-lk-btn-products="split"] .p-bag-btn::after,html[data-lk-btn-style="split"][data-lk-btn-products="inherit"] .p-bag-btn::after,html[data-lk-btn-products="split"] .dnc .dnc-btn::after,html[data-lk-btn-style="split"][data-lk-btn-products="inherit"] .dnc .dnc-btn::after,html[data-lk-btn-bundles="split"] .bundle-strip-add::after,html[data-lk-btn-style="split"][data-lk-btn-bundles="inherit"] .bundle-strip-add::after,html[data-lk-btn-primary="split"] .checkout-btn::after,html[data-lk-btn-style="split"][data-lk-btn-primary="inherit"] .checkout-btn::after,html[data-lk-btn-primary="split"] .hero-cta-btn::after,html[data-lk-btn-style="split"][data-lk-btn-primary="inherit"] .hero-cta-btn::after,html[data-lk-btn-primary="split"] .pd-add-btn::after,html[data-lk-btn-style="split"][data-lk-btn-primary="inherit"] .pd-add-btn::after{content:'+';margin-inline-start:10px;padding-inline-start:10px;border-inline-start:1px solid currentColor}
+button.is-success{outline:3px solid #16a34a!important;outline-offset:2px}button.is-success::before{content:"✓ ";color:#16a34a;font-weight:900}
+
+/* ===== الوضع الليلي ===== */
+.dm-toggle{display:none;position:fixed;inset-inline-end:10px;bottom:84px;z-index:900;width:36px;height:36px;opacity:.9;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);box-shadow:var(--shadow-soft);font-size:18px;cursor:pointer;place-items:center}
+html[data-lk-dark-mode="toggle"] .dm-toggle,html[data-lk-dark-mode="default"] .dm-toggle{display:grid}
+html[data-theme="dark"] body{background:var(--paper);color:var(--ink)}
+html[data-theme="dark"] :is(input,textarea,select){background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] :is(input,textarea)::placeholder{color:var(--text-soft)}
+html[data-theme="dark"] img{filter:brightness(.92)}
+/* @@DARK-AUTO-BEGIN */
+html[data-theme="dark"] .double-banner-btn{background:color-mix(in srgb, var(--card) 85%, transparent)}
+html[data-theme="dark"] .qutn-hybrid-banner{background:linear-gradient(135deg, var(--surface) 0%, var(--card) 45%, var(--surface-hover) 100%)}
+html[data-theme="dark"] /* شرائح العروض المخصصة داخل السلايدر
+   ⚠️ (إصلاح #3) هذا التدرج هو مجرد خلفية افتراضية احتياطية فقط تُستخدم عندما لا يحدد
+   الأدمن أي لون مخصص للشريحة. لا نضع هنا !important كي لا يمنع أبداً تطبيق اللون أو
+   التدرج المختار من لوحة التحكم عبر الـ Inline Style في main.js (الذي يُطبَّق هو بقوة
+   !important لضمان ظهوره دائماً فوق هذه الخلفية الافتراضية). */
+.hero-promo-slide{background:linear-gradient(135deg, var(--surface) 0%, var(--card) 50%, var(--surface-hover) 100%)}
+html[data-theme="dark"] /* ==========================================================
+   BUNDLE / OFFER CHIPS (المنتجات المختارة نهائياً)
+   ========================================================== */
+.bundle-chips-container{background:var(--card)}
+html[data-theme="dark"] .bundle-chip-remove{background:var(--card)}
+html[data-theme="dark"] .wish-btn{background:color-mix(in srgb, var(--card) 90%, transparent)}
+html[data-theme="dark"] .btn-admin-stock.is-in{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .btn-admin-stock.is-out{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .btn-admin-price{background:var(--card)}
+html[data-theme="dark"] .btn-admin-edit{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .btn-admin-del{background:var(--card)}
+html[data-theme="dark"] .applied-promo-tag{background:var(--card)}
+html[data-theme="dark"] .order-card-status{background:var(--card)}
+html[data-theme="dark"] .order-card-status.cancelled{background:var(--card)}
+html[data-theme="dark"] .order-step.done .order-step-dot{background:var(--card)}
+html[data-theme="dark"] .btn-cancel-order{background:var(--card)}
+html[data-theme="dark"] .autofill-indicator{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .phone-auth-error{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .success-icon-badge{background:var(--card)}
+html[data-theme="dark"] /* ==========================================================
+   BOTTOM NAV & WHATSAPP FAB
+   ========================================================== */
+/* 🌸 (إصلاح — "اجعل لون شريط الأزرار يتغيّر مع تغيّر لون الموقع") الخلفية كانت أبيض ثابت
+   بلا أي علاقة بلون الهوية. أصبحت الآن تدرّجاً خفيفاً نحو var(--surface) (وهو أصلاً
+   نسخة شفافة من نفس لون المتجر var(--accent))، فيتلوّن الشريط تلقائياً مع أي تغيير للون
+   من لوحة التحكم أو القالب، مع حواف علوية دائرية وظل ناعم يعطي طابع "بطاقة عائمة" أنيقاً
+   بدل الشريط المسطح الجاف. */
+.bottom-nav{background:linear-gradient(180deg, var(--card, var(--card)) 0%, var(--surface) 100%)}
+html[data-theme="dark"] .admin-tab-btn-v{color:var(--ink)}
+html[data-theme="dark"] .admin-stat-card-v{background:var(--card)}
+html[data-theme="dark"] .dash-card-revenue{background:linear-gradient(155deg, #FFF7ED 0%, var(--card) 65%)}
+html[data-theme="dark"] .dash-card-profit{background:linear-gradient(155deg, #ECFDF5 0%, var(--card) 65%)}
+html[data-theme="dark"] .admin-fieldset{background:var(--card)}
+html[data-theme="dark"] .admin-toggle-switch{background:var(--card)}
+html[data-theme="dark"] .log-table th{background:var(--card)}
+html[data-theme="dark"] /* ==========================================================
+   🧹 CLEANUP / UNCATEGORIZED PRODUCTS TOOL (إصلاح #5)
+   ========================================================== */
+.admin-cleanup-item{background:var(--card)}
+html[data-theme="dark"] .free-del-bar.done{background:var(--card)}
+html[data-theme="dark"] .pd-low-stock{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .pd-badge.warn{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] /* بطاقتا العروض تتبعان ألوان الثيم بدل الوردي/الأزرق الثابتين */
+.double-banner-bundles{background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--card, var(--card))) 0%, color-mix(in srgb, var(--accent) 26%, var(--card, var(--card))) 100%)!important}
+html[data-theme="dark"] .double-banner-offers{background:linear-gradient(135deg, color-mix(in srgb, var(--accent-2) 14%, var(--card, var(--card))) 0%, color-mix(in srgb, var(--accent-2) 32%, var(--card, var(--card))) 100%)!important}
+html[data-theme="dark"] html[data-lk-hero-image="full"] .qutn-hybrid-banner::after,html[data-theme="dark"] html[data-lk-hero-image="full"] .hero-promo-slide::after{background:linear-gradient(270deg, color-mix(in srgb, var(--card, var(--card)) 94%, transparent) 0%, color-mix(in srgb, var(--card, var(--card)) 70%, transparent) 42%, transparent 100%)}
+html[data-theme="dark"] html[data-lk-hero-text="dark"] .banner-text-col .main-title,html[data-theme="dark"] html[data-lk-hero-text="dark"] .banner-text-col .sub-title,html[data-theme="dark"] html[data-lk-hero-text="dark"] .banner-text-col .desc-title{color:var(--ink)}
+html[data-theme="dark"] html:is([data-lk-nav="notch"]) .bottom-nav{background:radial-gradient(circle 41px at 50% 0, transparent 39px, var(--card, var(--card)) 40px)}
+html[data-theme="dark"] html[data-lk-bundle-style="giftbox"] .bundle-strip{background:linear-gradient(90deg,transparent calc(50% - 7px),color-mix(in srgb,var(--accent) 22%,transparent) 0 calc(50% + 7px),transparent 0) var(--card,var(--card))}
+/* @@DARK-AUTO-END */
