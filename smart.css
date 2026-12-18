@@ -7,22 +7,6 @@
 .sm-hint { margin: 2px 0 10px; font-size: 12px; color: var(--text-soft); line-height: 1.7; }
 .sm-recs { margin-top: 22px; }
 
-/* مساعد العناية */
-.sm-body { padding: 16px; }
-.sm-bar { height: 4px; background: var(--line); } .sm-bar i { display: block; height: 100%; background: var(--accent); transition: width .35s cubic-bezier(.22, 1, .36, 1); }
-.sm-stepno { font-size: 12px; font-weight: 800; color: var(--text-soft); }
-.sm-q { margin: 0 0 12px; font-size: 16px; font-weight: 900; color: var(--ink); }
-.sm-opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; }
-.sm-opt { padding: 10px 16px; font-size: 13.5px; } .sm-opt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.sm-sw { margin-top: 18px; }
-.sm-foot { display: flex; gap: 10px; } .sm-foot .sh-apply { flex: 1; } .sm-foot .co-back { flex: 0 0 auto; }
-.sm-sum { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .sm-tag { background: color-mix(in srgb, var(--accent) 14%, var(--card, #fff)); color: var(--ink); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 800; }
-.sm-count { margin: 0 0 10px; font-weight: 900; font-size: 14px; color: var(--ink); }
-.sm-empty { text-align: center; padding: 22px 8px; color: var(--ink); } .sm-empty p { color: var(--text-soft); font-size: 13px; } .sm-empty .sm-opts { justify-content: center; }
-.sm-disc { margin: 16px 0 6px; padding: 10px 12px; background: var(--surface, #f6f6f6); border-radius: 14px; font-size: 12px; line-height: 1.8; color: var(--text-soft); }
-.sm-why { margin: 6px 8px 8px; padding: 6px 10px; background: color-mix(in srgb, var(--accent) 9%, var(--card, #fff)); border-radius: 10px; font-size: 11px; line-height: 1.6; color: var(--ink); font-weight: 700; }
-.sm-body .product-grid { display: grid; }
-
 /* ابنِ بكجك */
 .bb-groups { padding: 10px 14px 4px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } .bb-groups .sh-pill { flex-shrink: 0; }
 .bb-list { padding: 6px 12px; }

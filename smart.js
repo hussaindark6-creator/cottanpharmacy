@@ -1,11 +1,9 @@
 /* ==========================================================================
    smart.js — الميزات الذكية الخاصة بالصيدلية (المرحلة 4) — سكربت كلاسيكي بعد shopping.js و checkout.js
-   • مساعد اختيار منتجات العناية: يصفّي منتجات المتجر الفعلية حسب القسم/الاحتياج/الفئة العمرية/الميزانية، ويذكر سبب ظهور كل منتج
-     من نص المنتج نفسه فقط. لا تشخيص ولا توصيات علاجية ولا فوائد مخترعة، وفيه تنبيه واضح لاستشارة الصيدلي.
    • ابنِ بكجك: اختيار منتجات + مجموع حيّ + خصم حقيقي يُتحقَّق منه بالووركر عبر كود الكوبون الذي يحدده المدير (إن وُجد) + إضافة للسلة.
    • توصيات «قد يعجبك أيضاً» و«يكمل طلبك»: من بيانات الزبون الفعلية (سلة/مفضلة/مشاهدات) وبيانات المنتجات فقط، وتختفي إن لم توجد إشارات.
    • نقاط الولاء: بنية سياسة يحدّدها المدير، والنقاط تُحسب من طلبات الزبون المؤكَّدة (تم التسليم) فقط.
-   واجهة عامة: window.Smart = { careFinder:{open}, bundle:{open}, recs:{list}, loyalty:{policy,summary} }
+   واجهة عامة: window.Smart = { bundle:{open}, recs:{list}, loyalty:{policy,summary} }
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -41,100 +39,6 @@
     doc.addEventListener('keydown', onKey, true); el.__close = close; el.addEventListener('click', function (e) { if (e.target === el) close(); });
     return el;
   }
-
-  /* ======================= 1) مساعد اختيار منتجات العناية ======================= */
-  // الاحتياجات تُطابَق فقط بكلمات مكتوبة فعلاً في اسم/وصف/مكوّنات/استخدام المنتج؛ ولا يظهر خيار إلا إن وُجد له منتج بالمتجر.
-  var NEEDS = [
-    { id: 'hydrate', label: 'ترطيب', kw: ['ترطيب', 'مرطب', 'رطوب', 'hydrat', 'moistur'] },
-    { id: 'clean', label: 'تنظيف', kw: ['غسول', 'منظف', 'تنظيف', 'cleans', 'wash'] },
-    { id: 'sun', label: 'حماية من الشمس', kw: ['واقي', 'شمس', 'spf', 'sunscreen'] },
-    { id: 'hair', label: 'عناية بالشعر', kw: ['شامبو', 'شعر', 'بلسم', 'hair', 'conditioner'] },
-    { id: 'oral', label: 'عناية بالفم والأسنان', kw: ['معجون', 'اسنان', 'أسنان', 'فم', 'tooth', 'oral', 'dental'] },
-    { id: 'body', label: 'عناية بالجسم', kw: ['لوشن', 'جسم', 'body'] },
-    { id: 'baby', label: 'للأطفال والرضّع', kw: ['اطفال', 'أطفال', 'رضع', 'baby', 'kids', 'infant'] },
-    { id: 'vit', label: 'فيتامينات ومكملات', kw: ['فيتامين', 'مكمل', 'vitamin', 'supplement'] }
-  ];
-  var FIELD_LABEL = { name: 'اسم المنتج', description: 'وصف المنتج', ingredients: 'مكوّناته', usage: 'طريقة استخدامه', brand: 'الماركة' };
-  function needHits(p, needIds) {
-    var out = [];
-    NEEDS.forEach(function (n) {
-      if (needIds.indexOf(n.id) === -1) return;
-      var done = false;
-      ['name', 'description', 'ingredients', 'usage', 'brand'].forEach(function (f) {
-        if (done || !p[f]) return; var txt = norm(p[f]);
-        for (var i = 0; i < n.kw.length; i++) if (txt.indexOf(norm(n.kw[i])) !== -1) { out.push({ need: n.label, kw: n.kw[i], field: FIELD_LABEL[f] }); done = true; break; }
-      });
-    });
-    return out;
-  }
-  function availableNeeds() { var L = live(); return NEEDS.filter(function (n) { return L.some(function (p) { return needHits(p, [n.id]).length; }); }); }
-  function ages() { var m = {}; live().forEach(function (p) { var a = String(p.ageRange || '').trim(); if (a) m[a] = (m[a] || 0) + 1; }); return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 8); }
-  function budgetBuckets() {
-    var pr = live().map(function (p) { return Number(p.price) || 0; }).filter(Boolean).sort(function (a, b) { return a - b; });
-    if (pr.length < 3 || pr[0] === pr[pr.length - 1]) return [];
-    var t1 = pr[Math.floor(pr.length / 3)], t2 = pr[Math.floor(pr.length * 2 / 3)];
-    if (t1 === t2) return [];
-    return [{ id: 'low', label: 'حتى ' + money(t1), max: t1 }, { id: 'mid', label: money(t1) + ' – ' + money(t2), min: t1, max: t2 }, { id: 'high', label: 'أكثر من ' + money(t2), min: t2 }];
-  }
-  function cfFilter(st, skip) {
-    skip = skip || {}; var bk = budgetBuckets().filter(function (b) { return b.id === st.budget; })[0];
-    return live().filter(function (p) {
-      if (!skip.cat && st.cat && p.category !== st.cat) return false;
-      if (!skip.age && st.age && String(p.ageRange || '').trim() !== st.age) return false;
-      if (!skip.stock && st.stock && !inStock(p)) return false;
-      var pr = Number(p.price) || 0; if (!skip.budget && bk && ((bk.min !== undefined && pr <= bk.min && bk.id !== 'low') || (bk.max !== undefined && pr > bk.max && bk.id !== 'high'))) return false;
-      if (!skip.needs && st.needs.length && !needHits(p, st.needs).length) return false;
-      return true;
-    });
-  }
-  function cfRank(list, st) {
-    return list.map(function (p) { return { p: p, h: needHits(p, st.needs) }; }).sort(function (a, b) { return b.h.length - a.h.length || (inStock(b.p) - inStock(a.p)) || ((Number(a.p.price) || 0) - (Number(b.p.price) || 0)); });
-  }
-  Smart.careFinder = {
-    open: function () {
-      var saved = load('sm_cf', {}), st = { cat: saved.cat || '', needs: Array.isArray(saved.needs) ? saved.needs : [], age: saved.age || '', budget: saved.budget || '', stock: saved.stock !== false }, step = 0;
-      var needs = availableNeeds(), ag = ages(), bks = budgetBuckets(), usedCats = cats().filter(function (c) { return live().some(function (p) { return p.category === c.id; }); });
-      if (st.cat && !usedCats.some(function (c) { return c.id === st.cat; })) st.cat = '';
-      st.needs = st.needs.filter(function (n) { return needs.some(function (x) { return x.id === n; }); });
-      var steps = ['cat']; if (needs.length) steps.push('needs'); if (ag.length) steps.push('age'); if (bks.length) steps.push('budget'); steps.push('result');
-      var el = sheet('cfSheet', 'مساعد اختيار منتجات العناية');
-      function pill(on, v, label, attr) { return '<button type="button" class="sh-pill sm-opt' + (on ? ' on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-cf="' + attr + '" data-v="' + esc(v) + '">' + esc(label) + '</button>'; }
-      function body() {
-        var k = steps[step], n = steps.length - 1, h = '';
-        if (k === 'cat') h = '<h4 class="sm-q">أي قسم تبحثين عنه؟</h4><div class="sm-opts">' + pill(!st.cat, '', 'كل الأقسام', 'cat') + usedCats.map(function (c) { return pill(st.cat === c.id, c.id, c.label, 'cat'); }).join('') + '</div>';
-        else if (k === 'needs') h = '<h4 class="sm-q">ما احتياجات العناية التي تهمّك؟</h4><p class="sm-hint">اختاري واحداً أو أكثر (اختياري). يُطابَق ما كُتب فعلاً في بيانات المنتجات.</p><div class="sm-opts">' + needs.map(function (x) { return pill(st.needs.indexOf(x.id) !== -1, x.id, x.label, 'need'); }).join('') + '</div>';
-        else if (k === 'age') h = '<h4 class="sm-q">لمن المنتج؟ (الفئة العمرية)</h4><div class="sm-opts">' + pill(!st.age, '', 'لا يهم', 'age') + ag.map(function (a) { return pill(st.age === a, a, a, 'age'); }).join('') + '</div>';
-        else if (k === 'budget') h = '<h4 class="sm-q">ما ميزانيتك للمنتج الواحد؟</h4><div class="sm-opts">' + pill(!st.budget, '', 'لا يهم', 'budget') + bks.map(function (b) { return pill(st.budget === b.id, b.id, b.label, 'budget'); }).join('') + '</div>';
-        if (k !== 'result') return h + '<label class="sh-switch sm-sw"><input type="checkbox" data-cf="stock"' + (st.stock ? ' checked' : '') + '><span>أرني المتوفر فقط</span></label>';
-        var all = cfRank(cfFilter(st), st), ph = '';
-        ph += '<div class="sm-sum">' + [st.cat ? (cats().filter(function (c) { return c.id === st.cat; })[0] || {}).label : 'كل الأقسام'].concat(st.needs.map(function (x) { return (needs.filter(function (y) { return y.id === x; })[0] || {}).label; })).concat(st.age ? [st.age] : []).concat(st.budget ? [(bks.filter(function (b) { return b.id === st.budget; })[0] || {}).label] : []).filter(Boolean).map(function (x) { return '<span class="sm-tag">' + esc(x) + '</span>'; }).join('') + '</div>';
-        if (!all.length) {
-          var relax = [['needs', 'بدون الاحتياجات'], ['budget', 'بدون الميزانية'], ['age', 'بدون الفئة العمرية'], ['cat', 'في كل الأقسام'], ['stock', 'مع غير المتوفر']].map(function (r) { var n2 = cfFilter(st, (function (o) { o[r[0]] = 1; return o; })({})).length; return n2 ? '<button type="button" class="sh-pill" data-cf="relax" data-v="' + r[0] + '">' + r[1] + ' (' + n2 + ')</button>' : ''; }).join('');
-          return ph + '<div class="sm-empty"><b>لا توجد منتجات مطابقة تماماً.</b><p>جرّبي توسيع الاختيار:</p><div class="sm-opts">' + relax + '</div></div>' + disclaimer();
-        }
-        return ph + '<p class="sm-count">' + all.length + ' منتج مناسب من المتجر</p><div class="product-grid" id="cfResultGrid"></div>' + disclaimer();
-      }
-      function disclaimer() { return '<p class="sm-disc">ℹ️ هذه أداة لتصفية منتجات المتجر حسب ما كُتب في بياناتها، وليست تشخيصاً ولا وصفة علاجية. للأدوية والحالات الصحية استشيري الصيدلي.</p><button type="button" class="sh-link" data-cf="consult">اسألي الصيدلي</button>'; }
-      function draw(dir) {
-        var n = steps.length - 1, last = step === n;
-        el.innerHTML = '<div class="sh-sheet-card"><div class="sh-sheet-head"><button type="button" class="sh-x" data-cf="close" aria-label="إغلاق">✕</button><h3>مساعد العناية</h3><span class="sm-stepno">' + (last ? 'النتائج' : (step + 1) + ' / ' + n) + '</span></div><div class="sm-bar" aria-hidden="true"><i style="width:' + (step / n * 100) + '%"></i></div><div class="sh-sheet-body sm-body">' + body() + '</div><div class="sh-sheet-foot sm-foot">' +
-          (step > 0 ? '<button type="button" class="co-back" data-cf="back">‹ رجوع</button>' : '') + (last ? '<button type="button" class="sh-apply" data-cf="restart">ابدئي من جديد</button>' : '<button type="button" class="sh-apply" data-cf="next">' + (step === n - 1 ? 'عرض المنتجات المناسبة' : 'التالي') + '</button>') + '</div></div>';
-        if (last) { var g = $('cfResultGrid'); var ranked = cfRank(cfFilter(st), st).slice(0, 24); if (g && typeof root.renderProductGrid === 'function') { root.renderProductGrid('cfResultGrid', ranked.map(function (x) { return x.p; })); ranked.forEach(function (x) { var pid = String(x.p.id).replace(/["\\]/g, ''), c = g.querySelector('[id="prod-card-' + pid + '"]') || g.querySelector('.dnc[data-pid="' + pid + '"]');   /* البحث داخل الشبكة نفسها: نفس المعرّف قد يوجد ببطاقة الرئيسية */ if (c && x.h.length) { var w = doc.createElement('div'); w.className = 'sm-why'; w.textContent = 'ظهر لأنه ' + x.h.map(function (h) { return 'ذُكر «' + h.kw + '» في ' + h.field; }).join(' و'); c.appendChild(w); } }); } }
-        var body_ = el.querySelector('.sm-body'); if (body_ && dir && !rm()) body_.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' });
-      }
-      el.addEventListener('click', function (e) {
-        var b = e.target.closest && e.target.closest('[data-cf]'); if (!b) return; var a = b.getAttribute('data-cf'), v = b.getAttribute('data-v');
-        if (a === 'close') el.__close(); else if (a === 'cat') { st.cat = v; draw(); } else if (a === 'age') { st.age = v; draw(); } else if (a === 'budget') { st.budget = v; draw(); }
-        else if (a === 'need') { var i = st.needs.indexOf(v); if (i === -1) st.needs.push(v); else st.needs.splice(i, 1); draw(); }
-        else if (a === 'next') { step = Math.min(steps.length - 1, step + 1); save('sm_cf', st); draw(1); } else if (a === 'back') { step = Math.max(0, step - 1); draw(1); }
-        else if (a === 'restart') { st = { cat: '', needs: [], age: '', budget: '', stock: true }; step = 0; save('sm_cf', st); draw(1); }
-        else if (a === 'relax') { if (v === 'needs') st.needs = []; else if (v === 'budget') st.budget = ''; else if (v === 'age') st.age = ''; else if (v === 'cat') st.cat = ''; else if (v === 'stock') st.stock = false; save('sm_cf', st); draw(); }
-        else if (a === 'consult') { el.__close(); if (typeof root.openConsultModal === 'function') root.openConsultModal(); }
-      });
-      el.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-cf') === 'stock') { st.stock = e.target.checked; draw(); } });
-      draw(); var f = el.querySelector('.sh-x'); if (f) f.focus();
-    }
-  };
 
   /* ======================= 2) ابنِ بكجك ======================= */
   function bbCfg() { var c = prof().bundleBuilder || {}; return { enabled: c.enabled !== false, min: Math.max(2, Math.min(10, Number(c.minItems) || 2)), code: String(c.couponCode || '').trim().toUpperCase() }; }
@@ -273,19 +177,19 @@
   /* ======================= 5) نقاط الدخول (الرئيسية + القائمة) ======================= */
   function mountEntries() {
     var home = $('view-home'), el = $('smEntries');
-    var showB = Smart.bundle.enabled(), showC = availableNeeds().length > 0 || live().length > 0;
-    if (home && (showB || showC)) {
+    var showB = Smart.bundle.enabled();
+    if (home && showB) {
       if (!el) {
         el = doc.createElement('div'); el.id = 'smEntries'; el.className = 'sm-entries';
         var anchor = home.querySelector('[data-home-section="categories"]'); if (anchor && anchor.parentNode === home) home.insertBefore(el, anchor.nextSibling); else home.appendChild(el);
-        el.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sm]'); if (!b) return; var a = b.getAttribute('data-sm'); if (a === 'care') Smart.careFinder.open(); else if (a === 'bundle') Smart.bundle.open(); });
+        el.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sm]'); if (!b) return; var a = b.getAttribute('data-sm'); if (a === 'bundle') Smart.bundle.open(); });
       }
-      var html = (showC ? '<button type="button" class="sm-entry" data-sm="care"><span aria-hidden="true">🧴</span><b>مساعد اختيار العناية</b><small>أجيبي عن أسئلة قصيرة لنعرض لكِ المنتجات المناسبة</small></button>' : '') + (showB ? '<button type="button" class="sm-entry" data-sm="bundle"><span aria-hidden="true">🎁</span><b>ابنِ بكجك</b><small>اختاري منتجاتك واطلبيها معاً' + (bbCfg().code ? ' بخصم' : '') + '</small></button>' : '');
+      var html = (showB ? '<button type="button" class="sm-entry" data-sm="bundle"><span aria-hidden="true">🎁</span><b>ابنِ بكجك</b><small>اختاري منتجاتك واطلبيها معاً' + (bbCfg().code ? ' بخصم' : '') + '</small></button>' : '');
       if (el.getAttribute('data-h') !== html) { el.setAttribute('data-h', html); el.innerHTML = html; }
     } else if (el) el.remove();
-    var menu = doc.querySelector('.menu-links'); if (menu && !$('smMenuCare') && live().length) {
+    var menu = doc.querySelector('.menu-links'); if (menu && !$('smMenuBundle') && live().length) {
       var mk = function (id, ic, label, fn) { var b = doc.createElement('button'); b.className = 'menu-link'; b.id = id; b.type = 'button'; b.innerHTML = '<span aria-hidden="true" style="width:22px;text-align:center">' + ic + '</span> ' + label; b.addEventListener('click', function () { if (typeof root.closeMenu === 'function') root.closeMenu(); fn(); }); return b; };
-      var ref = $('drawerConsultBtn') || menu.firstChild; menu.insertBefore(mk('smMenuCare', '🧴', 'مساعد اختيار العناية', function () { Smart.careFinder.open(); }), ref); menu.insertBefore(mk('smMenuBundle', '🎁', 'ابنِ بكجك', function () { Smart.bundle.open(); }), ref);
+      var ref = $('drawerConsultBtn') || menu.firstChild; menu.insertBefore(mk('smMenuBundle', '🎁', 'ابنِ بكجك', function () { Smart.bundle.open(); }), ref);
     }
     var mb = $('smMenuBundle'); if (mb) mb.style.display = Smart.bundle.enabled() ? '' : 'none';
   }

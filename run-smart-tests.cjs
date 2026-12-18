@@ -54,25 +54,8 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
   const txt = (p, sel) => p.locator(sel).innerText();
 
   t('نقاط الدخول: بطاقتان بالرئيسية + عنصران بالقائمة، وتختفي «ابنِ بكجك» عند تعطيلها من إعدادات المدير', async () => {
-    const s = await open(); assert.strictEqual(await s.page.locator('#smEntries .sm-entry').count(), 2); assert.strictEqual(await s.page.locator('#smMenuCare').count(), 1); assert.strictEqual(await s.page.locator('#smMenuBundle').count(), 1);
-    await s.close(); const d = await open({ pharmacy: { bundleBuilder: { enabled: false } } }); assert.strictEqual(await d.page.locator('#smEntries [data-sm="bundle"]').count(), 0); assert.strictEqual(await d.page.locator('#smEntries [data-sm="care"]').count(), 1); assert.strictEqual(await d.page.locator('#smMenuBundle').isVisible(), false); await d.close();
-  });
-  t('مساعد العناية: خيارات من بيانات المتجر فقط، نتيجة بسبب ظهور من نص المنتج نفسه، وتنبيه أنه ليس تشخيصاً', async () => {
-    const s = await open(); await s.page.locator('[data-sm="care"]').click(); await s.page.waitForSelector('#cfSheet'); await sleep(300);
-    const cats = await s.page.locator('#cfSheet .sm-opt').allInnerTexts(); assert(cats.includes('العناية') && cats.includes('الأدوية') && !cats.includes('قسم فارغ'), 'أقسام بها منتجات فقط: ' + cats.join(','));
-    await s.page.locator('#cfSheet [data-cf="cat"][data-v="c1"]').click(); await s.page.locator('#cfSheet [data-cf="next"]').click(); await sleep(250);
-    const needs = await s.page.locator('#cfSheet .sm-opt').allInnerTexts(); assert(needs.includes('ترطيب') && needs.includes('تنظيف') && needs.includes('حماية من الشمس') && needs.includes('للأطفال والرضّع') && needs.includes('عناية بالفم والأسنان') && !needs.includes('فيتامينات ومكملات'), needs.join(','));
-    await s.page.locator('#cfSheet [data-cf="need"][data-v="hydrate"]').click(); await s.page.locator('#cfSheet [data-cf="next"]').click(); await sleep(250);
-    assert(/الفئة العمرية/.test(await txt(s.page, '#cfSheet .sm-q'))); await s.page.locator('#cfSheet [data-cf="next"]').click(); await sleep(250); assert(/ميزانيتك/.test(await txt(s.page, '#cfSheet .sm-q'))); await s.page.locator('#cfSheet [data-cf="next"]').click(); await sleep(500);
-    assert.strictEqual(await s.page.locator('#cfResultGrid .product-card').count(), 1); const card = await s.page.locator('#cfResultGrid .product-card').innerText(); assert(/كريم مرطب/.test(card) && /ذُكر «مرطب» في اسم المنتج/.test(card), card);
-    const all = await txt(s.page, '#cfSheet'); assert(/ليست تشخيصاً/.test(all) && /استشيري الصيدلي/.test(all)); assert(!/يعالج|يشفي|علاج لـ/.test(all)); assert.deepStrictEqual(s.errors, []); await s.close();
-  });
-  t('مساعد العناية: لا نتائج ← اقتراحات توسيع حقيقية بأعدادها، والمتوفر فقط افتراضي، والإجابات تُحفظ ويمكن البدء من جديد', async () => {
-    const s = await open(); await s.page.evaluate(() => Smart.careFinder.open()); await s.page.waitForSelector('#cfSheet');
-    await s.page.locator('#cfSheet [data-cf="next"]').click(); await sleep(200); await s.page.locator('#cfSheet [data-cf="need"][data-v="sun"]').click(); for (let i = 0; i < 3; i++) { await s.page.locator('#cfSheet [data-cf="next"]').click(); await sleep(220); }
-    assert(/لا توجد منتجات مطابقة/.test(await txt(s.page, '#cfSheet')), 'واقي الشمس نافد'); const relax = s.page.locator('#cfSheet [data-cf="relax"][data-v="stock"]'); assert(/\(1\)/.test(await relax.innerText()));
-    await relax.click(); await sleep(500); assert.strictEqual(await s.page.locator('#cfResultGrid .product-card').count(), 1); assert(/واقي شمس/.test(await txt(s.page, '#cfResultGrid')));
-    await s.page.locator('#cfSheet [data-cf="restart"]').click(); await sleep(250); assert(/أي قسم/.test(await txt(s.page, '#cfSheet .sm-q'))); await s.page.keyboard.press('Escape'); await sleep(200); assert.strictEqual(await s.page.locator('#cfSheet').count(), 0); assert.strictEqual(await s.page.evaluate(() => document.documentElement.style.overflow), ''); await s.close();
+    const s = await open(); assert.strictEqual(await s.page.locator('#smEntries .sm-entry').count(), 1); assert.strictEqual(await s.page.locator('#smMenuCare').count(), 0); assert.strictEqual(await s.page.locator('#smMenuBundle').count(), 1);
+    await s.close(); const d = await open({ pharmacy: { bundleBuilder: { enabled: false } } }); assert.strictEqual(await d.page.locator('#smEntries [data-sm="bundle"]').count(), 0); assert.strictEqual(await d.page.locator('#smEntries [data-sm="care"]').count(), 0); assert.strictEqual(await d.page.locator('#smMenuBundle').isVisible(), false); await d.close();
   });
   t('ابنِ بكجك: اختيار وكميات ومجموع حيّ، وخصم حقيقي من كوبون الووركر، وإضافة للسلة مع تطبيق الكود', async () => {
     const s = await open(); await s.page.locator('[data-sm="bundle"]').click(); await s.page.waitForSelector('#bbSheet'); await sleep(300);
@@ -112,10 +95,9 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
     assert.strictEqual((await s.page.locator('#smPts').textContent()).trim(), '25'); const t1 = await txt(s.page, '#smLoyalty'); assert(/\+10 نقطة قيد الانتظار/.test(t1) && /عند 500 نقطة تحصلين على هدية/.test(t1) && /تُحتسب من طلباتكِ المسلَّمة/.test(t1), t1);
     await s.close(); const d = await open({ pharmacy: { loyalty: { enabled: false } } }); await d.page.evaluate(() => { showView('account'); }); await sleep(500); assert.strictEqual(await d.page.locator('#smLoyalty').count(), 0); await d.close();
   });
-  t('الموبايل 390px: بلا تمرير أفقي بمساعد العناية وابنِ بكجك ونتائجهما', async () => {
+  t('الموبايل 390px: بلا تمرير أفقي بابنِ بكجك ونتائجهما', async () => {
     const s = await open({ viewport: { width: 390, height: 800 }, touch: true }); const ok = () => s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-    assert(await ok(), 'الرئيسية'); await s.page.evaluate(() => Smart.careFinder.open()); await s.page.waitForSelector('#cfSheet'); await sleep(300); assert(await ok(), 'مساعد'); for (let i = 0; i < 4; i++) { await s.page.locator('#cfSheet [data-cf="next"]').click(); await sleep(200); } await sleep(400); assert(await ok(), 'نتائج');
-    await s.page.keyboard.press('Escape'); await s.page.evaluate(() => Smart.bundle.open()); await s.page.waitForSelector('#bbSheet'); await sleep(300); assert(await ok(), 'بكج'); const f = await s.page.locator('#bbSheet .sh-apply').boundingBox(); assert(f.height >= 40); assert.deepStrictEqual(s.errors, []); await s.close();
+    assert(await ok(), 'الرئيسية'); await s.page.keyboard.press('Escape'); await s.page.evaluate(() => Smart.bundle.open()); await s.page.waitForSelector('#bbSheet'); await sleep(300); assert(await ok(), 'بكج'); const f = await s.page.locator('#bbSheet .sh-apply').boundingBox(); assert(f.height >= 40); assert.deepStrictEqual(s.errors, []); await s.close();
   });
 
   for (const [name, fn] of tests) { try { await fn(); pass++; console.log('PASS ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n   ' + (e && e.message ? e.message.split('\n')[0] : e)); } }

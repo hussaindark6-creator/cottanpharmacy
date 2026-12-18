@@ -3,8 +3,8 @@
    • كل شيء مبني على بيانات المتجر الفعلية (products/categories/brandsData) ولا يخترع معلومات.
    • لا يكرّر ما هو موجود: يستعمل scoreProductForQuery (smart-search.js) وrenderProductGrid وopenProduct وaddToCart كما هي،
      ويكمّل listing الخاص بالتصميم v2 (DSV2) بدل منافسته (إن فُعِّلت أدوات v2 يُطبَّق هنا التصفية فقط).
-   • الخصوصية: المفضلة/السجل/المقارنة/آخر عمليات البحث تُحفظ على جهاز الزبون فقط (localStorage لكل صيدلية)، وفيها زر مسح.
-   واجهة عامة: window.Shop = { viewed, rememberSearch, listingTransform, afterProductDetail, compare:{toggle,has,ids,open}, openSuggest }
+   • الخصوصية: المفضلة/السجل/آخر عمليات البحث تُحفظ على جهاز الزبون فقط (localStorage لكل صيدلية)، وفيها زر مسح.
+   واجهة عامة: window.Shop = { viewed, rememberSearch, listingTransform, afterProductDetail, openSuggest }
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -27,7 +27,6 @@
   function toast(m) { if (typeof root.showToast === 'function') root.showToast(m); }
   function discountOf(p) { var o = Number(p.oldPrice) || 0, n = Number(p.price) || 0; return o > n && n > 0 ? Math.round((1 - n / o) * 100) : 0; }
   function view() { return typeof currentView !== 'undefined' ? currentView : ''; }
-  var ICON_CMP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>';
 
   /* ---------- 1) سجل المشاهدة ---------- */
   var RV_MAX = 12;
@@ -193,96 +192,6 @@
   }
   Shop.openSuggest = render;
 
-  /* ---------- 3) مقارنة المنتجات ---------- */
-  var CMP_FIELDS = [['brand', 'الماركة'], ['cat', 'القسم'], ['size', 'العبوة'], ['age', 'الفئة العمرية'], ['ingredients', 'المكوّنات'], ['usage', 'طريقة الاستخدام'], ['warnings', 'تحذيرات'], ['desc', 'الوصف']];
-  function cmpMax() { return root.innerWidth >= 900 ? 4 : 3; }
-  function cmpIds() { var a = load('sh_compare', []).filter(function (id) { var p = byId(id); return p && p.isDeleted !== true; }); return a.slice(0, 4); }
-  function cmpHas(id) { return cmpIds().indexOf(String(id)) !== -1; }
-  function cmpToggle(id) {
-    id = String(id); var a = cmpIds(), i = a.indexOf(id);
-    if (i !== -1) a.splice(i, 1); else { if (a.length >= cmpMax()) { toast('يمكن مقارنة ' + cmpMax() + ' منتجات كحد أقصى. أزيلي منتجاً أولاً.'); return false; } a.push(id); }
-    save('sh_compare', a); syncCmp(); return true;
-  }
-  function cmpBtn(pid) {
-    var b = doc.createElement('button'); b.type = 'button'; b.className = 'sh-cmp'; b.setAttribute('data-pid', pid); b.innerHTML = ICON_CMP;
-    b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); cmpToggle(pid); });
-    return b;
-  }
-  function decorateCards(rootEl) {
-    var cards = rootEl.querySelectorAll ? rootEl.querySelectorAll('.product-card[id^="prod-card-"], .dnc[data-pid]') : [];
-    if (rootEl.matches && rootEl.matches('.product-card[id^="prod-card-"], .dnc[data-pid]')) cards = [rootEl];
-    for (var i = 0; i < cards.length; i++) {
-      var c = cards[i]; if (c.querySelector(':scope .sh-cmp')) continue;
-      var pid = c.getAttribute('data-pid') || String(c.id).replace(/^prod-card-/, ''), host = c.querySelector('.product-thumb, .dnc-img'); if (!host || !pid) continue;
-      host.appendChild(cmpBtn(pid));
-    }
-    syncCmp(rootEl, true);
-  }
-  function setCmpState(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'إزالة من المقارنة' : 'أضف للمقارنة'); b.title = on ? 'إزالة من المقارنة' : 'أضف للمقارنة'; }
-  function syncCmp(scope, noTray) {
-    var ids = cmpIds(), bs = (scope && scope.querySelectorAll ? scope : doc).querySelectorAll('.sh-cmp');
-    for (var i = 0; i < bs.length; i++) setCmpState(bs[i], ids.indexOf(bs[i].getAttribute('data-pid')) !== -1);
-    if (!noTray) renderTray();
-  }
-  function renderTray() {
-    var ids = cmpIds(), tray = $('shTray'), v = view(), hide = !ids.length || /^(cart|checkout|account|orders|admin)$/.test(v) || $('shCmpSheet');
-    if (hide) { if (tray) tray.remove(); return; }
-    if (!tray) { tray = doc.createElement('div'); tray.id = 'shTray'; tray.className = 'sh-tray'; tray.setAttribute('role', 'region'); tray.setAttribute('aria-label', 'المقارنة'); doc.body.appendChild(tray); tray.addEventListener('click', trayClick); }
-    var nav = doc.querySelector('.bottom-nav'), off = nav ? Math.round(nav.getBoundingClientRect().height) + 18 : 18; tray.style.bottom = 'calc(' + off + 'px + env(safe-area-inset-bottom, 0px))';
-    var ps = ids.map(byId).filter(Boolean), key = ps.map(function (p) { return p.id; }).join(',') + '|' + off;
-    if (tray.getAttribute('data-k') === key) return; tray.setAttribute('data-k', key);
-    tray.innerHTML = '<div class="sh-tray-items">' + ps.map(function (p) { var im = img(p); return '<span class="sh-tray-it">' + (im ? '<img src="' + esc(im) + '" alt="' + esc(p.name) + '">' : '📦') + '<button type="button" data-sh="rm" data-v="' + esc(p.id) + '" aria-label="إزالة ' + esc(p.name) + '">✕</button></span>'; }).join('') + '</div>' +
-      '<button type="button" class="sh-tray-go" data-sh="open"' + (ps.length < 2 ? ' disabled' : '') + '>' + (ps.length < 2 ? 'أضيفي منتجاً آخر للمقارنة' : 'قارني (' + ps.length + ')') + '</button><button type="button" class="sh-tray-clear" data-sh="clear" aria-label="مسح المقارنة">🗑</button>';
-  }
-  function trayClick(e) {
-    var a = e.target.closest && e.target.closest('[data-sh]'); if (!a) return; var k = a.getAttribute('data-sh');
-    if (k === 'rm') cmpToggle(a.getAttribute('data-v')); else if (k === 'clear') { save('sh_compare', []); syncCmp(); } else if (k === 'open') openCompare();
-  }
-  function cellVal(p, f) {
-    var v = '';
-    if (f === 'brand') v = p.brand; else if (f === 'cat') { try { v = typeof catLabelFor === 'function' ? catLabelFor(p) : ''; } catch (e) { v = ''; } }
-    else if (f === 'size') v = (p.size && p.size !== 'عبوة قياسية') ? p.size : ''; else if (f === 'age') v = p.ageRange; else if (f === 'desc') v = p.description; else v = p[f];
-    return String(v == null ? '' : v).trim();
-  }
-  function openCompare() {
-    var ps = cmpIds().map(byId).filter(Boolean); if (ps.length < 2) { toast('اختاري منتجين على الأقل للمقارنة'); return; }
-    var prev = $('shCmpSheet'); if (prev) prev.remove();
-    var onlyDiff = false, el = doc.createElement('div'); el.id = 'shCmpSheet'; el.className = 'sh-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'مقارنة المنتجات');
-    var prices = ps.map(function (p) { return Number(p.price) || 0; }), minP = Math.min.apply(null, prices), pricesDiffer = prices.some(function (x) { return x !== prices[0]; });
-    function rowsHtml() {
-      var out = '';
-      var priceRow = '<tr class="' + (pricesDiffer ? 'diff' : '') + '"><th scope="row">السعر</th>' + ps.map(function (p) { var d = discountOf(p), best = pricesDiffer && Number(p.price) === minP; return '<td><b class="mono">' + money(p.price) + '</b>' + (p.oldPrice && Number(p.oldPrice) > Number(p.price) ? '<s class="mono">' + money(p.oldPrice) + '</s>' : '') + (d ? '<small class="sh-off">وفّري ' + d + '%</small>' : '') + (best ? '<small class="sh-best">الأقل سعراً</small>' : '') + '</td>'; }).join('') + '</tr>';
-      var stockVals = ps.map(inStock), stockDiff = stockVals.some(function (x) { return x !== stockVals[0]; });
-      var stockRow = '<tr class="' + (stockDiff ? 'diff' : '') + '"><th scope="row">التوفر</th>' + ps.map(function (p, i) { return '<td><span class="' + (stockVals[i] ? 'sh-ok' : 'sh-no') + '">' + (stockVals[i] ? 'متوفر' : 'غير متوفر') + '</span></td>'; }).join('') + '</tr>';
-      if (pricesDiffer || !onlyDiff) out += priceRow; if (stockDiff || !onlyDiff) out += stockRow;
-      CMP_FIELDS.forEach(function (f) {
-        var vals = ps.map(function (p) { return cellVal(p, f[0]); }); if (vals.every(function (v) { return !v; })) return;   // لا نعرض صفاً بلا أي معلومة حقيقية
-        var diff = vals.some(function (v) { return norm(v) !== norm(vals[0]); }); if (onlyDiff && !diff) return;
-        out += '<tr class="' + (diff ? 'diff' : '') + '"><th scope="row">' + f[1] + '</th>' + vals.map(function (v) { return '<td>' + (v ? '<span class="sh-clamp">' + esc(v) + '</span>' : '<span class="sh-na">—</span>') + '</td>'; }).join('') + '</tr>';
-      });
-      return out;
-    }
-    function build() {
-      var head = '<tr><th class="sh-corner" scope="col"></th>' + ps.map(function (p) { var im = img(p), st = inStock(p); return '<th scope="col" class="sh-pcol"><button type="button" class="sh-x" data-sh="rm" data-v="' + esc(p.id) + '" aria-label="إزالة ' + esc(p.name) + '">✕</button><a href="javascript:void(0)" data-sh="view" data-v="' + esc(p.id) + '" class="sh-pimg">' + (im ? '<img src="' + esc(im) + '" alt="">' : '📦') + '</a><b class="sh-pname">' + esc(p.name) + '</b><button type="button" class="sh-add" data-sh="add" data-v="' + esc(p.id) + '"' + (st ? '' : ' disabled') + '>' + (st ? 'أضيفي للسلة' : 'غير متوفر') + '</button></th>'; }).join('') + '</tr>';
-      el.innerHTML = '<div class="sh-sheet-card"><div class="sh-sheet-head"><button type="button" class="sh-x" data-sh="close" aria-label="إغلاق">✕</button><h3>مقارنة المنتجات</h3><label class="sh-toggle"><input type="checkbox" data-sh="diff"' + (onlyDiff ? ' checked' : '') + '> الفروقات فقط</label></div><div class="sh-sheet-body"><table class="sh-table"><thead>' + head + '</thead><tbody>' + rowsHtml() + '</tbody></table></div></div>';
-    }
-    build(); doc.body.appendChild(el); doc.documentElement.style.overflow = 'hidden'; renderTray();
-    function close() { el.remove(); doc.documentElement.style.overflow = ''; doc.removeEventListener('keydown', onKey, true); renderTray(); }
-    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
-    doc.addEventListener('keydown', onKey, true);
-    el.addEventListener('click', function (e) {
-      if (e.target === el) { close(); return; }
-      var a = e.target.closest && e.target.closest('[data-sh]'); if (!a) return; var k = a.getAttribute('data-sh'), v = a.getAttribute('data-v');
-      if (k === 'close') close();
-      else if (k === 'rm') { cmpToggle(v); ps = cmpIds().map(byId).filter(Boolean); if (ps.length < 2) { close(); return; } prices = ps.map(function (p) { return Number(p.price) || 0; }); minP = Math.min.apply(null, prices); pricesDiffer = prices.some(function (x) { return x !== prices[0]; }); build(); }
-      else if (k === 'add') { if (typeof root.addToCart === 'function') root.addToCart(v); }
-      else if (k === 'view') { close(); if (typeof root.openProduct === 'function') root.openProduct(v, true); }
-    });
-    el.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-sh') === 'diff') { onlyDiff = e.target.checked; build(); } });
-    var cb = el.querySelector('[data-sh="close"]'); if (cb) cb.focus();
-  }
-  Shop.compare = { toggle: cmpToggle, has: cmpHas, ids: cmpIds, open: openCompare, clear: function () { save('sh_compare', []); syncCmp(); } };
-
   /* ---------- 4) التصفح الذكي بصفحة المنتجات: تصفية + ترتيب + عرض تدريجي ---------- */
   var LST = {}, PER = 12;
   function lkey() { return (typeof listingMode !== 'undefined' ? listingMode : '') + '|' + JSON.stringify(typeof listingValue !== 'undefined' ? listingValue : ''); }
@@ -383,11 +292,6 @@
       if (!wrap) { wrap = doc.createElement('div'); wrap.id = 'shSameBrandWrap'; wrap.innerHTML = '<div class="section-head"><h2 id="shSameBrandTitle"></h2></div><div class="product-grid" id="shSameBrandGrid"></div>'; (sug && sug.parentNode === host ? host.insertBefore(wrap, sug.nextSibling) : host.appendChild(wrap)); }
       $('shSameBrandTitle').textContent = 'من ' + p.brand; if (typeof root.renderProductGrid === 'function') root.renderProductGrid('shSameBrandGrid', list);
     }
-    var wish = $('pdWishBtn'), pb = $('shPdCmp');
-    if (wish && wish.parentNode) {
-      if (!pb) { pb = doc.createElement('button'); pb.id = 'shPdCmp'; pb.type = 'button'; pb.className = 'pd-fab sh-cmp sh-cmp-pd'; pb.innerHTML = ICON_CMP; pb.addEventListener('click', function () { var id = pb.getAttribute('data-pid'); if (id) cmpToggle(id); }); wish.parentNode.insertBefore(pb, wish); }
-      pb.setAttribute('data-pid', String(p.id)); setCmpState(pb, cmpHas(p.id));
-    }
     refreshRecent();
   };
 
@@ -397,16 +301,15 @@
   });
   function watchViews() {
     var vs = doc.querySelectorAll('.view'); if (!vs.length) return;
-    var mo = new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].target.classList.contains('active')) { refreshRecent(); renderTray(); return; } });
+    var mo = new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].target.classList.contains('active')) { refreshRecent(); return; } });
     for (var j = 0; j < vs.length; j++) mo.observe(vs[j], { attributes: true, attributeFilter: ['class'] });
   }
   var rt = 0;
   function init() {
-    bindSearch(); watchViews(); decorateCards(doc.body); refreshRecent();
+    bindSearch(); watchViews(); refreshRecent();
     new MutationObserver(function (ms) {
-      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1 && !(n.classList && (n.classList.contains('sh-cmp') || n.id === 'shSuggest'))) { decorateCards(n); if (n.querySelector && (n.matches('.product-card') || n.querySelector('.product-card'))) { clearTimeout(rt); rt = setTimeout(function () { refreshRecent(); renderTray(); }, 160); /* بعد وصول الكتالوج: سجل المشاهدة + شريط المقارنة المحفوظ */ } } }
+      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1 && !(n.id === 'shSuggest')) { if (n.querySelector && (n.matches('.product-card') || n.querySelector('.product-card'))) { clearTimeout(rt); rt = setTimeout(function () { refreshRecent(); }, 160); /* بعد وصول الكتالوج: سجل المشاهدة + شريط المقارنة المحفوظ */ } } }
     }).observe(doc.body, { childList: true, subtree: true });
-    root.addEventListener('resize', renderTray);
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(typeof window !== 'undefined' ? window : this);

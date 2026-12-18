@@ -42,9 +42,8 @@
   };
   Retain.clearBrowsing = function () {
     save('sh_viewed', []); save('sh_searches', []); save('sh_compare', []); save('sm_cf', {});
-    if (root.Shop && Shop.compare && Shop.compare.clear) Shop.compare.clear();
     ['shRecent-home', 'shRecent-listing', 'shRecent-product', 'smRecsHome', 'rtOffers'].forEach(function (id) { var e = $(id); if (e) e.remove(); });
-    toast('تم مسح سجل التصفح والمقارنة وعمليات البحث من هذا الجهاز ✓'); refreshAll(true);
+    toast('تم مسح سجل التصفح وعمليات البحث من هذا الجهاز ✓'); refreshAll(true);
   };
 
   /* ======================= 2) مركز الزبون بصفحة «حسابي» ======================= */
@@ -60,18 +59,16 @@
       el.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-rt]'); if (!b) return; var a = b.getAttribute('data-rt');
         if (a === 'orders') root.showView('orders'); else if (a === 'wish') root.showView('wishlist'); else if (a === 'home') root.showView('home');
-        else if (a === 'compare') { if (root.Shop && Shop.compare.ids().length >= 2) Shop.compare.open(); else toast('أضيفي منتجين على الأقل للمقارنة من بطاقات المنتجات'); }
-        else if (a === 'reorder') { if (typeof root.reorderMyOrder === 'function') root.reorderMyOrder(b.getAttribute('data-id')); }
-        else if (a === 'clear') { if (root.confirm ? root.confirm('مسح سجل التصفح والمقارنة وعمليات البحث من هذا الجهاز؟') : true) Retain.clearBrowsing(); }
+        else if (a === 'clear') { if (root.confirm ? root.confirm('مسح سجل التصفح وعمليات البحث من هذا الجهاز؟') : true) Retain.clearBrowsing(); }
       });
       el.addEventListener('change', function (e) { var t = e.target; if (t.getAttribute && t.getAttribute('data-rt') === 'pref') Retain.setPref(t.getAttribute('data-k'), t.checked); });
     }
     el.setAttribute('data-sig', sig);
     el.innerHTML = '<div class="rt-tiles"><button type="button" data-rt="orders"><b class="mono">' + orders.length + '</b><span>طلباتي</span></button><button type="button" data-rt="wish"><b class="mono">' + wl + '</b><span>المفضلة</span></button><button type="button" data-rt="home"><b class="mono">' + vw + '</b><span>شاهدتها مؤخراً</span></button></div>' +
-      (lo ? '<div class="rt-last"><div><b>آخر طلب #' + esc(lo.id) + '</b><small>' + (lo.items || []).length + ' منتج · ' + esc(lo.status || '') + '</small></div><button type="button" class="rt-btn" data-rt="reorder" data-id="' + esc(lo.id) + '">🔁 أعد الطلب</button></div>' : '') +
+      (lo ? '<div class="rt-last"><div><b>آخر طلب #' + esc(lo.id) + '</b><small>' + (lo.items || []).length + ' منتج · ' + esc(lo.status || '') + '</small></div></div>' : '') +
       '<div class="rt-prefs"><h4>تفضيلاتك وخصوصيتك</h4>' +
       sw('history', 'حفظ سجل المشاهدة', 'يُحفظ على جهازك فقط ليظهر «شاهدتها مؤخراً».') + sw('personalize', 'اقتراحات وعروض مخصّصة', 'تُبنى مما شاهدتِه وأضفتِه، ولا تُرسل لأحد.') + sw('cartReminder', 'تذكيري بسلتي عند عودتي', 'تنبيه داخل المتجر فقط عند فتحه وفي سلتكِ منتجات (لا رسائل).') +
-      '<button type="button" class="rt-link" data-rt="clear">🗑 مسح سجل التصفح والمقارنة وعمليات البحث</button><p class="rt-note">لا نرسل أي رسائل تسويقية، وكل ما سبق محفوظ على هذا الجهاز ويمكنكِ مسحه متى شئتِ.</p></div>';
+      '<button type="button" class="rt-link" data-rt="clear">🗑 مسح سجل التصفح وعمليات البحث</button><p class="rt-note">لا نرسل أي رسائل تسويقية، وكل ما سبق محفوظ على هذا الجهاز ويمكنكِ مسحه متى شئتِ.</p></div>';
   }
 
   /* ======================= 3) الرئيسية: توفّر ما طلبتِ إشعاره + عروض على اهتماماتك ======================= */

@@ -99,30 +99,6 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
     await s.page.reload(); await s.page.waitForFunction(() => window.Shop && products.length > 0); await sleep(900); assert(await s.page.locator('#shRecent-home').count() === 1, 'يبقى بعد التحديث');
     await s.page.locator('#shRecent-home [data-sh="clear-viewed"]').click(); await sleep(200); assert.strictEqual(await s.page.locator('#shRecent-home').count(), 0); assert.deepStrictEqual(s.errors, []); await s.close();
   });
-  t('المقارنة: زر على كل بطاقة، شريط سفلي، حد أقصى، وصفوف حقيقية فقط (لا صف بلا بيانات) مع تمييز الفروقات والأقل سعراً', async () => {
-    const s = await open(); await s.page.evaluate(() => { renderProductGrid('bestSellersGrid', products, ''); }); await sleep(400);
-    const cards = await s.page.locator('#bestSellersGrid .product-card').count(); assert.strictEqual(await s.page.locator('#bestSellersGrid .sh-cmp').count(), cards);
-    await s.page.evaluate(() => { Shop.compare.toggle('p1'); }); assert.strictEqual(await s.page.locator('#shTray .sh-tray-go').isDisabled(), true);
-    await s.page.evaluate(() => { Shop.compare.toggle('p2'); Shop.compare.toggle('p4'); }); await sleep(100);
-    await s.page.evaluate(() => { Shop.compare.toggle('p5'); }); await sleep(100); assert.strictEqual(await s.page.evaluate(() => Shop.compare.ids().length), 3, 'حد 3 على الهاتف');
-    assert(await s.page.evaluate(() => window.__t = 1)); await s.page.locator('#shTray .sh-tray-go').click(); await sleep(400);
-    const th = await s.page.locator('#shCmpSheet thead .sh-pcol').count(); assert.strictEqual(th, 3);
-    const labels = await s.page.locator('#shCmpSheet tbody th').allInnerTexts(); assert(labels.includes('السعر') && labels.includes('التوفر') && labels.includes('الماركة'));
-    assert(labels.includes('طريقة الاستخدام') && labels.includes('تحذيرات'), 'تظهر لأن منتجاً واحداً عنده بيانات'); assert(labels.includes('المكوّنات'), 'p1 عنده مكوّنات'); assert(!labels.includes('الفئة العمرية'), 'p5 لم يُضَف (الحد 3) ولا أحد عنده فئة عمرية ← الصف غير موجود');
-    assert(/الأقل سعراً/.test(await s.page.locator('#shCmpSheet').innerText()));
-    await s.page.locator('#shCmpSheet [data-sh="diff"]').check(); await sleep(200); assert(await s.page.locator('#shCmpSheet tbody tr.diff').count() === await s.page.locator('#shCmpSheet tbody tr').count(), 'الفروقات فقط');
-    await s.page.locator('#shCmpSheet tbody tr').first().waitFor();
-    await s.page.locator('#shCmpSheet [data-sh="add"]').first().click(); await sleep(150); assert(await s.page.evaluate(() => Object.keys(cart).length) === 1);
-    await s.page.locator('#shCmpSheet [data-sh="rm"]').first().click(); await sleep(200); assert.strictEqual(await s.page.locator('#shCmpSheet thead .sh-pcol').count(), 2);
-    await s.page.keyboard.press('Escape'); await sleep(200); assert.strictEqual(await s.page.locator('#shCmpSheet').count(), 0); assert.deepStrictEqual(s.errors, []); await s.close();
-  });
-  t('المقارنة: تبقى بعد التحديث، تتزامن حالة الأزرار (بطاقة + صفحة المنتج)، ويُمسح الاختيار بزر السلة المهملات', async () => {
-    const s = await open({ keepStorage: true }); await s.page.evaluate(() => { Shop.compare.toggle('p1'); Shop.compare.toggle('p3'); openProduct('p1', true); }); await sleep(400);
-    assert.strictEqual(await s.page.locator('#shPdCmp').getAttribute('aria-pressed'), 'true');
-    await s.page.locator('#shPdCmp').click(); await sleep(150); assert.strictEqual(await s.page.locator('#shPdCmp').getAttribute('aria-pressed'), 'false'); assert.deepStrictEqual(await s.page.evaluate(() => Shop.compare.ids()), ['p3']);
-    await s.page.reload(); await s.page.waitForFunction(() => window.Shop && products.length > 0); await sleep(700); assert.deepStrictEqual(await s.page.evaluate(() => Shop.compare.ids()), ['p3']);
-    await s.page.locator('#shTray [data-sh="clear"]').click(); await sleep(150); assert.strictEqual(await s.page.locator('#shTray').count(), 0); await s.close();
-  });
   t('التصفح: ترتيب بالسعر/الخصم، تصفية المتوفر والماركة والسعر، شارات الفلاتر والمسح، وعدّاد صحيح', async () => {
     const s = await open({ bulk: true }); await s.page.evaluate(() => { openCategory('c3'); }); await s.page.waitForSelector('#shListingBar .sh-sort'); await sleep(300);
     assert.strictEqual(await s.page.locator('#listingGrid .product-card').count(), 12, 'عرض تدريجي: 12 أولاً');
@@ -154,8 +130,7 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
   });
   t('الموبايل 390px: لا تمرير أفقي مع القوائم المفتوحة، وأهداف اللمس ≥ 32px', async () => {
     const s = await open({ viewport: { width: 390, height: 800 }, touch: true, bulk: true }); await s.page.evaluate(() => { openCategory('c3'); }); await s.page.waitForSelector('#shListingBar'); await sleep(300);
-    assert(await s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); const b = await s.page.locator('#listingGrid .sh-cmp').first().boundingBox(); assert(b.width >= 32);
-    await s.page.evaluate(() => Shop.compare.toggle('b1')); await s.page.evaluate(() => Shop.compare.toggle('b2')); await s.page.locator('#shTray .sh-tray-go').click(); await sleep(400);
+    assert(await s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     assert(await s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); await s.close();
   });
 

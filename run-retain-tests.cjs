@@ -62,7 +62,7 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
     await s.page.evaluate(() => Retain.setPref('history', false)); await sleep(300); assert.deepStrictEqual(await lg(s.page, 'sh_viewed'), []); await s.page.evaluate(() => { openProduct('p5', true); goBackFromProduct(); }); assert.deepStrictEqual(await lg(s.page, 'sh_viewed'), [], 'لا تسجيل بعد الإيقاف');
     assert.strictEqual(await s.page.locator('[id^="shRecent-"]').count(), 0);
     await s.page.evaluate(() => { Retain.setPref('history', true); Retain.setPref('personalize', false); showView('home'); }); await sleep(700); assert.strictEqual(await s.page.locator('#smRecsHome').count(), 0, 'اقتراحات مخصّصة مُوقفة'); assert.strictEqual(await s.page.locator('#rtOffers').count(), 0);
-    await s.page.evaluate(() => { Retain.setPref('personalize', true); Shop.viewed('p1'); onSearch('كريم'); Shop.compare.toggle('p1'); }); await s.page.evaluate(() => Retain.clearBrowsing()); await sleep(300);
+    await s.page.evaluate(() => { Retain.setPref('personalize', true); Shop.viewed('p1'); onSearch('كريم'); }); await s.page.evaluate(() => Retain.clearBrowsing()); await sleep(300);
     assert.deepStrictEqual(await lg(s.page, 'sh_viewed'), []); assert.deepStrictEqual(await lg(s.page, 'sh_searches'), []); assert.deepStrictEqual(await lg(s.page, 'sh_compare'), []); assert(await s.page.evaluate(() => wishlist.has('p2')), 'المفضلة تبقى'); await s.close();
   });
   t('توفّر ما طُلب إشعاره: يظهر فقط للمنتج المتوفر فعلاً، الإضافة تزيل الاشتراك، والإخفاء يبقى بعد التحديث', async () => {
@@ -100,12 +100,10 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
     const url = await s.page.evaluate(() => window.__shared && window.__shared.url); assert(/#share=bundle_bu1%3A1$/.test(url), url);
     const r = await open({ url: '/index.html?pharmacy=cottanpharmacy#share=bundle_bu1%3A1' }); await r.page.waitForSelector('#rtShareSheet'); assert(/بكج العناية/.test(await r.page.locator('#rtShareSheet').innerText())); await r.page.locator('#rtShareSheet [data-rt="addall"]').click(); await sleep(500); assert.strictEqual(await r.page.evaluate(() => cart.bundle_bu1), 1); await r.close(); await s.close();
   });
-  t('إعادة الطلب: تلتزم بالمخزون الحالي وتذكر غير المتوفر بالاسم، وإعادة منتج واحد تعمل، والملغي بلا خط زمني', async () => {
+  t('الطلبات: لا زر إعادة طلب (للطلب أو للمنتج)، والملغي بلا خط زمني', async () => {
     const s = await open(); await s.page.evaluate(() => { myOrders.length = 0; myOrders.push({ id: 'o9', date: 'اليوم', address: 'x', total: 20000, status: 'تم التسليم بنجاح ✅', items: [{ id: 'p1', name: 'كريم مرطب', quantity: 2, unitPrice: 5000 }, { id: 'p3', name: 'منتج نافد', quantity: 1, unitPrice: 3000 }, { id: 'p4', name: 'منتج محدود', quantity: 5, unitPrice: 2000 }] }, { id: 'o8', date: 'اليوم', address: 'x', total: 3000, status: 'طلب ملغي من قبل الزبون ❌', items: [{ id: 'p5', name: 'شامبو', quantity: 1, unitPrice: 3000 }] }); showView('orders'); }); await sleep(500);
     assert.strictEqual(await s.page.locator('#order-card-o9 .order-tracker-timeline').count(), 1); assert.strictEqual(await s.page.locator('#order-card-o8 .order-tracker-timeline').count(), 0); assert(/تم إلغاء هذا الطلب/.test(await s.page.locator('#order-card-o8').innerText()));
-    await s.page.locator('#order-card-o9 .rt-again').nth(0).click(); await sleep(300); assert.strictEqual(await s.page.evaluate(() => cart.p1), 2);
-    await s.page.evaluate(() => { for (const k in cart) delete cart[k]; }); await s.page.locator('#order-card-o9 .btn-reorder', { hasText: 'أعد الطلب' }).click(); await sleep(500);
-    const c = await s.page.evaluate(() => JSON.parse(JSON.stringify(cart))); assert.deepStrictEqual(c, { p1: 2, p4: 2 }, 'p4 مقيّد بالمخزون 2 ، p3 نافد مستبعد'); assert.strictEqual(await s.page.evaluate(() => currentView), 'cart');
+    assert.strictEqual(await s.page.locator('#order-card-o9 .rt-again').count(), 0); assert.strictEqual(await s.page.locator('#order-card-o9 .btn-reorder', { hasText: 'أعد الطلب' }).count(), 0);
     assert.deepStrictEqual(s.errors, []); await s.close();
   });
   t('رابط التتبّع من بطاقة الطلب: يُنسخ رابط #order، ويفتح «طلباتي» ويبرز الطلب', async () => {

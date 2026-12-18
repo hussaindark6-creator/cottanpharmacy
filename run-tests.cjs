@@ -26,7 +26,7 @@ const ADMIN_FILES = ['admin-core.js', 'admin-products.js', 'admin-catalog-tools.
 const SUPER_FILES = ['super-admin-core.js', 'super-admin-pharmacies.js', 'super-admin-catalog.js', 'super-admin-billing.js', 'super-admin-reports.js', 'super-admin-platform.js', 'super-admin-templates.js', 'super-admin-onboarding.js'];
 // ملفات الميزات الجديدة المستقلة (كل واحد بوظيفة واحدة): واجهة الزبون / لوحة الأدمن
 const STORE_EXTRA = ['delivery-zones.js', 'smart-search.js', 'stock-alerts.js', 'reorder.js'];
-const ADMIN_EXTRA = ['admin-order-tools.js', 'image-compress.js', 'admin-inventory-badges.js'];
+const ADMIN_EXTRA = ['image-compress.js', 'admin-inventory-badges.js'];
 const CLASSIC = ['app-config.js', 'look-registry.js', 'design-schema.js', 'builder-core.js', 'design-renderer.js', 'design-cards.js', 'design-storefront.js', 'admin-product-shapes.js', 'design-system.js', 'admin-calm.js', 'admin-studio.js', 'admin-studio-hero.js', 'hero-design.js', 'script.js', 'storefront.js', 'storefront-stubs.js', 'admin-stubs.js', ...ADMIN_FILES, 'admin-page.js', ...SUPER_FILES, ...STORE_EXTRA, ...ADMIN_EXTRA];
 const adminText = () => ADMIN_FILES.map(f => read(f) || '').join('\n');
 const PAGES = {

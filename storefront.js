@@ -795,7 +795,7 @@ function renderMyOrders() {
       return `
         <div class="order-item-row">
           <span>• ${it.isBundle ? '🎁 [بكج] ' : ''}${sanitizeText(it.name)} (${fmtPrice(unitPrice)} × ${qty} قطع)</span>
-          <span class="mono" style="font-weight:800;">${fmtPrice(lineTotal)} <button type="button" class="rt-again" onclick="reorderOneItem('${sanitizeText(ord.id)}', ${itemIdx})" aria-label="أعيدي هذا المنتج للسلة" title="أعيدي هذا المنتج">🔁</button></span>
+          <span class="mono" style="font-weight:800;">${fmtPrice(lineTotal)}</span>
         </div>
       `;
     }).join('');
@@ -836,7 +836,6 @@ function renderMyOrders() {
         <div class="order-card-footer">
           <div>
             ${isProcessing ? `<button type="button" class="btn-cancel-order" onclick="cancelMyOrder('${sanitizeText(ord.id)}')">❌ إلغاء الطلب</button>` : ''}
-            ${(ord.items || []).length ? `<button type="button" class="btn-reorder" onclick="reorderMyOrder('${sanitizeText(ord.id)}')">🔁 أعد الطلب</button>` : ''}
             <button type="button" class="btn-reorder" onclick="copyOrderTrackLink('${sanitizeText(ord.id)}')">🔗 رابط التتبّع</button>
           </div>
           <div>
