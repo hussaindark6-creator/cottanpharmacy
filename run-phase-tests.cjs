@@ -31,9 +31,9 @@ const shipped = fs.readdirSync('.').filter(f => /\.(js|html)$/.test(f) && !/^run
 const all = shipped.map(f => [f, fs.readFileSync(f, 'utf8')]);
 const banned = [['Shop.compare', 'مقارنة المنتجات'], ['sh-cmp', 'مقارنة المنتجات'], ['shTray', 'مقارنة المنتجات'], ['careFinder', 'المساعد الذكي'], ['cfSheet', 'المساعد الذكي'], ['smMenuCare', 'المساعد الذكي'], ['reorderMyOrder', 'إعادة الطلب'], ['reorderOneItem', 'إعادة الطلب'], ['whatsappOrderStatus', 'واتساب الطلبات'], ['printOrderThermal', 'الطباعة المكررة']];
 banned.forEach(([k, why]) => t('لا أثر لـ ' + k + ' (' + why + ')', () => { const hit = all.filter(([f, s]) => s.includes(k)).map(x => x[0]); assert.deepStrictEqual(hit, []); }));
-t('ما يجب أن يبقى: رابط التتبّع وإلغاء الطلب والبحث الذكي وابنِ بكجك', () => {
+t('ما يجب أن يبقى: رابط التتبّع وإلغاء الطلب والبحث الذكي (وابنِ بكجك محذوفة نهائياً)', () => {
   const j = Object.fromEntries(all);
-  assert(j['reorder.js'].includes('copyOrderTrackLink')); assert(j['storefront.js'].includes('cancelMyOrder')); assert(j['smart.js'].includes('bundle') && j['smart-search.js']);
+  assert(j['reorder.js'].includes('copyOrderTrackLink')); assert(j['storefront.js'].includes('cancelMyOrder')); assert(j['smart-search.js']); assert(!/Smart\.bundle|bundleBuilder|bbSheet/.test(j['smart.js']), 'ابنِ بكجك يجب ألا تعود');
 });
 t('ملف مخصص: admin-order-tools.js محذوف ولا يُحمَّل', () => {
   assert(!fs.existsSync('admin-order-tools.js')); assert(!fs.readFileSync('admin.html', 'utf8').includes('admin-order-tools'));

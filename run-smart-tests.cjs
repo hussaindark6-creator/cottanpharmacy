@@ -53,27 +53,12 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
   }
   const txt = (p, sel) => p.locator(sel).innerText();
 
-  t('نقاط الدخول: بطاقتان بالرئيسية + عنصران بالقائمة، وتختفي «ابنِ بكجك» عند تعطيلها من إعدادات المدير', async () => {
-    const s = await open(); assert.strictEqual(await s.page.locator('#smEntries .sm-entry').count(), 1); assert.strictEqual(await s.page.locator('#smMenuCare').count(), 0); assert.strictEqual(await s.page.locator('#smMenuBundle').count(), 1);
-    await s.close(); const d = await open({ pharmacy: { bundleBuilder: { enabled: false } } }); assert.strictEqual(await d.page.locator('#smEntries [data-sm="bundle"]').count(), 0); assert.strictEqual(await d.page.locator('#smEntries [data-sm="care"]').count(), 0); assert.strictEqual(await d.page.locator('#smMenuBundle').isVisible(), false); await d.close();
-  });
-  t('ابنِ بكجك: اختيار وكميات ومجموع حيّ، وخصم حقيقي من كوبون الووركر، وإضافة للسلة مع تطبيق الكود', async () => {
-    const s = await open(); await s.page.locator('[data-sm="bundle"]').click(); await s.page.waitForSelector('#bbSheet'); await sleep(300);
-    assert.strictEqual(await s.page.locator('#bbSheet [data-bb="add"]').isDisabled(), true); assert(/اختاري 2 منتجات/.test(await txt(s.page, '#bbSaving')));
-    const row = (name) => s.page.locator('#bbSheet .bb-row', { hasText: name }); await row('كريم مرطب').locator('[data-bb="inc"]').click(); await s.page.locator('#bbSheet .bb-row', { hasText: 'غسول' }).locator('[data-bb="inc"]').click(); await sleep(150);
-    assert.strictEqual((await s.page.locator('#bbTotal').textContent()).replace(/\D/g, ''), '14000'); await s.page.waitForFunction(() => /وفّري/.test(document.getElementById('bbSaving').textContent), null, { timeout: 3000 });
-    assert(/وفّري 1,400/.test(await txt(s.page, '#bbSaving')), await txt(s.page, '#bbSaving')); assert.strictEqual(await s.page.locator('#bbSheet [data-bb="add"]').isDisabled(), false);
-    await row('غسول').locator('[data-bb="inc"]').click(); await row('غسول').locator('[data-bb="inc"]').click(); await sleep(100); assert.strictEqual(await row('غسول').locator('[data-bb="inc"]').isDisabled(), true, 'الحد = المخزون 3');
-    await s.page.locator('#bbSheet [data-bb="add"]').click(); await sleep(900);
-    assert.deepStrictEqual(await s.page.evaluate(() => JSON.parse(JSON.stringify(cart))), { p1: 1, p2: 3 }); assert.strictEqual(await s.page.evaluate(() => appliedPromo && appliedPromo.code), 'BUNDLE10'); assert(await s.page.locator('#coDrawer.on').count() === 1, 'تفتح السلة الجانبية');
+  t('ابنِ بكجك محذوفة نهائياً: لا بطاقة بالرئيسية ولا عنصر بالقائمة ولا Smart.bundle، حتى لو بقي الحقل القديم بمستند الصيدلية', async () => {
+    const s = await open({ pharmacy: { bundleBuilder: { enabled: true, minItems: 2, couponCode: '' } } });
+    assert.strictEqual(await s.page.locator('#smEntries, .sm-entry, #smMenuBundle, #bbSheet').count(), 0);
+    assert.strictEqual(await s.page.evaluate(() => typeof (window.Smart || {}).bundle), 'undefined');
+    assert(!/ابنِ بكجك/.test(await s.page.evaluate(() => document.body.innerText)));
     assert.deepStrictEqual(s.errors, []); await s.close();
-  });
-  t('ابنِ بكجك: بلا كوبون = «بلا خصم إضافي»، وكوبون لا تنطبق شروطه يعرض رسالة السيرفر ولا يمنع الإضافة', async () => {
-    const a = await open({ pharmacy: { bundleBuilder: { enabled: true, minItems: 2, couponCode: '' } } }); await a.page.evaluate(() => Smart.bundle.open()); await a.page.waitForSelector('#bbSheet');
-    await a.page.locator('#bbSheet .bb-row').nth(0).locator('[data-bb="inc"]').click(); await a.page.locator('#bbSheet .bb-row').nth(1).locator('[data-bb="inc"]').click(); await sleep(200); assert(/بلا خصم إضافي/.test(await txt(a.page, '#bbSaving'))); await a.close();
-    const b = await open(); await b.page.evaluate(() => Smart.bundle.open()); await b.page.waitForSelector('#bbSheet'); await b.page.locator('#bbSheet .bb-row', { hasText: 'بنادول' }).locator('[data-bb="inc"]').click(); await b.page.locator('#bbSheet .bb-row', { hasText: 'معجون' }).locator('[data-bb="inc"]').click();
-    await b.page.waitForFunction(() => /الحد الأدنى/.test(document.getElementById('bbSaving').textContent), null, { timeout: 3000 }); await b.page.locator('#bbSheet [data-bb="add"]').click(); await sleep(900);
-    assert.deepStrictEqual(await b.page.evaluate(() => Object.keys(cart).sort()), ['p5', 'p6']); assert.strictEqual(await b.page.evaluate(() => appliedPromo), null); await b.close();
   });
   t('التوصيات: لا تظهر بلا إشارات، وتظهر بعد مشاهدة منتج من اهتماماتك الفعلية بلا تكرار المشاهد ولا ما بالسلة، و«يكمل طلبك» من السلة', async () => {
     const s = await open({ keepStorage: true }); assert.strictEqual(await s.page.locator('#smRecsHome').count(), 0, 'بلا بيانات = بلا قسم مزيّف');
@@ -95,9 +80,9 @@ let pass = 0, fail = 0; const tests = []; const t = (n, f) => tests.push([n, f])
     assert.strictEqual((await s.page.locator('#smPts').textContent()).trim(), '25'); const t1 = await txt(s.page, '#smLoyalty'); assert(/\+10 نقطة قيد الانتظار/.test(t1) && /عند 500 نقطة تحصلين على هدية/.test(t1) && /تُحتسب من طلباتكِ المسلَّمة/.test(t1), t1);
     await s.close(); const d = await open({ pharmacy: { loyalty: { enabled: false } } }); await d.page.evaluate(() => { showView('account'); }); await sleep(500); assert.strictEqual(await d.page.locator('#smLoyalty').count(), 0); await d.close();
   });
-  t('الموبايل 390px: بلا تمرير أفقي بابنِ بكجك ونتائجهما', async () => {
-    const s = await open({ viewport: { width: 390, height: 800 }, touch: true }); const ok = () => s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-    assert(await ok(), 'الرئيسية'); await s.page.keyboard.press('Escape'); await s.page.evaluate(() => Smart.bundle.open()); await s.page.waitForSelector('#bbSheet'); await sleep(300); assert(await ok(), 'بكج'); const f = await s.page.locator('#bbSheet .sh-apply').boundingBox(); assert(f.height >= 40); assert.deepStrictEqual(s.errors, []); await s.close();
+  t('الموبايل 390px: بلا تمرير أفقي بالرئيسية', async () => {
+    const s = await open({ viewport: { width: 390, height: 800 }, touch: true });
+    assert(await s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'الرئيسية'); assert.deepStrictEqual(s.errors, []); await s.close();
   });
 
   for (const [name, fn] of tests) { try { await fn(); pass++; console.log('PASS ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n   ' + (e && e.message ? e.message.split('\n')[0] : e)); } }

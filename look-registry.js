@@ -203,7 +203,9 @@
     ] },
     { id: 'motion', title: 'الحركة', icon: '✨', options: [
       { key: 'motion', label: 'مستوى الحركة', def: 'full', values: [
-        { v: 'full', l: 'كاملة', d: 'ظهور تدريجي وطيران للسلة' }, { v: 'subtle', l: 'هادئة' }, { v: 'off', l: 'بلا حركة' } ] }
+        { v: 'full', l: 'كاملة', d: 'ظهور تدريجي وطيران للسلة' }, { v: 'subtle', l: 'هادئة' }, { v: 'off', l: 'بلا حركة' } ] },
+      { key: 'smooth_ui', label: 'زر «سلاسة الموقع» للزبون', def: 'show', values: [
+        { v: 'show', l: 'ظاهر', d: 'يتحكم الزبون بالانتقالات الناعمة ويُحفظ اختياره' }, { v: 'hide', l: 'مخفي', d: 'تبقى السلاسة مفعّلة دون زر' } ] }
     ] }
   ];
 
@@ -512,12 +514,17 @@
 
   var SPLASH_STYLES = ['minimal', 'reveal', 'progress', 'gradient', 'product', 'geometric', 'app', 'pharmacy', 'off'];
   var SPLASH_ANIMS = ['fade', 'rise', 'zoom', 'pulse', 'none'];
+  var SPLASH_POS = ['center', 'top', 'bottom'];
+  var SPLASH_LOGO_R = ['auto', 'none', 'soft', 'round'];
   var SPLASH_COLORS = { bg: '#ffffff', primary: '#2f6b4f', motion: '#7fae93', text: '#1f2a24', bar: '#2f6b4f' };
   function normalizeSplash(c) {
     var o = { style: SPLASH_STYLES.indexOf(c.style) !== -1 ? c.style : 'minimal', anim: SPLASH_ANIMS.indexOf(c.anim) !== -1 ? c.anim : 'fade' };
     Object.keys(SPLASH_COLORS).forEach(function (k) { o[k] = /^#[0-9a-fA-F]{6}$/.test(c[k]) ? c[k] : SPLASH_COLORS[k]; });
     var ms = parseInt(c.ms, 10); o.ms = ms >= 0 && ms <= 4000 ? ms : 1500;
     o.logo = /^https:\/\/[^\s"'<>]{1,500}$/.test(c.logo || '') ? c.logo : '';
+    var lw = parseInt(c.logoW, 10); o.logoW = lw >= 40 && lw <= 240 ? lw : 0; // 0 = حجم تلقائي حسب التصميم
+    o.logoR = SPLASH_LOGO_R.indexOf(c.logoR) !== -1 ? c.logoR : 'auto';
+    o.pos = SPLASH_POS.indexOf(c.pos) !== -1 ? c.pos : 'center';
     return o;
   }
   function normalizeButtons(raw) {

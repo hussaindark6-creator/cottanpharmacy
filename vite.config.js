@@ -16,9 +16,9 @@ import { createHash } from 'crypto';
 // 🆕 المرحلة 3: ملفات السكربتات الكلاسيكية (بلا type="module") لا يضمّنها Vite ولا ينسخها إلى dist
 // تلقائياً عند البناء. هذه الإضافة تنسخها بعد البناء مع تطبيق نفس قيم "define" (استبدال نصي وقت
 // البناء)، حتى يعمل الموقع المنشور من dist بنفس سلوك التشغيل المحلي تماماً. لا تؤثر على npm run dev.
-const CLASSIC_SCRIPTS = ['app-config.js', 'splash.js', 'btn-look.js', 'dark-mode.js', 'design-system.js', 'hero-design.js', 'admin-studio-hero.js', 'script.js', 'motion.js', 'mx-studio.js', 'storefront.js', 'storefront-stubs.js', 'admin-stubs.js',
+const CLASSIC_SCRIPTS = ['app-config.js', 'splash.js', 'btn-look.js', 'dark-mode.js', 'smooth-mode.js', 'design-system.js', 'hero-design.js', 'admin-studio-hero.js', 'script.js', 'motion.js', 'mx-studio.js', 'storefront.js', 'storefront-stubs.js', 'admin-stubs.js',
   'admin-core.js', 'admin-products.js', 'admin-catalog-tools.js', 'admin-orders.js', 'admin-reports.js', 'admin-marketing.js', 'admin-settings.js',
-  'admin-page.js',
+  'admin-page.js', 'palettes.js',
   'delivery-zones.js', 'smart-search.js', 'stock-alerts.js', 'reorder.js',
   'platform-host.js', 'template-contract.js', 'template-engine.js', 'super-admin-templates.js', 'super-admin-onboarding.js',
   'image-compress.js', 'admin-inventory-badges.js', 'admin-calm.js', 'look-registry.js', 'design-schema.js', 'builder-core.js', 'design-renderer.js', 'design-cards.js', 'design-storefront.js', 'admin-product-shapes.js', 'admin-studio.js',

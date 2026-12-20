@@ -571,6 +571,10 @@ function harmonizeSecondary(primaryHex, secondaryHex) {
   if (hd < 22 && Math.abs(p.l - q.l) < 0.18) q.l = p.l > 0.5 ? Math.max(0.28, p.l - 0.28) : Math.min(0.72, p.l + 0.28);
   return hslToHex(q.h, q.s, q.l);
 }
+// لون النص فوق خلفية ملوّنة: يُختار بالتباين الفعلي (WCAG) بين الداكن والأبيض بدل عتبة سطوع تقريبية (كانت تعطي أبيض على ألوان فاتحة متوسطة بتباين ~2)
+function thRelLum(hex) { const c = thHexToRgb(hex).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function thContrast(a, b) { const x = thRelLum(a), y = thRelLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function thOnColor(bgHex) { return thContrast('#1F2937', bgHex) >= thContrast('#FFFFFF', bgHex) ? '#1F2937' : '#FFFFFF'; }
 const THEME_MANAGED_VARS = ['--paper','--card','--media','--img-blend','--img-radius','--img-bg','--img-inset','--ink','--text','--text-soft','--accent-2','--on-accent','--on-accent-2','--name-color'];
 function computeThemeTokens(profile) {
   const v = {};
@@ -595,15 +599,15 @@ function computeThemeTokens(profile) {
   }
   const txt = txtIn || (lumOf(cardEff) < 0.45 ? '#F3F4F6' : '');
   if (txt) { v['--ink'] = txt; v['--text'] = txt; v['--text-soft'] = thMix(txt, cardEff, 0.4); }
-  if (prim) v['--on-accent'] = lumOf(prim) > 0.72 ? '#1F2937' : '#FFFFFF';
+  if (prim) v['--on-accent'] = thOnColor(prim);
   if (sec) {
     const fixed = prim ? harmonizeSecondary(prim, sec) : sec;
     v['--accent-2'] = fixed;
-    v['--on-accent-2'] = lumOf(fixed) > 0.62 ? '#1F2937' : '#FFFFFF';
-    // اسم المنتج بالثانوي: نقرّبه تدريجياً من لون النص إلى أن يصير التباين مع البطاقة مقروءاً (فرق إضاءة ≥ 0.42)
+    v['--on-accent-2'] = thOnColor(fixed);
+    // اسم المنتج بالثانوي: نقرّبه تدريجياً من لون النص إلى أن يبلغ تباينه مع البطاقة 4.5:1 (WCAG) بدل فرق إضاءة تقريبي
     const base = txt || (lumOf(cardEff) < 0.45 ? '#F3F4F6' : '#1F2937');
     let nameC = fixed;
-    for (let t = 0; t <= 1.001 && Math.abs(lumOf(nameC) - lumOf(cardEff)) < 0.42; t += 0.1) nameC = thMix(fixed, base, t);
+    for (let t = 0; t <= 1.001 && thContrast(nameC, cardEff) < 4.5; t += 0.1) nameC = thMix(fixed, base, t);
     v['--name-color'] = nameC;
   }
   return v;
@@ -629,6 +633,7 @@ function applyLook(rawLook) {
   const look = L.normalizeLook(rawLook);
   if (window.BtnLook) window.BtnLook.apply(look.btns);
   if (window.DarkMode && document.body) window.DarkMode.apply(look);
+  if (window.SmoothMode) window.SmoothMode.apply(look);
   if (window.Splash && !window.__LOOK_PREVIEW && !document.documentElement.classList.contains('ds-ready')) window.Splash.apply(document.getElementById('dsLoader'), look.splash);
   const root = document.documentElement;
   Object.keys(look).forEach(k => root.setAttribute('data-lk-' + k.replace(/_/g, '-'), look[k]));

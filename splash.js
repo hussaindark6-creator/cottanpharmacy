@@ -3,6 +3,8 @@
   'use strict';
   var CSS = '.spx{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg)!important;color:var(--tx);overflow:hidden;position:relative;text-align:center}' +
     '#dsLoader.spx{position:fixed}.spx-logo{width:88px;height:88px;border-radius:26px;background:var(--pr);color:var(--bg);display:grid;place-items:center;font:900 36px sans-serif;overflow:hidden;z-index:1}.spx-logo img{width:100%;height:100%;object-fit:cover}' +
+    '.spx .spx-logo.has-img{display:block!important;width:var(--lw,96px)!important;height:auto!important;min-height:0!important;background:transparent!important;border-radius:var(--lr,0)!important;box-shadow:none!important;overflow:hidden}.spx .spx-logo.has-img:before{display:none!important}.spx .spx-logo.has-img img{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain}' +
+    '.spx-pos-top{justify-content:flex-start!important;padding-top:12%}.spx-pos-bottom{justify-content:flex-end!important;padding-bottom:12%}' +
     '.spx-name{font-weight:900;font-size:20px;z-index:1}.spx-bar{width:160px;height:4px;border-radius:4px;background:color-mix(in srgb,var(--br) 20%,transparent);overflow:hidden;z-index:1}.spx-bar:after{content:"";display:block;height:100%;background:var(--br);animation:spxBar var(--ms) ease-out both}' +
     '.spx-deco{position:absolute;inset:0;pointer-events:none}.spx-deco i{position:absolute;display:none}' +
     '.spx-minimal .spx-logo,.spx-minimal .spx-bar{display:none}.spx-minimal .spx-name{font-size:30px;font-weight:300;letter-spacing:.04em}' +
@@ -24,13 +26,21 @@
     if (c.style === 'off') { el.style.display = 'none'; return; }
     if (!document.getElementById('spxCss')) { var s = document.createElement('style'); s.id = 'spxCss'; s.textContent = CSS; document.head.appendChild(s); }
     el.style.display = '';
-    el.className = 'spx spx-' + c.style + ' spx-a-' + c.anim;
-    [['--bg', c.bg], ['--pr', c.primary], ['--mo', c.motion], ['--tx', c.text], ['--br', c.bar], ['--ms', (c.ms || 300) + 'ms']].forEach(function (v) { el.style.setProperty(v[0], v[1]); });
+    el.className = 'spx spx-' + c.style + ' spx-a-' + c.anim + ' spx-pos-' + (c.pos || 'center');
+    var hasImg = /^https:\/\//.test(logo);
+    var lw = c.logoW || (c.style === 'app' ? 120 : c.style === 'reveal' ? 110 : 96);
+    var lr = { none: '0', soft: '18px', round: '50%' }[c.logoR] || (c.style === 'app' ? '28px' : '0');
+    [['--bg', c.bg], ['--pr', c.primary], ['--mo', c.motion], ['--tx', c.text], ['--br', c.bar], ['--ms', (c.ms || 300) + 'ms'], ['--lw', lw + 'px'], ['--lr', lr]].forEach(function (v) { el.style.setProperty(v[0], v[1]); });
     el.innerHTML = '<div class="spx-deco"><i></i><i></i></div><div class="spx-logo"></div><div class="spx-name"></div><div class="spx-bar"></div>';
     el.querySelector('.spx-name').textContent = name;
     var box = el.querySelector('.spx-logo');
-    if (/^https:\/\//.test(logo)) { var im = document.createElement('img'); im.alt = ''; im.src = logo; box.appendChild(im); }
-    else box.textContent = String(name).replace(/^صيدلية\s*(ال)?/, '').charAt(0);
+    var letter = String(name).replace(/^صيدلية\s*(ال)?/, '').charAt(0);
+    if (hasImg) {
+      var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.draggable = false;
+      // إن تعذّر تحميل الصورة نرجع للحرف الأول بدل مربع فارغ
+      im.onerror = function () { box.className = 'spx-logo'; box.textContent = letter; };
+      box.className = 'spx-logo has-img'; box.appendChild(im); im.src = logo;
+    } else box.textContent = letter;
   }
   window.Splash = { apply: apply };
 })();

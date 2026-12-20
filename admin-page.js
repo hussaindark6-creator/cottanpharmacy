@@ -683,36 +683,31 @@
       previewTheme();
     }
 
-    // 🎨 تنسيقات جاهزة: ألوان مدروسة لتتناسق ولا يطغى لون على آخر
-    const PALETTE_PRESETS = [
-      { name: 'زمرد وذهب',    p: '#1F5D46', s: '#C9A24B', bg: '#F4F1EA' },
-      { name: 'كحلي وشامبين', p: '#1E3A5F', s: '#B8924F', bg: '#F5F2EC' },
-      { name: 'وردي وذهب',    p: '#C2456B', s: '#C99532', bg: '#FFF6F8' },
-      { name: 'تيل ومرجان',   p: '#0F766E', s: '#E0714F', bg: '#F2F8F7' },
-      { name: 'عنابي وذهب',   p: '#7A1F3D', s: '#C9A24B', bg: '#FBF5F2' },
-      { name: 'بنفسجي وذهب',  p: '#5B3A8E', s: '#C9972F', bg: '#F6F2FA' },
-      { name: 'زيتوني وبرونز', p: '#4F6B3A', s: '#A8703F', bg: '#F6F3EA' },
-      { name: 'أزرق وفضي',    p: '#1D6FA3', s: '#64748B', bg: '#F1F6FA' },
-      { name: 'ليلي أخضر وذهب', p: '#C9A24B', s: '#E7D7A8', bg: '#14211C' },
-      { name: 'ليلي كحلي',     p: '#5AA9E6', s: '#F2C078', bg: '#0F1B2D' }
-    ];
+    // 🎨 مكتبة اللوحات الجاهزة (palettes.js): لوحة كاملة بضغطة واحدة (الأساسي، الثانوي، الخلفية، البطاقات، النص) ثم تعديل يدوي لأي لون.
+    // بقية الرموز (الحدود، النص الثانوي، الأسطح، حالات hover، لون النص فوق الزر) يشتقها محرك الثيم من هذه الخمسة، وتباينها مفحوص بالاختبارات.
+    let paletteFilter = 'all', paletteActive = '';
+    function paletteMatches(x) { return paletteFilter === 'all' || (paletteFilter === 'light' && !x.dark) || (paletteFilter === 'dark' && x.dark) || x.group === paletteFilter; }
     function renderPalettePresets() {
-      const g = document.getElementById('palettePresetGrid');
-      if (!g) return;
-      g.innerHTML = PALETTE_PRESETS.map((x, i) => `
-        <button type="button" onclick="applyPalettePreset(${i})" style="display:flex; align-items:center; gap:8px; padding:8px; border-radius:12px; border:1px solid #E5E7EB; background:${x.bg}; cursor:pointer; text-align:start;">
-          <span style="display:flex; flex-shrink:0;"><span style="width:22px; height:22px; border-radius:50%; background:${x.p}; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.15);"></span><span style="width:22px; height:22px; border-radius:50%; background:${x.s}; border:2px solid #fff; margin-inline-start:-8px; box-shadow:0 0 0 1px rgba(0,0,0,.15);"></span></span>
-          <span style="font-size:11.5px; font-weight:800; color:${thHexLum(x.bg) < 0.45 ? '#F3F4F6' : '#1F2937'};">${x.name}</span>
+      const g = document.getElementById('palettePresetGrid'), P = window.Palettes;
+      if (!g || !P) return;
+      const chips = [['all', 'الكل'], ['light', 'فاتحة'], ['dark', 'داكنة']].concat(Object.keys(P.groups).filter(k => k !== 'dark').map(k => [k, P.groups[k]]));
+      const fh = document.getElementById('paletteFilters');
+      if (fh) fh.innerHTML = chips.map(c => `<button type="button" class="tc-auto" data-pf="${c[0]}" style="${paletteFilter === c[0] ? 'background:var(--accent,#E85D8A); color:#fff;' : ''}" onclick="setPaletteFilter('${c[0]}')">${c[1]}</button>`).join('');
+      g.innerHTML = P.list.filter(paletteMatches).map(x => `
+        <button type="button" onclick="applyPalettePreset('${x.id}')" aria-label="تطبيق لوحة ${x.name}" aria-pressed="${paletteActive === x.id}" style="display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:12px; border:2px solid ${paletteActive === x.id ? x.p : '#E5E7EB'}; background:${x.bg}; cursor:pointer; text-align:start;">
+          <span style="display:flex;"><span style="width:20px; height:20px; border-radius:50%; background:${x.p}; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.15);"></span><span style="width:20px; height:20px; border-radius:50%; background:${x.s}; border:2px solid #fff; margin-inline-start:-6px; box-shadow:0 0 0 1px rgba(0,0,0,.15);"></span><span style="width:20px; height:20px; border-radius:50%; background:${x.card}; border:2px solid #fff; margin-inline-start:-6px; box-shadow:0 0 0 1px rgba(0,0,0,.25);"></span><span style="width:20px; height:20px; border-radius:50%; background:${x.text}; border:2px solid #fff; margin-inline-start:-6px; box-shadow:0 0 0 1px rgba(0,0,0,.15);"></span></span>
+          <span style="font-size:11.5px; font-weight:800; color:${x.text};">${x.name}</span>
         </button>`).join('');
     }
+    function setPaletteFilter(f) { paletteFilter = f; renderPalettePresets(); }
     function thHexLum(h) { return (0.299*parseInt(h.slice(1,3),16) + 0.587*parseInt(h.slice(3,5),16) + 0.114*parseInt(h.slice(5,7),16)) / 255; }
-    function applyPalettePreset(i) {
-      const x = PALETTE_PRESETS[i]; if (!x) return;
+    function applyPalettePreset(id) {
+      const x = window.Palettes && window.Palettes.byId(id); if (!x) return;
+      paletteActive = x.id;
       document.getElementById('adminPrimaryColorPicker').value = x.p;
       renderColorSwatchGrid();
-      document.getElementById(THEME_OPTS.sec.val).value = x.s; document.getElementById(THEME_OPTS.sec.pick).value = x.s;
-      document.getElementById(THEME_OPTS.bg.val).value = x.bg; document.getElementById(THEME_OPTS.bg.pick).value = x.bg;
-      setThemeOpt('card', ''); setThemeOpt('text', '');
+      setThemeOpt('sec', x.s); setThemeOpt('bg', x.bg); setThemeOpt('card', x.card); setThemeOpt('text', x.text);
+      renderPalettePresets();
     }
     function loadThemeColorInputs(p) {
       if (p.primaryColor) document.getElementById('adminPrimaryColorPicker').value = p.primaryColor;
@@ -742,10 +737,7 @@
           if (document.getElementById('adminDeliveryExpress')) document.getElementById('adminDeliveryExpress').value = p.deliveryFeeExpress || 8000;
           if (document.getElementById('adminDeliveryZones')) document.getElementById('adminDeliveryZones').value = (Array.isArray(p.deliveryZones) ? p.deliveryZones : []).map(z => `${z.name} : ${z.fee}`).join('\n');
           if (document.getElementById('adminFreeDeliveryThreshold')) document.getElementById('adminFreeDeliveryThreshold').value = Number(p.freeDeliveryThreshold || 0);
-      { const bb = p.bundleBuilder || {}, lo = p.loyalty || {}, g = (id) => document.getElementById(id);
-        if (g('adminBundleEnabled')) g('adminBundleEnabled').checked = bb.enabled !== false;
-        if (g('adminBundleMin')) g('adminBundleMin').value = Math.max(2, Number(bb.minItems) || 2);
-        if (g('adminBundleCoupon')) g('adminBundleCoupon').value = bb.couponCode || '';
+      { const lo = p.loyalty || {}, g = (id) => document.getElementById(id);
         if (g('adminLoyaltyEnabled')) g('adminLoyaltyEnabled').checked = lo.enabled === true;
         if (g('adminLoyaltySpend')) g('adminLoyaltySpend').value = Math.max(100, Number(lo.spendPerPoint) || 1000);
         if (g('adminLoyaltyReward')) g('adminLoyaltyReward').value = lo.rewardText || ''; }
@@ -759,15 +751,6 @@
           if (document.getElementById('adminPharmacistTitleInput')) document.getElementById('adminPharmacistTitleInput').value = p.pharmacistCtaTitle || '';
           if (document.getElementById('adminPharmacistDescInput')) document.getElementById('adminPharmacistDescInput').value = p.pharmacistCtaDesc || '';
           
-          // 🌸 (بُسِّط) ملء إعدادات واجهة شاشة التحميل الأولية — صورة ونصوص فقط
-          if (document.getElementById('adminLoaderTitleInput')) document.getElementById('adminLoaderTitleInput').value = p.loaderTitle || 'جاري تحميل الموقع';
-          if (document.getElementById('adminLoaderSubInput')) document.getElementById('adminLoaderSubInput').value = p.loaderSubText || 'انتظر لحظة من فضلك ..';
-          if (p.loaderImgUrl) {
-            document.getElementById('adminLoaderImgInput').value = p.loaderImgUrl;
-            document.getElementById('adminLoaderImgPreviewEl').src = p.loaderImgUrl;
-            document.getElementById('adminLoaderImgPreviewBox').style.display = 'flex';
-          }
-
           if (p.logoUrl) {
             document.getElementById('adminPharmacyLogoInput').value = p.logoUrl;
             document.getElementById('adminPharmacyLogoPreviewEl').src = p.logoUrl;
@@ -811,12 +794,7 @@
       }
       const freeDeliveryThreshold = Math.max(0, Number(document.getElementById('adminFreeDeliveryThreshold')?.value || 0));
       const lowStockThreshold = Math.max(0, Number(document.getElementById('adminLowStockThreshold')?.value ?? 5));
-      // 🎁 ابنِ بكجك + ⭐ الولاء: حقول اختيارية تُضاف على مستند الصيدلية (لا ترحيل: غيابها = الافتراضي)، وتُظهر فقط ما حدّده المدير
-      const bundleBuilder = {
-        enabled: document.getElementById('adminBundleEnabled') ? document.getElementById('adminBundleEnabled').checked : true,
-        minItems: Math.max(2, Math.min(10, Math.round(Number(document.getElementById('adminBundleMin')?.value || 2)))),
-        couponCode: String(document.getElementById('adminBundleCoupon')?.value || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30)
-      };
+      // ⭐ الولاء: حقول اختيارية تُضاف على مستند الصيدلية (لا ترحيل: غيابها = الافتراضي)، وتُظهر فقط ما حدّده المدير
       const loyalty = {
         enabled: !!document.getElementById('adminLoyaltyEnabled')?.checked,
         spendPerPoint: Math.max(100, Math.round(Number(document.getElementById('adminLoyaltySpend')?.value || 1000))),
@@ -833,16 +811,6 @@
       const pharmacistCtaTitle = document.getElementById('adminPharmacistTitleInput').value.trim();
       const pharmacistCtaDesc = document.getElementById('adminPharmacistDescInput').value.trim();
 
-      // إعدادات شاشة التحميل المخصصة — (بُسِّطت) صورة وعنوان ونص فقط الآن
-      const loaderImgUrl = sanitizeUrl(document.getElementById('adminLoaderImgInput')?.value.trim() || '');
-      const loaderTitle = document.getElementById('adminLoaderTitleInput')?.value.trim() || 'جاري تحميل الموقع';
-      const loaderSubText = document.getElementById('adminLoaderSubInput')?.value.trim() || 'انتظر لحظة من فضلك ..';
-
-      // 🗑️ (بطلبك — "احذف الصورة القديمة حتى ما تظهر بالخطأ") نأخذ الصورة القديمة من
-      // النسخة المتزامنة بالذاكرة (pharmacyProfile، محدَّثة أصلاً عبر onSnapshot — صفر
-      // قراءات إضافية)، ونحذفها فعلياً من R2 بعد نجاح الحفظ إن اختلفت عن الصورة الجديدة.
-      const oldLoaderImgUrl = pharmacyProfile ? pharmacyProfile.loaderImgUrl : null;
-
       try {
         await dbPaths.pharmacyDoc().set({
           name: sanitizeText(name),
@@ -858,7 +826,6 @@
           deliveryFeeExpress,
           deliveryZones,
           freeDeliveryThreshold,
-          bundleBuilder,
           loyalty,
           lowStockThreshold,
           bannerImgUrl,
@@ -870,20 +837,11 @@
           showPharmacistBanner,
           pharmacistCtaTitle: sanitizeText(pharmacistCtaTitle),
           pharmacistCtaDesc: sanitizeText(pharmacistCtaDesc),
-          loaderImgUrl,
-          loaderTitle: sanitizeText(loaderTitle),
-          loaderSubText: sanitizeText(loaderSubText),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
         refreshStorefrontCache(); // 🛍️ لقطة المتجر للزوار (الاسم، الشعار، التوصيل، البنر...)
 
-        // 🗑️ حذف صورة شاشة التحميل القديمة فعلياً من R2 إن استُبدلت بأخرى جديدة، حتى لا
-        // تبقى محفوظة (وقد تظهر بالخطأ لاحقاً لو أُعيد استخدام رابطها بأي شكل).
-        if (oldLoaderImgUrl && loaderImgUrl && oldLoaderImgUrl !== loaderImgUrl) {
-          deleteOrphanImageFromR2(oldLoaderImgUrl);
-        }
-
-        showToast('تم حفظ وتطبيق الهوية وشاشة التحميل سحابياً! ✨');
+        showToast('تم حفظ وتطبيق الهوية سحابياً! ✨');
       } catch (err) {
         showToast(`خطأ: ${err.message}`);
       }

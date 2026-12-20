@@ -1,9 +1,8 @@
 /* ==========================================================================
    smart.js — الميزات الذكية الخاصة بالصيدلية (المرحلة 4) — سكربت كلاسيكي بعد shopping.js و checkout.js
-   • ابنِ بكجك: اختيار منتجات + مجموع حيّ + خصم حقيقي يُتحقَّق منه بالووركر عبر كود الكوبون الذي يحدده المدير (إن وُجد) + إضافة للسلة.
    • توصيات «قد يعجبك أيضاً» و«يكمل طلبك»: من بيانات الزبون الفعلية (سلة/مفضلة/مشاهدات) وبيانات المنتجات فقط، وتختفي إن لم توجد إشارات.
    • نقاط الولاء: بنية سياسة يحدّدها المدير، والنقاط تُحسب من طلبات الزبون المؤكَّدة (تم التسليم) فقط.
-   واجهة عامة: window.Smart = { bundle:{open}, recs:{list}, loyalty:{policy,summary} }
+   واجهة عامة: window.Smart = { recs:{list}, loyalty:{policy,summary}, stockSubs }
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -39,69 +38,6 @@
     doc.addEventListener('keydown', onKey, true); el.__close = close; el.addEventListener('click', function (e) { if (e.target === el) close(); });
     return el;
   }
-
-  /* ======================= 2) ابنِ بكجك ======================= */
-  function bbCfg() { var c = prof().bundleBuilder || {}; return { enabled: c.enabled !== false, min: Math.max(2, Math.min(10, Number(c.minItems) || 2)), code: String(c.couponCode || '').trim().toUpperCase() }; }
-  Smart.bundle = {
-    enabled: function () { return bbCfg().enabled && live().filter(inStock).length >= 2; },
-    open: function () {
-      var cfg = bbCfg(), sel = {}, group = '', quoteT = 0, quote = null, quoteFor = -1;
-      var usedCats = cats().filter(function (c) { return live().filter(inStock).filter(function (p) { return p.category === c.id; }).length >= 1; });
-      var el = sheet('bbSheet', 'ابنِ بكجك');
-      function count() { return Object.keys(sel).reduce(function (a, id) { return a + sel[id]; }, 0); }
-      function subtotal() { return Object.keys(sel).reduce(function (a, id) { var p = byId(id); return a + (p ? (Number(p.price) || 0) * sel[id] : 0); }, 0); }
-      function maxQty(p) { var s = stockOf(p); return s === null ? 5 : Math.min(5, s); }
-      function listHtml() {
-        var L = live().filter(inStock).filter(function (p) { return !group || p.category === group; }).slice(0, 60);
-        if (!L.length) return '<div class="sh-empty">لا توجد منتجات متوفرة بهذا القسم.</div>';
-        return L.map(function (p) {
-          var q = sel[p.id] || 0, im = img(p);
-          return '<div class="bb-row' + (q ? ' on' : '') + '"><span class="sh-th">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy">' : '📦') + '</span><span class="sh-tx"><b>' + esc(p.name) + '</b><small>' + esc(p.brand || '') + ' · <span class="mono">' + money(p.price) + '</span></small></span>' +
-            (q ? '<span class="bb-step"><button type="button" aria-label="إنقاص" data-bb="dec" data-v="' + esc(p.id) + '">−</button><b class="mono" aria-live="polite">' + q + '</b><button type="button" aria-label="زيادة" data-bb="inc" data-v="' + esc(p.id) + '"' + (q >= maxQty(p) ? ' disabled' : '') + '>+</button></span>' : '<button type="button" class="bb-add" data-bb="inc" data-v="' + esc(p.id) + '">أضيفي</button>') + '</div>';
-        }).join('');
-      }
-      function savingHtml() {
-        if (count() < cfg.min) return '<small>اختاري ' + (cfg.min - count()) + ' ' + (cfg.min - count() === 1 ? 'منتجاً' : 'منتجات') + ' إضافياً على الأقل</small>';
-        if (!cfg.code) return '<small>بلا خصم إضافي حالياً</small>';
-        if (quote && quoteFor === subtotal()) return quote.ok ? '<small class="sh-ok">🎉 وفّري ' + money(quote.discount) + ' بكود ' + esc(cfg.code) + '</small>' : '<small class="sh-no">' + esc(quote.msg) + '</small>';
-        return '<small>جاري التحقق من الخصم...</small>';
-      }
-      function requote() {
-        clearTimeout(quoteT); if (!cfg.code || count() < cfg.min) return; var sub = subtotal(); if (quote && quoteFor === sub) return;
-        quoteT = setTimeout(function () {
-          fetch(root.WORKER_API_BASE + '/api/coupons/validate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pharmacy-Id': root.currentPharmacyId }, body: JSON.stringify({ code: cfg.code, subtotal: sub }) })
-            .then(function (r) { return r.json().catch(function () { return {}; }); })
-            .then(function (d) { if (sub !== subtotal()) return; quoteFor = sub; quote = d && d.success ? { ok: true, discount: Number(d.discountAmount || 0) } : { ok: false, msg: (d && d.message) || 'الخصم غير متاح لهذا البكج' }; var s = $('bbSaving'); if (s) s.innerHTML = savingHtml(); })
-            .catch(function () { quoteFor = sub; quote = { ok: false, msg: 'تعذر التحقق من الخصم الآن' }; var s = $('bbSaving'); if (s) s.innerHTML = savingHtml(); });
-        }, 380);
-      }
-      function foot() {
-        var n = count(), ok = n >= cfg.min;
-        return '<div class="bb-tray"><div><b class="mono">' + n + '</b> منتج · <b class="mono" id="bbTotal">' + money(subtotal()) + '</b><div id="bbSaving">' + savingHtml() + '</div></div></div><button type="button" class="sh-apply" data-bb="add"' + (ok ? '' : ' disabled') + '>أضيفي البكج للسلة</button>';
-      }
-      function draw(keepList) {
-        if (!keepList) {
-          el.innerHTML = '<div class="sh-sheet-card"><div class="sh-sheet-head"><button type="button" class="sh-x" data-bb="close" aria-label="إغلاق">✕</button><h3>🎁 ابنِ بكجك</h3></div><div class="sm-opts bb-groups"><button type="button" class="sh-pill sm-opt' + (!group ? ' on' : '') + '" data-bb="grp" data-v="">الكل</button>' + usedCats.map(function (c) { return '<button type="button" class="sh-pill sm-opt' + (group === c.id ? ' on' : '') + '" data-bb="grp" data-v="' + esc(c.id) + '">' + esc(c.label) + '</button>'; }).join('') + '</div><div class="sh-sheet-body bb-list" id="bbList"></div><div class="sh-sheet-foot" id="bbFoot"></div></div>';
-        }
-        var l = $('bbList'), st = l ? l.scrollTop : 0; if (l) { l.innerHTML = listHtml(); l.scrollTop = st; } var f = $('bbFoot'); if (f) f.innerHTML = foot(); requote();
-      }
-      el.addEventListener('click', function (e) {
-        var b = e.target.closest && e.target.closest('[data-bb]'); if (!b) return; var a = b.getAttribute('data-bb'), id = b.getAttribute('data-v');
-        if (a === 'close') el.__close();
-        else if (a === 'grp') { group = id; draw(false); }
-        else if (a === 'inc') { var p = byId(id); if (!p) return; if ((sel[id] || 0) < maxQty(p)) sel[id] = (sel[id] || 0) + 1; else toast('هذه أقصى كمية متاحة'); draw(true); }
-        else if (a === 'dec') { sel[id] = (sel[id] || 0) - 1; if (sel[id] <= 0) delete sel[id]; draw(true); }
-        else if (a === 'add') {
-          if (count() < cfg.min) return; var added = 0;
-          Object.keys(sel).forEach(function (pid) { if (typeof root.addToCart === 'function') { root.addToCart(pid, true, sel[pid]); added += sel[pid]; } });
-          if (cfg.code && typeof appliedPromo !== 'undefined' && !appliedPromo && typeof root.applyPromoCode === 'function') root.applyPromoCode(cfg.code);
-          else toast('أُضيف البكج (' + added + ' منتجات) للسلة ✓');
-          el.__close(); if (root.CartUI && root.CartUI.open) setTimeout(function () { root.CartUI.open(); }, 120);
-        }
-      });
-      draw(false);
-    }
-  };
 
   /* ======================= 3) توصيات من بيانات الزبون الفعلية ======================= */
   Smart.recs = {
@@ -174,26 +110,6 @@
       '<p class="sm-loyal-rule">كل ' + money(pl.spendPerPoint) + ' من مشترياتكِ المسلَّمة = نقطة واحدة.</p>' + (pl.rewardText ? '<p class="sm-loyal-rw">🎁 ' + esc(pl.rewardText) + '</p>' : '');
   }
 
-  /* ======================= 5) نقاط الدخول (الرئيسية + القائمة) ======================= */
-  function mountEntries() {
-    var home = $('view-home'), el = $('smEntries');
-    var showB = Smart.bundle.enabled();
-    if (home && showB) {
-      if (!el) {
-        el = doc.createElement('div'); el.id = 'smEntries'; el.className = 'sm-entries';
-        var anchor = home.querySelector('[data-home-section="categories"]'); if (anchor && anchor.parentNode === home) home.insertBefore(el, anchor.nextSibling); else home.appendChild(el);
-        el.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sm]'); if (!b) return; var a = b.getAttribute('data-sm'); if (a === 'bundle') Smart.bundle.open(); });
-      }
-      var html = (showB ? '<button type="button" class="sm-entry" data-sm="bundle"><span aria-hidden="true">🎁</span><b>ابنِ بكجك</b><small>اختاري منتجاتك واطلبيها معاً' + (bbCfg().code ? ' بخصم' : '') + '</small></button>' : '');
-      if (el.getAttribute('data-h') !== html) { el.setAttribute('data-h', html); el.innerHTML = html; }
-    } else if (el) el.remove();
-    var menu = doc.querySelector('.menu-links'); if (menu && !$('smMenuBundle') && live().length) {
-      var mk = function (id, ic, label, fn) { var b = doc.createElement('button'); b.className = 'menu-link'; b.id = id; b.type = 'button'; b.innerHTML = '<span aria-hidden="true" style="width:22px;text-align:center">' + ic + '</span> ' + label; b.addEventListener('click', function () { if (typeof root.closeMenu === 'function') root.closeMenu(); fn(); }); return b; };
-      var ref = $('drawerConsultBtn') || menu.firstChild; menu.insertBefore(mk('smMenuBundle', '🎁', 'ابنِ بكجك', function () { Smart.bundle.open(); }), ref);
-    }
-    var mb = $('smMenuBundle'); if (mb) mb.style.display = Smart.bundle.enabled() ? '' : 'none';
-  }
-
   /* ======================= 6) تحسين «أبلغيني عند التوفر» (واجهة فقط؛ الووركر كما هو) ======================= */
   // يُنادى من stock-alerts.js عند نجاح التسجيل: نتذكّر الطلب بجهاز الزبون كي لا يُسأل مرة ثانية ونُظهر حالته
   Smart.stockSubs = {
@@ -212,11 +128,11 @@
 
   /* ---------- تحديث دوري خفيف (بعد وصول الكتالوج/تبدّل الصفحات) ---------- */
   var rt = 0;
-  function refresh() { try { mountEntries(); mountRecs(); mountCartRecs(); mountLoyalty(); markStockButtons(); } catch (e) { console.warn('[Smart]', e); } }
+  function refresh() { try { mountRecs(); mountCartRecs(); mountLoyalty(); markStockButtons(); } catch (e) { console.warn('[Smart]', e); } }
   function later() { clearTimeout(rt); rt = setTimeout(refresh, 180); }
   function init() {
     refresh();
-    new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1 && n.id !== 'smEntries' && (n.id || '').indexOf('smCartRecs') !== 0 && !(n.classList && n.classList.contains('sm-recs'))) { if (n.querySelector && (n.matches('.product-card') || n.querySelector('.product-card, .cart-item, .order-card') || n.id === 'coDrawer')) { later(); return; } } } }).observe(doc.body, { childList: true, subtree: true });
+    new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1 && (n.id || '').indexOf('smCartRecs') !== 0 && !(n.classList && n.classList.contains('sm-recs'))) { if (n.querySelector && (n.matches('.product-card') || n.querySelector('.product-card, .cart-item, .order-card') || n.id === 'coDrawer')) { later(); return; } } } }).observe(doc.body, { childList: true, subtree: true });
     var vs = doc.querySelectorAll('.view'); for (var k = 0; k < vs.length; k++) new MutationObserver(function (ms) { if (ms[0].target.classList.contains('active')) later(); }).observe(vs[k], { attributes: true, attributeFilter: ['class'] });
     doc.addEventListener('mo:cart-count', later); doc.addEventListener('mo:cart-add', later);
   }

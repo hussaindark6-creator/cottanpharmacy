@@ -81,7 +81,7 @@
     var sig = list.map(function (p) { return p.id; }).join(',');
     if (!el) {
       el = doc.createElement('section'); el.id = 'rtAlerts'; el.className = 'rt-alerts'; el.setAttribute('aria-label', 'منتجات طلبتِ الإشعار بتوفرها');
-      var anchor = $('smEntries') || home.querySelector('[data-home-section="categories"]'); if (anchor && anchor.parentNode === home) home.insertBefore(el, anchor); else home.insertBefore(el, home.firstChild);
+      var anchor = home.querySelector('[data-home-section="categories"]'); if (anchor && anchor.parentNode === home) home.insertBefore(el, anchor); else home.insertBefore(el, home.firstChild);
       el.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-rt]'); if (!b) return; var a = b.getAttribute('data-rt'), id = b.getAttribute('data-id');
         if (a === 'ialert-add') { if (typeof root.addToCart === 'function') root.addToCart(id); dropSub(id); refreshAll(true); }
@@ -107,7 +107,7 @@
     var list = Retain.offers(6), sig = list.map(function (p) { return p.id + ':' + p.price; }).join(',');
     if (!list.length) { if (el) el.remove(); return; }
     if (el && el.getAttribute('data-sig') === sig) return;
-    if (!el) { el = doc.createElement('section'); el.id = 'rtOffers'; el.className = 'rt-offers'; var anchor = $('smRecsHome') || $('smEntries'); if (anchor && anchor.parentNode === home) home.insertBefore(el, anchor.nextSibling); else home.appendChild(el); }
+    if (!el) { el = doc.createElement('section'); el.id = 'rtOffers'; el.className = 'rt-offers'; var anchor = $('smRecsHome'); if (anchor && anchor.parentNode === home) home.insertBefore(el, anchor.nextSibling); else home.appendChild(el); }
     el.setAttribute('data-sig', sig);
     el.innerHTML = '<div class="section-head"><h2>عروض على ما يهمّك</h2></div><p class="rt-note">منتجات عليها خصم فعلي من ماركات وأقسام اهتممتِ بها.</p><div class="product-grid sh-rail" id="rtOffersGrid"></div>';
     if (typeof root.renderProductGrid === 'function') root.renderProductGrid('rtOffersGrid', list);
@@ -177,22 +177,15 @@
     if (b && has && !ex) { var s = doc.createElement('button'); s.type = 'button'; s.id = 'rtShareCart'; s.className = 'rt-link'; s.textContent = '🔗 شاركي سلتك'; s.addEventListener('click', Retain.share.cart); b.parentNode.insertBefore(s, b.nextSibling); } else if (ex && !has) ex.remove();
     // تفاصيل بكج المتجر
     var add = $('bundleDetailAddBtn'), bx = $('rtBundleShare'); if (add && add.parentNode && !bx) { var t = doc.createElement('button'); t.type = 'button'; t.id = 'rtBundleShare'; t.className = 'rt-link'; t.textContent = '🔗 شاركي هذا البكج'; t.addEventListener('click', function () { var m = /addBundleToCart\('([^']+)'\)/.exec(add.getAttribute('onclick') || ''); if (m) { var o = {}; o['bundle_' + m[1]] = 1; doShare(o, 'بكج مقترح'); } }); add.parentNode.insertBefore(t, add.nextSibling); }
-    // السلة الجانبية + ابنِ بكجك
+    // السلة الجانبية
     var foot = $('coDrawerFoot'); if (foot && foot.querySelector('.checkout-btn') && !$('rtShareDrawer')) { var d = doc.createElement('button'); d.type = 'button'; d.id = 'rtShareDrawer'; d.className = 'rt-link'; d.textContent = '🔗 شاركي السلة'; d.addEventListener('click', Retain.share.cart); foot.appendChild(d); }
   }
-  // «ابنِ بكجك»: مشاركة الاختيار الحالي (يحقن الزر عند فتح النافذة)
-  function mountBuilderShare() {
-    var f = $('bbFoot'); if (!f || $('rtShareBuilder')) return; var d = doc.createElement('button'); d.type = 'button'; d.id = 'rtShareBuilder'; d.className = 'rt-link'; d.textContent = '🔗 شاركي هذا البكج';
-    d.addEventListener('click', function () { var m = {}; doc.querySelectorAll('#bbList .bb-row.on').forEach(function (r) { var inc = r.querySelector('[data-bb="inc"]'), q = r.querySelector('.bb-step b'); if (inc && q) m[inc.getAttribute('data-v')] = Number(q.textContent) || 1; }); if (!Object.keys(m).length) { toast('اختاري منتجات أولاً'); return; } doShare(m, 'بكج من اختياري'); });
-    f.appendChild(d);
-  }
-
   /* ======================= ربط وتحديث ======================= */
   var rt = 0;
-  function refreshAll(now) { clearTimeout(rt); var run = function () { try { startup(); mountHub(); mountAlerts(); mountOffers(); mountShareButtons(); mountBuilderShare(); } catch (e) { console.warn('[Retain]', e); } }; if (now) run(); else rt = setTimeout(run, 200); }
+  function refreshAll(now) { clearTimeout(rt); var run = function () { try { startup(); mountHub(); mountAlerts(); mountOffers(); mountShareButtons(); } catch (e) { console.warn('[Retain]', e); } }; if (now) run(); else rt = setTimeout(run, 200); }
   function init() {
     refreshAll(true); handleShareHash();
-    new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType !== 1) continue; var id = n.id || ''; if (id === 'rtHub' || id === 'rtAlerts' || id === 'rtOffers' || id === 'rtCartNote') continue; if (n.matches && (n.matches('.product-card, .cart-item, .order-card, #coDrawer, #bbSheet, #bundleDetailModal') || (n.querySelector && n.querySelector('.product-card, .cart-item, #coDrawerFoot, #bbFoot')))) { refreshAll(); return; } } }).observe(doc.body, { childList: true, subtree: true });
+    new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType !== 1) continue; var id = n.id || ''; if (id === 'rtHub' || id === 'rtAlerts' || id === 'rtOffers' || id === 'rtCartNote') continue; if (n.matches && (n.matches('.product-card, .cart-item, .order-card, #coDrawer, #bundleDetailModal') || (n.querySelector && n.querySelector('.product-card, .cart-item, #coDrawerFoot')))) { refreshAll(); return; } } }).observe(doc.body, { childList: true, subtree: true });
     var vs = doc.querySelectorAll('.view'); for (var k = 0; k < vs.length; k++) new MutationObserver(function (ms) { if (ms[0].target.classList.contains('active')) refreshAll(); }).observe(vs[k], { attributes: true, attributeFilter: ['class'] });
     var bm = $('bundleDetailModal'); if (bm) new MutationObserver(function () { refreshAll(); }).observe(bm, { attributes: true, attributeFilter: ['class'] });
     doc.addEventListener('mo:cart-count', function () { refreshAll(); });

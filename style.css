@@ -90,7 +90,7 @@ html, body, .view, .wrap, main, #app {
 }
 header { background-color: var(--card, #FFFFFF); }
 
-html { 
+html:not([data-smooth="off"]) { 
   scroll-behavior: smooth; 
 }
 
@@ -4349,3 +4349,55 @@ html[data-theme="dark"] html[data-lk-hero-text="dark"] .banner-text-col .main-ti
 html[data-theme="dark"] html:is([data-lk-nav="notch"]) .bottom-nav{background:radial-gradient(circle 41px at 50% 0, transparent 39px, var(--card, var(--card)) 40px)}
 html[data-theme="dark"] html[data-lk-bundle-style="giftbox"] .bundle-strip{background:linear-gradient(90deg,transparent calc(50% - 7px),color-mix(in srgb,var(--accent) 22%,transparent) 0 calc(50% + 7px),transparent 0) var(--card,var(--card))}
 /* @@DARK-AUTO-END */
+
+
+/* ==========================================================
+   🧱 سلامة تخطيط شبكة المنتجات (إصلاح اتساع الأعمدة وتداخل/قصّ البطاقات)
+   السبب الجذري: أعمدة الشبكة 1fr تساوي minmax(auto,1fr) فيفرض أطول محتوى غير قابل للكسر
+   (سعر بـ white-space:nowrap) عرضاً أكبر من المتاح؛ فيتّسع العمود ويخرج عن الشاشة وتُقصّ البطاقات.
+   الحل في نظام الشبكة نفسه: عناصر الشبكة min-width:0 + السعر يلتفّ، وصف الزر والسعر يلتفّ بدل أن يضيق.
+   ========================================================== */
+.product-grid > * { min-width: 0; }
+.product-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.product-card > * { min-width: 0; }
+.p-name, .p-size, .p-meta { overflow-wrap: anywhere; }
+.p-meta { min-width: 0; }
+.p-foot { flex-wrap: wrap; row-gap: 4px; }
+.p-price-block { flex: 1 1 auto; min-width: 0; }
+.p-price, .p-oldprice { white-space: normal; overflow-wrap: break-word; }
+.p-bag-btn { flex: 0 0 auto; }
+html[data-lk-card="soft"] .product-card { grid-template-columns: minmax(0, 1fr) auto; }
+html[data-lk-card="soft"] .p-price-block { max-width: 100%; min-width: 0; }
+html[data-lk-card="row"] .product-card { grid-template-columns: 112px minmax(0, 1fr); }
+html[data-lk-card="row"] .p-foot { flex-wrap: wrap; }
+
+/* شريط الثقة: نفس الجذر (1fr + محتوى نصي طويل) كان يسبّب تمريراً أفقياً عند 768px */
+.trust-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.trust-item { min-width: 0; }
+.trust-item b, .trust-item small { overflow-wrap: anywhere; }
+
+
+/* ==========================================================
+   ✨ سلاسة الموقع (Smooth Mode) — خيار الزبون (smooth-mode.js)
+   html[data-smooth=on|off]. عند الإيقاف يوضع أيضاً html[data-mo-off] فيتوقف motion.js وmx-studio.js.
+   ========================================================== */
+.sm-toggle { position: fixed; inset-inline-start: 10px; bottom: 84px; z-index: 900; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card, #fff); color: var(--ink); box-shadow: var(--shadow-soft); font: 700 12px/1 inherit; cursor: pointer; opacity: .92; }
+html[data-lk-smooth-ui="hide"] .sm-toggle { display: none; }
+.sm-toggle:disabled { opacity: .5; cursor: not-allowed; }
+.sm-toggle.on { border-color: var(--accent); color: var(--accent); }
+.sm-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (min-width: 900px) { .sm-toggle { bottom: 24px; } }
+
+html[data-smooth="on"] :is(a, button, input, select, textarea, .product-card, .brand-tile, .bn-item, .menu-link, .icon-btn, .p-bag-btn) {
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease, opacity .2s ease;
+}
+html[data-smooth="on"] :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+html[data-smooth="on"] .product-card:active, html[data-smooth="on"] .p-bag-btn:active, html[data-smooth="on"] .bn-item:active { transform: scale(.97); }
+html[data-smooth="on"] .product-thumb img { transition: transform .45s cubic-bezier(.2, .7, .2, 1), opacity .3s ease; }
+
+html[data-smooth="off"], html[data-smooth="off"] * { scroll-behavior: auto !important; }
+html[data-smooth="off"] *, html[data-smooth="off"] *::before, html[data-smooth="off"] *::after { transition-duration: .01ms !important; transition-delay: 0s !important; }
+html[data-smooth="off"] :is(.product-card, .brand-tile, .p-bag-btn, .bn-item):hover { transform: none !important; }
+html[data-mo-off] .rv, html[data-mo-off] .rv.rv-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+html[data-mo-off] .view.active { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { html, html * { scroll-behavior: auto !important; } }

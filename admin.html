@@ -752,7 +752,7 @@
       <button class="admin-tab-btn-v" id="btnTabVStaff" onclick="switchAdminSection('staff')">👥 الموظفين والصلاحيات</button>
       <button class="admin-tab-btn-v" id="btnTabVSubscription" onclick="switchAdminSection('subscription')">💳 بيانات الاشتراك والدفع</button>
       <button class="admin-tab-btn-v" id="btnTabVStudio" onclick="switchAdminSection('studio')">🎛️ استوديو التصميم</button>
-      <button class="admin-tab-btn-v" id="btnTabVDesign" onclick="switchAdminSection('design')">🎨 الهوية، الشعار وشاشة التحميل</button>
+      <button class="admin-tab-btn-v" id="btnTabVDesign" onclick="switchAdminSection('design')">🎨 الهوية والشعار</button>
     </div>
 
     <!-- 1. REAL ANALYTICS SECTION -->
@@ -1703,9 +1703,10 @@
             </div>
 
             <div class="tc-row">
-              <div class="tc-row-head"><span class="tc-num">★</span><span class="tc-name">ابدئي بتنسيق جاهز (اختياري)</span></div>
-              <p class="tc-changes">الضغطة الواحدة تضبط الألوان كلها معاً بتناسق احترافي، وبعدها عدّلي أي لون يدوياً.</p>
-              <div class="tc-presets" id="palettePresetGrid"></div>
+              <div class="tc-row-head"><span class="tc-num">★</span><span class="tc-name">ابدئي بلوحة ألوان جاهزة (اختياري)</span></div>
+              <p class="tc-changes">الضغطة الواحدة تضبط الألوان الخمسة معاً (الأساسي والثانوي والخلفية والبطاقات والنص) والمعاينة أعلاه تتغير فوراً، وبعدها عدّلي أي لون يدوياً. التباين مفحوص لكل لوحة.</p>
+              <div id="paletteFilters" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+              <div class="tc-presets" id="palettePresetGrid" style="max-height:340px; overflow-y:auto;"></div>
             </div>
 
             <div class="tc-row">
@@ -1766,37 +1767,7 @@
           </div>
         </fieldset>
 
-        <!-- 🌸 (بُسِّط بطلبك) تخصيص واجهة شاشة التحميل الأولية — صورة ونصوص فقط الآن. حُذف
-             حجم الدائرة ولون الخلفية لأن التصميم الجديد لشاشة التحميل (صورة ملء الشاشة بلا
-             دائرة ولا تغبيش) لم يعد يستخدم هذين الإعدادين إطلاقاً. -->
-        <fieldset class="admin-fieldset" style="border:1.5px solid #E85D8A; background:#FFFBFD;">
-          <legend style="color:var(--rose-deep); font-weight:900;">🌸 تخصيص واجهة شاشة التحميل الأولية (App Loading Screen)</legend>
-          <p style="font-size:12px; color:var(--text-soft); margin-top:-4px; margin-bottom:12px;">
-            الصورة تظهر ملء الشاشة بالكامل للزبون عند فتح الموقع، مع العنوان والنص أسفلها مباشرة:
-          </p>
-          
-          <div class="form-field">
-            <label>صورة شاشة التحميل (ملء الشاشة — اختيار مباشر من المعرض / الكاميرا)</label>
-            <input type="file" accept="image/*" onchange="uploadDirectImageFile(this, 'adminLoaderImgInput', 'adminLoaderImgPreviewEl', 'adminLoaderImgPreviewBox')" style="width:100%; padding:8px; border:1.5px dashed var(--line); border-radius:12px; background:#fff; font-size:12px;">
-            <input type="hidden" id="adminLoaderImgInput" value="">
-            <div id="adminLoaderImgPreviewBox" style="margin-top:8px; display:none; align-items:center; gap:10px;">
-              <img id="adminLoaderImgPreviewEl" src="" style="height:60px; width:60px; object-fit:cover; border-radius:12px; border:1.5px solid var(--line);" alt="Loader Preview">
-              <span style="font-size:11px; color:#16A34A; font-weight:800;">✅ تم تحديث صورة التحميل</span>
-            </div>
-          </div>
-
-          <div style="display:flex; gap:10px;">
-            <div class="form-field" style="flex:1;">
-              <label>العنوان الرئيسي أثناء التحميل</label>
-              <input type="text" id="adminLoaderTitleInput" placeholder="جاري تحميل الموقع">
-            </div>
-            <div class="form-field" style="flex:1;">
-              <label>النص الفرعي الصغير</label>
-              <input type="text" id="adminLoaderSubInput" placeholder="انتظر لحظة من فضلك ..">
-            </div>
-          </div>
-        </fieldset>
-
+        <!-- ⏳ شاشة التحميل: قسم واحد موحّد داخل «استوديو التصميم» (مجموعة «شاشة التحميل») -->
         <!-- 🖼️ بانر الواجهة الرئيسية -->
         <fieldset class="admin-fieldset">
           <legend>🖼️ بانر الصفحة الرئيسية (الصورة والنصوص)</legend>
@@ -1893,15 +1864,6 @@
               <label>⚠️ تنبيه تيليجرام عند بقاء (قطعة) أو أقل — 0 = معطّل</label>
               <input type="number" id="adminLowStockThreshold" value="5" min="0">
             </div>
-          </div>
-          <div class="form-field" style="margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:14px;">
-            <label style="font-weight:900;">🎁 «ابنِ بكجك» (للزبائن)</label>
-            <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin:6px 0;"><input type="checkbox" id="adminBundleEnabled" checked> تفعيل الميزة</label>
-            <div style="display:flex; gap:10px;">
-              <div style="flex:1;"><label>الحد الأدنى للقطع</label><input type="number" id="adminBundleMin" value="2" min="2" max="10"></div>
-              <div style="flex:2;"><label>كود كوبون الخصم (اختياري)</label><input type="text" id="adminBundleCoupon" placeholder="مثال: BUNDLE10" maxlength="30" dir="ltr"></div>
-            </div>
-            <small style="color:var(--text-soft); font-size:11px;">الخصم الحقيقي يأتي من كوبون تنشئينه أنتِ (ويتحقق منه السيرفر بشروطه). بلا كود = بلا خصم إضافي. لا تُعرض أي أرقام خصم من غير الكوبون.</small>
           </div>
           <div class="form-field" style="margin-top:10px; padding:12px; border:1px solid var(--line); border-radius:14px;">
             <label style="font-weight:900;">⭐ نقاط الولاء</label>
@@ -2140,6 +2102,7 @@
   <script src="admin-reports.js"></script>
   <script src="admin-marketing.js"></script>
   <script src="admin-settings.js"></script>
+  <script src="palettes.js"></script>
   <script src="admin-page.js"></script>
   <script src="image-compress.js"></script>
   <script src="admin-inventory-badges.js"></script>
