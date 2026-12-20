@@ -278,15 +278,17 @@
   // @@SHARED-BEGIN (تُنسخ حرفياً إلى الووركر عبر gen-worker-design.cjs — لا تضيفي هنا اعتماداً على window/document)
   var SOCIAL_HOSTS = { instagram: ['instagram.com'], facebook: ['facebook.com', 'fb.com'], tiktok: ['tiktok.com'], youtube: ['youtube.com', 'youtu.be'], snapchat: ['snapchat.com'], whatsapp: ['wa.me'], telegram: ['t.me'] };
   var FOOTER_LINKS = ['categories', 'bundles', 'offers', 'orders', 'account', 'cart'];
+  // تخطيطات قسم المنتجات (مطابقة لـ section-layouts.js — اختبار يفرض التطابق). الأول هو الافتراضي (شبكة المتجر العامة).
+  var PRODUCT_STYLES = ['grid', 'slider', 'multirow', 'list', 'compact', 'bento', 'masonry', 'showcase', 'editorial', 'asymmetric', 'sidefeat', 'mosaic', 'large'];
   var BLOCK_DEFS = {
     'hero':         { label: 'البنر الرئيسي', styles: [], fields: [] },
     'trust':        { label: 'شريط المميزات', styles: [], fields: ['items'] },
     'categories':   { label: 'شريط الأقسام', styles: [], fields: ['title'] },
     'promo-cards':  { label: 'بطاقتا العروض والبكجات', styles: [], fields: [] },
     'brands':       { label: 'الماركات', styles: [], fields: ['title', 'subtitle'] },
-    'best-sellers': { label: 'المنتجات المتوفرة / الأكثر مبيعاً', styles: ['grid', 'slider', 'list', 'compact', 'bento', 'masonry', 'showcase'], fields: ['title', 'subtitle', 'colsM', 'colsD', 'gap', 'ratio'] },
-    'new-arrivals': { label: 'وصل حديثاً', styles: ['grid', 'slider', 'list', 'compact', 'bento', 'masonry', 'showcase'], fields: ['title', 'subtitle', 'colsM', 'colsD', 'gap', 'ratio'] },
-    'offers':       { label: 'العروض مع عدّاد تنازلي', styles: ['grid', 'slider', 'list', 'compact', 'bento', 'masonry', 'showcase'], fields: ['title', 'subtitle', 'endAt', 'colsM', 'colsD', 'gap', 'ratio'] },
+    'best-sellers': { label: 'المنتجات المتوفرة / الأكثر مبيعاً', styles: PRODUCT_STYLES, fields: ['title', 'subtitle', 'styleM', 'colsM', 'colsD', 'gap', 'ratio'] },
+    'new-arrivals': { label: 'وصل حديثاً', styles: PRODUCT_STYLES, fields: ['title', 'subtitle', 'styleM', 'colsM', 'colsD', 'gap', 'ratio'] },
+    'offers':       { label: 'العروض مع عدّاد تنازلي', styles: PRODUCT_STYLES, fields: ['title', 'subtitle', 'endAt', 'styleM', 'colsM', 'colsD', 'gap', 'ratio'] },
     'bundles':      { label: 'البكجات', styles: ['grid', 'slider'], fields: ['title', 'subtitle'] },
     'story':        { label: 'قصة الصيدلية', styles: ['side', 'center'], fields: ['title', 'text', 'image'] },
     'contact':      { label: 'دعوة للتواصل', styles: ['card', 'bar'], fields: ['title', 'subtitle'] },
@@ -357,6 +359,8 @@
     if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !defs.hasOwnProperty(b.id)) return null;
     var def = defs[b.id], f = def.fields, o = { id: b.id, on: !(b.on === false || b.on === 'false') };
     if (def.styles.length) o.style = def.styles.indexOf(b.style) !== -1 ? b.style : def.styles[0];
+    // تخطيط مستقل للجوال: '' = نفس تخطيط الكمبيوتر
+    if (f.indexOf('styleM') !== -1) o.styleM = (def.styles.indexOf(b.styleM) !== -1 && b.styleM !== o.style) ? b.styleM : '';
     if (f.indexOf('title') !== -1) o.title = dsText(b.title, L.title);
     if (f.indexOf('subtitle') !== -1) o.subtitle = dsText(b.subtitle, L.subtitle);
     if (f.indexOf('text') !== -1) o.text = dsText(b.text, L.text);

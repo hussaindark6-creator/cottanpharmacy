@@ -4,7 +4,7 @@ let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, '\n     ', String(e && e.message).split('\n')[0]); } }
 
 const c = {}; vm.createContext(c);
-['look-registry.js', 'design-schema.js', 'builder-core.js', 'design-renderer.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c));
+['look-registry.js', 'design-schema.js', 'builder-core.js', 'section-layouts.js', 'design-renderer.js'].forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), c));
 const S = c.DesignSchema, BC = c.BuilderCore, DR = c.DesignRenderer, R = c.LookRegistry;
 const J = (x) => JSON.parse(JSON.stringify(x));
 const deq = (a, b) => assert.deepStrictEqual(J(a), J(b));
@@ -289,9 +289,10 @@ t('مُصيِّر الاستجابة: فروق التابلت/الموبايل،
   b.setProp(s, 'hidden', true); b.setProp(s, 'hidden', false, 'tablet'); b.setProp(s, 'hidden', false, 'mobile');
   const css2 = rr().renderPage(b.getDesign(), 'home', {}).css; assert(css2.includes('(min-width:901px){.n-content-1{display:none!important}}')); assert(!css2.includes('(max-width:600px){.n-content-1{display:none'));
 });
-t('مُصيِّر: layout المجموعة (شبكة/قائمة) لا يفسد حاوية القسم، وcols على الحاوية', () => {
+t('مُصيِّر: layout المجموعة (خصائص data-sl لكل جهاز) لا يفسد حاوية القسم، وcols على الحاوية', () => {
   const b = mk(); const s = b.add({ pageId: 'home' }, 'collection').id; b.setProp(s, 'cols', 3); b.setProp(s, 'layout', 'list');
-  const r = rr().renderPage(b.getDesign(), 'home', { editor: true }); assert(!/\.n-collection-1>\.dn-in\{[^}]*display:/.test(r.css)); assert(/\.n-collection-1>\.dn-in\{[^}]*--cols:3/.test(r.css)); assert(/dn-list/.test(r.html));
+  const r = rr().renderPage(b.getDesign(), 'home', { editor: true }); assert(!/\.n-collection-1>\.dn-in\{[^}]*display:/.test(r.css)); assert(/\.n-collection-1>\.dn-in\{[^}]*--cols:3/.test(r.css)); assert(/data-sl-d="list"/.test(r.html) && /data-sl-m="list"/.test(r.html), 'تخطيط القائمة يُرسل كخصائص لكل جهاز');
+  b.setProp(s, 'layout', 'slider', 'mobile'); const r2 = rr().renderPage(b.getDesign(), 'home', { editor: true }); assert(/data-sl-d="list"/.test(r2.html) && /data-sl-m="slider"/.test(r2.html), 'تخطيط مستقل للجوال'); assert(/\[data-sl-m="slider"\]/.test(r2.css), 'CSS التخطيطات يُضمَّن بمعاينة المحرر');
 });
 t('مُصيِّر الهوية والحركة: متغيرات الهوية، وبلا dn-motion عند motion=off', () => {
   const d = S.defaultDesign(); d.tokens['color.primary'] = '#112233'; d.tokens['shape.radius'] = 'pill'; d.tokens['font.head'] = 'amiri';

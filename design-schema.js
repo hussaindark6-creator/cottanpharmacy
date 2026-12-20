@@ -72,6 +72,8 @@
     }
     function TX(max) { return { t: 'text', max: max }; }
     function RS(def) { var o = {}; Object.keys(def).forEach(function (k) { o[k] = def[k]; }); o.rs = true; return o; }
+    // تخطيطات قسم المنتجات (تطابق section-layouts.js): كل قسم/جهاز يختار تخطيطه مستقلاً عن تصميم البطاقة
+    var SECTION_LAYOUTS = ['grid', 'slider', 'multirow', 'list', 'compact', 'bento', 'masonry', 'showcase', 'editorial', 'asymmetric', 'sidefeat', 'mosaic', 'large'];
     var SORTS = ['default', 'newest', 'price-asc', 'price-desc', 'discount'];
     var BIND_SOURCES = ['all', 'bestsellers', 'new', 'offers', 'bundles', 'brand', 'category', 'selected', 'related', 'search'];
 
@@ -91,7 +93,7 @@
     var SECTIONS = {
       block: { label: 'كتلة قديمة (محتواها من homeBlocks)', props: { block: { t: 'block' }, hidden: STYLE_PROPS.hidden } },
       collection: { label: 'مجموعة منتجات', props: pick(['bg', 'fg', 'padY', 'padX', 'gap', 'width', 'align', 'radius', 'hidden'], {
-        title: TX(40), subtitle: TX(80), bind: { t: 'bind' }, card: { t: 'cardref' }, layout: E(['grid', 'slider', 'list']), cols: RS({ t: 'int', min: 1, max: 6 }) }) },
+        title: TX(40), subtitle: TX(80), bind: { t: 'bind' }, card: { t: 'cardref' }, layout: RS(E(SECTION_LAYOUTS)), cols: RS({ t: 'int', min: 1, max: 6 }) }) },
       content: { label: 'محتوى حر', children: true, props: pick(['bg', 'fg', 'padY', 'padX', 'gap', 'width', 'align', 'radius', 'shadow', 'hidden'], {
         layout: RS(E(['stack', 'row', 'grid', 'split'])), cols: RS({ t: 'int', min: 1, max: 4 }) }) }
     };
@@ -125,7 +127,12 @@
       'bordered-action': { label: 'مربع بحد وزر مقسوم', comps: ['image', 'name', 'price', 'oldPrice', 'wishlist', 'addToCart'] },
       'panel-footer': { label: 'لوحة سفلية بأيقونات', comps: ['image', 'badge', 'discount', 'brand', 'name', 'price', 'oldPrice', 'wishlist', 'addToCart'] },
       'image-actions': { label: 'أيقونات جانبية على الصورة', comps: ['image', 'discount', 'wishlist', 'addToCart', 'brand', 'rating', 'name', 'price', 'oldPrice'] },
-      'fade-tag': { label: 'صورة متلاشية بشارة', comps: ['image', 'badge', 'wishlist', 'name', 'price', 'oldPrice'] }
+      'fade-tag': { label: 'صورة متلاشية بشارة', comps: ['image', 'badge', 'wishlist', 'name', 'price', 'oldPrice'] },
+      'overlay-info': { label: 'نص فوق الصورة', comps: ['image', 'badge', 'discount', 'wishlist', 'brand', 'name', 'price', 'oldPrice', 'addToCart'] },
+      'line-price': { label: 'سطر الاسم والسعر', comps: ['image', 'badge', 'wishlist', 'name', 'brand', 'size', 'price', 'oldPrice', 'addToCart'] },
+      'catalog-plain': { label: 'كتالوج بسيط', comps: ['image', 'badge', 'wishlist', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
+      'ticket-dotted': { label: 'تذكرة منقّطة', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'price', 'oldPrice', 'addToCart'] },
+      'price-focus': { label: 'سعر بارز', comps: ['image', 'badge', 'discount', 'wishlist', 'name', 'rating', 'price', 'oldPrice', 'stock', 'addToCart'] }
     };
     // أدوار عرض المنتجات بالمتجر (كل دور يأخذ تصميم بطاقة مستقلاً): تقابل شبكات المتجر الفعلية
     var CARD_ROLES = ['best-sellers', 'new-arrivals', 'offers', 'related', 'listing', 'search', 'wishlist'];
@@ -145,7 +152,7 @@
       wishlist: { label: 'المفضلة', props: {} }
     };
     var DEFAULT_CARD_COMPS = ['image', 'badge', 'name', 'brand', 'price', 'oldPrice', 'discount', 'stock', 'addToCart', 'wishlist'];
-    var CARD_PROPS = pick(['bg', 'fg', 'radius', 'shadow', 'padX', 'padY', 'align'], { accent: H(), hover: E(['none', 'lift', 'zoom', 'reveal']) });
+    var CARD_PROPS = pick(['bg', 'fg', 'radius', 'shadow', 'padX', 'padY', 'align'], { accent: H(), hover: E(['none', 'lift', 'zoom', 'reveal']), border: RS(E(['none', 'thin', 'strong', 'accent'])) });
     var PAGE_PROPS = pick(['bg', 'fg', 'width', 'padY', 'fontSize']);
 
     // ---------- تنظيف القيم ----------
@@ -536,7 +543,7 @@
 
     return {
       VERSION: VERSION, DEVICES: DEVICES, LIMITS: LIMITS, TOKEN_DEFS: TOKEN_DEFS, STYLE_PROPS: STYLE_PROPS, COMPONENTS: COMPONENTS, SECTIONS: SECTIONS,
-      SYSTEM_PAGES: SYSTEM_PAGES, RESERVED_SLUGS: RESERVED_SLUGS, CARD_COMPONENTS: CARD_COMPONENTS, CARD_LAYOUTS: CARD_LAYOUTS, CARD_ROLES: CARD_ROLES, ICONS: ICONS, LISTING_DEF: LISTING_DEF, CARTBAR_DEF: CARTBAR_DEF, SITE_DEF: SITE_DEF, BIND_SOURCES: BIND_SOURCES,
+      SYSTEM_PAGES: SYSTEM_PAGES, SECTION_LAYOUTS: SECTION_LAYOUTS, RESERVED_SLUGS: RESERVED_SLUGS, CARD_COMPONENTS: CARD_COMPONENTS, CARD_LAYOUTS: CARD_LAYOUTS, CARD_ROLES: CARD_ROLES, ICONS: ICONS, LISTING_DEF: LISTING_DEF, CARTBAR_DEF: CARTBAR_DEF, SITE_DEF: SITE_DEF, BIND_SOURCES: BIND_SOURCES,
       normalizeDesign: normalizeDesign, normalizeTokens: function (r) { return normalizeTokens(r, null, ''); }, cleanGo: cleanGo, cleanBinding: cleanBinding,
       STYLE_INHERIT: STYLE_INHERIT, inheritFor: inheritFor, PAGE_PROPS: PAGE_PROPS, CARD_PROPS: CARD_PROPS, resolveProps: resolveProps, setProp: setProp, resetProp: resetProp, isOverridden: isOverridden,
       validateSlug: validateSlug, slugify: slugify, fromLegacy: fromLegacy, migrate: migrate, MIGRATIONS: MIGRATIONS,

@@ -308,17 +308,62 @@
       '.dnc-L-fade-tag .dnc-tag{position:absolute;inset-block-end:10px;inset-inline-start:10px;z-index:2}.dnc-L-fade-tag .dnc-chip{background:#fff;color:var(--dnc-ink);font-size:.66em;padding:3px 9px;border-radius:7px;box-shadow:0 1px 6px rgba(0,0,0,.08)}' +
       '.dnc-L-fade-tag .dnc-body{padding:2px 12px 12px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}.dnc-L-fade-tag .dnc-name{font-size:.82em;font-weight:500;color:var(--dnc-soft);-webkit-line-clamp:1}.dnc-L-fade-tag .dnc-price{font-size:1em;font-weight:800}' };
 
+    // ===== تصاميم مستوحاة من أنماط المتاجر العالمية (إعادة بناء أصلية: لا نسخ لأصول أو تصاميم) =====
+    // نص فوق الصورة: صورة كاملة وتدرّج داكن تعلوه المعلومات (أسلوب مجلات الجمال)
+    L['overlay-info'] = { cols: [2, 3, 4], html: function (cx) {
+      return '<div class="dnc-tile">' + fImage(cx, { ratio: '4:5' }) + '<div class="dnc-corner">' + chips(cx, 'pill') + '</div>' + fWish(cx) +
+        '<div class="dnc-over">' + body(cx, ['image', 'badge', 'discount', 'wishlist', 'addToCart'], { pricesCls: 'is-light' }) + (on(cx, 'addToCart') ? '<div class="dnc-cta-row">' + fCta(cx, 'cart') + '</div>' : '') + '</div></div>';
+    }, css: '.dnc-L-overlay-info{background:var(--dnc-bg);border-radius:var(--dnc-r,20px);overflow:hidden;box-shadow:var(--dnc-sh)}.dnc-L-overlay-info .dnc-tile{position:relative}.dnc-L-overlay-info .dnc-img{border-radius:0}' +
+      '.dnc-L-overlay-info .dnc-corner{position:absolute;inset-block-start:10px;inset-inline-start:10px;display:flex;gap:6px;z-index:2}.dnc-L-overlay-info .dnc-chip{background:rgba(255,255,255,.92);color:#1f2937}.dnc-L-overlay-info .dnc-wish{position:absolute;inset-block-start:10px;inset-inline-end:10px;z-index:2}' +
+      '.dnc-L-overlay-info .dnc-over{position:absolute;inset-inline:0;inset-block-end:0;padding:54px 12px 12px;background:linear-gradient(transparent,rgba(10,10,10,.8));color:#fff;display:flex;flex-direction:column;gap:3px}' +
+      '.dnc-L-overlay-info .dnc-name{color:#fff;font-size:.9em}.dnc-L-overlay-info .dnc-brand,.dnc-L-overlay-info .dnc-old,.dnc-L-overlay-info .dnc-rating{color:rgba(255,255,255,.78)}.dnc-L-overlay-info .dnc-price{color:#fff;font-size:1em}.dnc-L-overlay-info .dnc-cta-row{display:flex;justify-content:flex-end;margin-top:4px}' };
+
+    // سطر الاسم والسعر: صورة نظيفة ثم الاسم والسعر بسطر واحد وزر بحدّ رفيع (أسلوب العلامات الطبيعية)
+    L['line-price'] = { cols: [2, 3, 3], html: function (cx) {
+      return '<div class="dnc-tile"><div class="dnc-corner">' + chips(cx, 'tag') + '</div>' + fWish(cx) + fImage(cx, { ratio: '4:5', fit: 'contain' }) + '</div>' +
+        '<div class="dnc-line"><div class="dnc-lh"><div class="dnc-col">' + fName(cx) + fBrand(cx) + fSize(cx) + '</div>' + fPrices(cx, 'is-end') + '</div>' + fCta(cx, 'outline') + '</div>';
+    }, css: '.dnc-L-line-price{background:transparent;display:flex;flex-direction:column;gap:12px}.dnc-L-line-price .dnc-tile{position:relative;background:var(--dnc-bg-o,#f7f6f3);border-radius:var(--dnc-r,0);overflow:hidden;box-shadow:var(--dnc-sh)}.dnc-L-line-price .dnc-img{background:transparent;padding:10%}.dnc-L-line-price .dnc-img img{mix-blend-mode:multiply}' +
+      '.dnc-L-line-price .dnc-corner{position:absolute;inset-block-start:8px;inset-inline-start:8px;z-index:2;display:flex;gap:5px}.dnc-L-line-price .dnc-chip{background:#fff;color:var(--dnc-ink);font-size:.64em;box-shadow:0 1px 6px rgba(0,0,0,.08)}.dnc-L-line-price .dnc-wish{position:absolute;inset-block-start:6px;inset-inline-end:6px;z-index:2;background:transparent;border:0}' +
+      '.dnc-L-line-price .dnc-line{display:flex;flex-direction:column;gap:10px;padding:0 2px}.dnc-L-line-price .dnc-lh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dnc-L-line-price .dnc-col{min-width:0;display:flex;flex-direction:column;gap:2px}.dnc-L-line-price .dnc-name{font-size:.86em;font-weight:500}.dnc-L-line-price .dnc-brand{font-size:.72em;color:var(--dnc-soft)}' +
+      '.dnc-L-line-price .dnc-prices.is-end{flex-direction:column;align-items:flex-end;gap:0}.dnc-L-line-price .dnc-price{font-size:.86em;font-weight:600}.dnc-L-line-price .dnc-btn-outline{font-weight:500}' };
+
+    // كتالوج بسيط: بلا إطار وبلا زر ظاهر؛ علامة + تظهر على الصورة (للجوال دائماً وللمؤشر عند المرور)
+    L['catalog-plain'] = { cols: [2, 3, 4], html: function (cx) {
+      return '<div class="dnc-tile"><div class="dnc-corner">' + chips(cx, 'tag') + '</div>' + fWish(cx) + fImage(cx, { ratio: '3:4' }) + (on(cx, 'addToCart') ? '<div class="dnc-plus">' + fCta(cx, 'plus') + '</div>' : '') + '</div>' +
+        '<div class="dnc-body">' + body(cx, ['image', 'badge', 'discount', 'wishlist', 'addToCart'], { pricesCls: '' }) + '</div>';
+    }, css: '.dnc-L-catalog-plain{background:transparent;display:flex;flex-direction:column;gap:9px}.dnc-L-catalog-plain .dnc-tile{position:relative;background:var(--dnc-bg-o,#f4f2ee);border-radius:var(--dnc-r,2px);overflow:hidden;box-shadow:var(--dnc-sh)}' +
+      '.dnc-L-catalog-plain .dnc-corner{position:absolute;inset-block-start:8px;inset-inline-start:8px;z-index:2;display:flex;gap:5px}.dnc-L-catalog-plain .dnc-chip{background:#fff;color:var(--dnc-ink);font-size:.6em;letter-spacing:.06em;border-radius:3px;padding:3px 7px}.dnc-L-catalog-plain .dnc-wish{position:absolute;inset-block-start:6px;inset-inline-end:6px;z-index:2;background:transparent;border:0}' +
+      '.dnc-L-catalog-plain .dnc-plus{position:absolute;inset-block-end:8px;inset-inline-end:8px;z-index:2}.dnc-L-catalog-plain .dnc-plus .dnc-btn{width:34px;height:34px;box-shadow:0 2px 10px rgba(0,0,0,.15)}.dnc-L-catalog-plain .dnc-body{display:flex;flex-direction:column;gap:2px;padding:0 2px}.dnc-L-catalog-plain .dnc-name{font-size:.86em;font-weight:600;-webkit-line-clamp:1}.dnc-L-catalog-plain .dnc-desc{font-size:.74em;-webkit-line-clamp:1}.dnc-L-catalog-plain .dnc-price{font-size:.84em;font-weight:600}' +
+      '@media (hover:hover){.dnc-L-catalog-plain .dnc-plus{opacity:0;transform:translateY(6px);transition:.22s}.dnc-L-catalog-plain:hover .dnc-plus{opacity:1;transform:none}}' };
+
+    // تذكرة منقّطة: بطاقة ملوّنة بحواف مسنّنة وفاصل منقّط وزر دائري بجانب السعر
+    L['ticket-dotted'] = { cols: [2, 3, 4], html: function (cx) {
+      return '<div class="dnc-tile"><div class="dnc-corner">' + chips(cx, 'pill') + '</div>' + fWish(cx) + fImage(cx, { ratio: '1:1', fit: 'contain' }) + '</div><div class="dnc-dots"></div>' +
+        '<div class="dnc-body">' + body(cx, ['image', 'badge', 'discount', 'wishlist', 'addToCart', 'price', 'oldPrice'], {}) + '<div class="dnc-foot">' + fPrices(cx, '') + fCta(cx, 'cart') + '</div></div>';
+    }, css: '.dnc-L-ticket-dotted{background:var(--dnc-bg-o,#ebe3d1);border-radius:var(--dnc-r,6px);padding:10px 10px 0;display:flex;flex-direction:column;box-shadow:var(--dnc-sh);overflow:hidden}.dnc-L-ticket-dotted .dnc-tile{position:relative}.dnc-L-ticket-dotted .dnc-img{background:transparent;padding:8%}.dnc-L-ticket-dotted .dnc-img img{mix-blend-mode:multiply}' +
+      '.dnc-L-ticket-dotted .dnc-corner{position:absolute;inset-block-start:0;inset-inline-start:0;z-index:2;display:flex;gap:5px}.dnc-L-ticket-dotted .dnc-chip{background:#f6f0a8;color:#3a3a1a;font-size:.62em;letter-spacing:.05em}.dnc-L-ticket-dotted .dnc-wish{position:absolute;inset-block-start:0;inset-inline-end:0;z-index:2;background:transparent;border:0}' +
+      '.dnc-L-ticket-dotted .dnc-dots{border-top:2px dotted rgba(0,0,0,.28);margin:6px 0 10px}.dnc-L-ticket-dotted .dnc-body{display:flex;flex-direction:column;gap:3px;flex:1}.dnc-L-ticket-dotted .dnc-name{font-size:.9em;font-weight:500}.dnc-L-ticket-dotted .dnc-brand{font-size:.7em;color:var(--dnc-soft);text-transform:uppercase;letter-spacing:.05em}.dnc-L-ticket-dotted .dnc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px}.dnc-L-ticket-dotted .dnc-btn-cart{background:var(--dnc-ink);color:var(--dnc-bg-o,#fff);width:38px;height:30px;border-radius:999px}' +
+      '.dnc-L-ticket-dotted:after{content:"";display:block;height:10px;margin:10px -10px 0;background:radial-gradient(circle at 8px 10px,var(--paper,#fff) 6px,transparent 6.5px) 0 0/16px 10px repeat-x}' };
+
+    // سعر بارز: السعر وخصم التوفير أولاً، مع التوفر وزر عريض (للعروض وحملات الخصم)
+    L['price-focus'] = { cols: [2, 3, 3], html: function (cx) {
+      return '<div class="dnc-tile"><div class="dnc-corner">' + fBadge(cx, 'tag') + '</div>' + fWish(cx) + fImage(cx, { ratio: '1:1' }) + '</div>' +
+        '<div class="dnc-body">' + body(cx, ['image', 'badge', 'discount', 'wishlist', 'addToCart', 'price', 'oldPrice', 'stock'], {}) + '<div class="dnc-pf">' + fPrices(cx, 'is-big') + fDiscount(cx, 'tag') + '</div>' + fStock(cx) + fCta(cx, 'wide') + '</div>';
+    }, css: '.dnc-L-price-focus{background:var(--dnc-bg);border:1px solid var(--dnc-line);border-radius:var(--dnc-r,16px);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--dnc-sh)}.dnc-L-price-focus .dnc-tile{position:relative}.dnc-L-price-focus .dnc-img{border-radius:0}' +
+      '.dnc-L-price-focus .dnc-corner{position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2}.dnc-L-price-focus .dnc-wish{position:absolute;inset-block-start:10px;inset-inline-end:10px;z-index:2}.dnc-L-price-focus .dnc-body{display:flex;flex-direction:column;gap:6px;padding:var(--dnc-py,12px) var(--dnc-px,12px);flex:1}' +
+      '.dnc-L-price-focus .dnc-pf{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.dnc-L-price-focus .dnc-prices.is-big .dnc-price{font-size:clamp(1rem,5.4vw,1.4em);color:var(--dnc-accent);white-space:normal;overflow-wrap:anywhere}.dnc-L-price-focus .dnc-body{min-width:0}.dnc-L-price-focus .dnc-chip{background:#e7f6ec;color:#166534}.dnc-L-price-focus .dnc-btn-wide{margin-top:auto}' };
+
     // ---------- CSS العام + الحاويات ----------
     var BASE = '.dnc{--dnc-accent:var(--dnc-accent-o,var(--accent,var(--c-primary,#B76E79)));--dnc-ink:var(--dnc-fg-o,var(--ink,var(--c-text,#1F2937)));--dnc-soft:var(--text-soft,var(--c-muted,#6B7280));--dnc-bg:var(--dnc-bg-o,var(--card,#fff));--dnc-line:var(--line,var(--c-border,#E5E7EB));--dnc-on:var(--on-accent,#fff);position:relative;box-sizing:border-box;color:var(--dnc-ink);font-family:inherit;font-size:14px;line-height:1.5;text-align:var(--dnc-al,start);cursor:pointer;min-width:0;direction:rtl;-webkit-tap-highlight-color:transparent;transition:transform .25s,box-shadow .25s}' +
       '.dnc *{box-sizing:border-box}.dnc button{font:inherit;cursor:pointer}.dnc-img{position:relative;overflow:hidden;background:var(--dnc-imgbg,#f4f4f2);width:100%}.dnc-img img{width:100%;height:100%;display:block;transition:transform .35s}.dnc-ph{position:absolute;inset:0;margin:auto;width:42%;height:42%;color:var(--dnc-soft);opacity:.45}' +
       '.dnc-name{margin:0;font-size:1em;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.dnc-desc{margin:0;font-size:.82em;color:var(--dnc-soft);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.dnc-brand{font-size:.78em;color:var(--dnc-soft)}' +
-      '.dnc-prices{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.dnc-price{font-weight:800;color:var(--dnc-ink);white-space:nowrap}.dnc-price-accent{color:var(--dnc-accent)}.dnc-price-pill{background:var(--dnc-accent);color:var(--dnc-on);padding:2px 10px;border-radius:999px}.dnc-old{font-size:.8em;color:var(--dnc-soft);font-weight:500;white-space:nowrap}' +
+      '.dnc-prices{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.dnc-price{font-weight:800;color:var(--dnc-ink);overflow-wrap:anywhere}.dnc-price-accent{color:var(--dnc-accent)}.dnc-price-pill{background:var(--dnc-accent);color:var(--dnc-on);padding:2px 10px;border-radius:999px}.dnc-old{font-size:.8em;color:var(--dnc-soft);font-weight:500;overflow-wrap:anywhere}' +
       '.dnc-chip{display:inline-block;font-weight:700;font-size:.74em;line-height:1.2;padding:4px 10px;border-radius:999px;white-space:nowrap}.dnc-chip-tag{border-radius:4px}.dnc-chip-round{border-radius:50%;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0}.dnc-chip.is-out{background:#e5e7eb;color:#374151}' +
       '.dnc-stock{font-size:.74em;font-weight:700}.dnc-stock.is-low{color:#b45309}.dnc-stock.is-out{color:#b91c1c}.dnc-size{font-size:.74em;color:var(--dnc-soft)}.dnc-points li{margin:0}' +
       '.dnc-rating{display:flex;align-items:center;gap:4px;font-size:.78em}.dnc-stars{--r:100%;background:linear-gradient(90deg,#f59e0b var(--r),#d1d5db 0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:1px;font-size:1.05em}.dnc-rating small{color:var(--dnc-soft)}' +
       '.dnc-wish{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--dnc-bg);border:1px solid var(--dnc-line);color:var(--dnc-ink);padding:0}.dnc-wish.is-on{color:#e11d48}' +
       '.dnc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;font-weight:700;transition:transform .15s,opacity .15s,background .15s;padding:0;background:var(--dnc-accent);color:var(--dnc-on)}' +
-      '.dnc-btn-cart,.dnc-btn-bag,.dnc-btn-plus{width:38px;height:38px;border-radius:50%}.dnc-btn-text{padding:8px 16px;border-radius:999px;font-size:.84em}.dnc-btn-wide{width:100%;padding:11px 14px;border-radius:999px;font-size:.9em}.dnc-btn-outline{width:100%;padding:9px 12px;border-radius:8px;font-size:.85em;background:transparent;color:var(--dnc-ink);border:1px solid var(--dnc-line)}.dnc-btn-flat{width:100%;padding:12px;border-radius:0;font-size:.8em;background:transparent;color:var(--dnc-ink);letter-spacing:.06em;text-transform:uppercase}.dnc-btn-link{background:transparent;color:var(--dnc-ink);padding:2px 0;font-size:.84em;text-decoration:underline;text-underline-offset:4px}' +
+      '.dnc-btn-cart,.dnc-btn-bag,.dnc-btn-plus{width:38px;height:38px;border-radius:50%;flex:0 0 auto}.dnc-foot,.dnc-gl-b{flex-wrap:wrap;row-gap:6px}.dnc-prices{min-width:0}.dnc-btn-text{padding:8px 16px;border-radius:999px;font-size:.84em}.dnc-btn-wide{width:100%;padding:11px 14px;border-radius:999px;font-size:.9em}.dnc-btn-outline{width:100%;padding:9px 12px;border-radius:8px;font-size:.85em;background:transparent;color:var(--dnc-ink);border:1px solid var(--dnc-line)}.dnc-btn-flat{width:100%;padding:12px;border-radius:0;font-size:.8em;background:transparent;color:var(--dnc-ink);letter-spacing:.06em;text-transform:uppercase}.dnc-btn-link{background:transparent;color:var(--dnc-ink);padding:2px 0;font-size:.84em;text-decoration:underline;text-underline-offset:4px}' +
       '.dnc-btn.is-alert{background:#f3f4f6;color:#374151}.dnc-btn:active{transform:scale(.94)}.dnc-btn-wide.is-alert,.dnc-btn-text.is-alert{border:1px dashed #9ca3af}' +
       '.dnc[data-hover=lift]:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.14)}.dnc[data-hover=zoom]:hover .dnc-img img{transform:scale(1.07)}@media (hover:hover){.dnc[data-hover=reveal] .dnc-btn{opacity:0;transform:translateY(6px)}.dnc[data-hover=reveal]:hover .dnc-btn{opacity:1;transform:none}}' +
       '.dnc-empty{padding:24px;text-align:center;color:var(--dnc-soft,#6b7280);grid-column:1/-1}' +
@@ -342,6 +387,7 @@
     }
 
     // ---------- CSS لكل بطاقة (خصائصها + تجاوزاتها حسب الجهاز) ----------
+    var BORDER = { none: '0', thin: '1px solid var(--dnc-line)', strong: '2px solid var(--dnc-ink)', accent: '1.5px solid var(--dnc-accent)' };
     function cardVars(p) {
       var v = [];
       if (p.bg && HEX.test(p.bg)) v.push('--dnc-bg-o:' + p.bg);
@@ -364,6 +410,7 @@
       if (p.padY && has(PAD, p.padY)) d.push('padding-block:' + PAD[p.padY]);
       if (p.accent && HEX.test(p.accent)) d.push('--accent:' + p.accent, '--dnc-accent:' + p.accent);
       if (p.align && has(ALIGN, p.align)) d.push('text-align:' + ALIGN[p.align]);
+      if (p.border && has(BORDER, p.border)) d.push('border:' + BORDER[p.border]);
       var acc = p.accent && HEX.test(p.accent) ? p.accent : '';
       if (d.length) out = sel.replace('.dnc-k-', '.dnc.dnc-k-') + '{' + d.join(';') + '}';
       if (acc) { var b = sel.replace('.dnc-k-', '.dnc.dnc-k-') + ' .dnc-btn';
@@ -395,10 +442,10 @@
     }
     function cardCss(card) {
       var sel = '.dnc-k-' + card.id, p = card.p || {}, r = card.r || {}, out = '', base = cardVars(p);
-      if (base) out += sel + '{' + base + '}' + direct(sel, p);
+      if (base || direct(sel, p)) out += (base ? sel + '{' + base + '}' : '') + direct(sel, p);
       var tab = Object.assign({}, p, r.tablet || {}), mob = Object.assign({}, tab, r.mobile || {});
-      if (r.tablet) { var t = cardVars(r.tablet); if (t) out += '@media (max-width:' + BP.tablet + 'px){' + sel + '{' + t + '}' + direct(sel, r.tablet) + '}'; }
-      if (r.mobile) { var m = cardVars(r.mobile); if (m) out += '@media (max-width:' + BP.mobile + 'px){' + sel + '{' + m + '}' + direct(sel, r.mobile) + '}'; }
+      if (r.tablet) { var t = cardVars(r.tablet), dt = direct(sel, r.tablet); if (t || dt) out += '@media (max-width:' + BP.tablet + 'px){' + (t ? sel + '{' + t + '}' : '') + dt + '}'; }
+      if (r.mobile) { var m = cardVars(r.mobile), dm = direct(sel, r.mobile); if (m || dm) out += '@media (max-width:' + BP.mobile + 'px){' + (m ? sel + '{' + m + '}' : '') + dm + '}'; }
       void mob; return out;
     }
     function css(design, onlyLayouts) {

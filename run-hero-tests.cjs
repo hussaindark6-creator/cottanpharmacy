@@ -34,7 +34,7 @@ t('تخطيط غير معروف يرجع للشبكة (توافق خلفي)', by
 t('كتلة البكجات لا تتأثر بحقول المنتجات', byId('bundles').style === 'slider' && byId('bundles').colsM === undefined);
 t('كتل قديمة بلا حقول جديدة تأخذ القيم الافتراضية', R.normalizeHomeBlocks([{ id: 'best-sellers', style: 'slider' }])[0].colsM === '0' && R.normalizeHomeBlocks([])[5].gap === 'auto');
 const css = fs.readFileSync('section-layouts.css', 'utf8');
-t('section-layouts.css يغطي كل تخطيطات المنتجات', ['list', 'compact', 'bento', 'masonry', 'showcase'].every(n => css.includes('ds-lay-' + n)));
+t('section-layouts.css يغطي كل تخطيطات المنتجات لكل جهاز', ['list', 'compact', 'bento', 'masonry', 'showcase', 'multirow', 'editorial', 'asymmetric', 'sidefeat', 'mosaic', 'large'].every(n => ['m', 't', 'd'].every(d => css.includes('[data-sl-' + d + '="' + n + '"]'))));
 t('index.html يربط section-layouts.css', /section-layouts\.css/.test(fs.readFileSync('index.html', 'utf8')));
 t('الشاشة الأولية: المدة من إعداد مركزي واحد 3500ms', /SPLASH_MIN_MS: 3500/.test(fs.readFileSync('app-config.js', 'utf8')) && !/3500/.test(fs.readFileSync('style.css', 'utf8')) && /app-config\.js/.test(fs.readFileSync('index.html', 'utf8')));
 

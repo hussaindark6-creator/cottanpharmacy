@@ -203,15 +203,19 @@
       return h;
     }
     function hasCols(node) { var r = node.r || {}; return (node.p && node.p.cols !== undefined) || (r.tablet && r.tablet.cols !== undefined) || (r.mobile && r.mobile.cols !== undefined); }
+    // تخطيط قسم المنتجات لكل جهاز: خصائص data-sl-d/t/m تقرؤها قواعد section-layouts.css (الشبكة الافتراضية تبقى بلا خصائص فيبقى سلوكها الأصلي)
+    function slAttrs(node) {
+      if (node.t !== 'collection') return '';
+      var e = effective(node), s = '';
+      [['d', e.desktop], ['t', e.tablet], ['m', e.mobile]].forEach(function (x) { var l = x[1].layout; if (l && l !== 'grid' && S.SECTION_LAYOUTS.indexOf(l) !== -1) s += ' data-sl-' + x[0] + '="' + l + '"'; });
+      return s;
+    }
     function layoutClass(layout, node, hostGrid) {
-      if (layout === 'list') return 'dn-list'; if (layout === 'slider') return 'dn-slider';
       // مع شبكة المتجر الأصلية نترك تخطيطها الافتراضي ما لم يحدد التاجر عدد أعمدة صراحة
       return hostGrid ? (hasCols(node) ? 'dn-grid ' + hostGrid : hostGrid) : 'dn-grid';
     }
     function listWrap(r, node) {
-      var p = node.p || {}, extra = '';
-      if (node.t === 'collection') { if (p.layout === 'slider') extra = ' dn-slider-x'; else if (p.layout === 'list') extra = ' dn-list-x'; }
-      return '<div class="' + esc(r.cls) + (hasCols(node) ? ' dn-hascols' : '') + extra + '" style="' + esc(r.style || '') + '">' + r.html + '</div>';
+      return '<div class="' + esc(r.cls) + (hasCols(node) ? ' dn-hascols' : '') + '"' + slAttrs(node) + ' style="' + esc(r.style || '') + '">' + r.html + '</div>';
     }
     function productsHtml(node, o) {
       var p = node.p || {}, bind = p.bind || null, layout = node.t === 'collection' ? (p.layout || 'grid') : 'grid';
@@ -219,11 +223,11 @@
       if (host.renderProducts && !o.placeholders) {
         var h = host.renderProducts(bind, p.card || 'classic', node, ctx);
         if (h && typeof h === 'object') return listWrap(h, node);                     // قائمة بطاقات v2 {cls, style, html}
-        if (typeof h === 'string') return '<div class="' + layoutClass(layout, node, host.gridClass || '') + '">' + h + '</div>';
+        if (typeof h === 'string') return '<div class="' + layoutClass(layout, node, host.gridClass || '') + '"' + slAttrs(node) + '>' + h + '</div>';
       }
       if (!o.editor) return '';
       if (host.renderSample) { var sm = host.renderSample(p.card || 'classic', bind, node, ctx); if (sm && typeof sm === 'object') return listWrap(sm, node); }
-      return '<div class="' + layoutClass(layout, node, '') + '">' + placeholderProducts(bind) + '</div>';
+      return '<div class="' + layoutClass(layout, node, '') + '"' + slAttrs(node) + '>' + placeholderProducts(bind) + '</div>';
     }
     function renderNode(node, o, css) {
       if (node.off && !o.editor) return '';
@@ -317,7 +321,7 @@
       if (!body && o.editor) body = '<div class="dn-empty">الصفحة فارغة — أضيفي قسماً من القائمة أو اسحبيه إلى هنا</div>';
       var cls = 'dn-page n-' + esc(page.id) + (design.tokens['motion.level'] !== 'off' ? ' dn-motion' : '');
       var html = '<main class="' + cls + '"' + motionAttrStr(design) + (o.editor ? ' data-n="' + esc(page.id) + '" data-t="page" data-k="page"' : '') + '>' + body + '</main>';
-      return { html: html, css: BASE_CSS + tokensCss(design) + (host.extraCss ? host.extraCss(design) : '') + css.join('') + (o.editor ? EDITOR_CSS : '') };
+      return { html: html, css: BASE_CSS + tokensCss(design) + (host.extraCss ? host.extraCss(design) : '') + (o.editor && root.SectionLayouts ? root.SectionLayouts.css() : '') + css.join('') + (o.editor ? EDITOR_CSS : '') };
     }
     // يرسم أقسام (عقد) مختارة داخل صفحة المتجر الحالية: html مغلَّف بحاوية مضمّنة، وcss للعقد فقط (القاعدة والهوية عبر baseCss مرة واحدة)
     function renderEmbed(design, nodes, o) {
@@ -332,7 +336,7 @@
       var r = renderPage(design, pageId, o);
       var fonts = (typeof o.fontsUrl === 'string' && /^https:\/\/fonts\.googleapis\.com\//.test(o.fontsUrl)) ? '<link rel="stylesheet" href="' + esc(o.fontsUrl) + '">' : '';
       return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + fonts +
-        '<style>html,body{margin:0;padding:0}' + r.css + '</style></head><body>' + r.html + '</body></html>';
+        '<style>html,body{margin:0;padding:0}' + (!o.editor && root.SectionLayouts ? root.SectionLayouts.css() : '') + r.css + '</style></head><body>' + r.html + '</body></html>';
     }
     return { renderPage: renderPage, renderEmbed: renderEmbed, motionAttrs: motionAttrs, baseCss: baseCss, renderDocument: renderDocument, tokensCss: tokensCss, esc: esc, BREAKPOINTS: BP };
   }

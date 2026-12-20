@@ -116,10 +116,13 @@
   function setA(el, k, v) { if (v) el.setAttribute(k, v); else el.removeAttribute(k); }
   function applyLayout(n, b) {
     if (LAYOUT_BLOCKS.indexOf(b.id) === -1) return;
-    var g = n.querySelector('.product-grid'); if (!g) return;
+    var g = n.querySelector('.product-grid, .dnc-host') || n.querySelector('[id$="Grid"]'); if (!g) return;
+    // تنظيف الأصناف القديمة (ds-slider / ds-lay-*) التي كانت تُستعمل قبل نظام التخطيط لكل جهاز
     var cls = g.className.split(/\s+/).filter(function (x) { return x && x !== 'ds-slider' && x.indexOf('ds-lay-') !== 0; });
-    if (b.style === 'slider') cls.push('ds-slider'); else if (b.style && b.style !== 'grid') cls.push('ds-lay-' + b.style);
     g.className = cls.join(' ');
+    // التخطيط لكل جهاز: الكمبيوتر والتابلت = style، الجوال = styleM إن حُدد وإلا style. «شبكة» بلا خصائص تُبقي شبكة المتجر العامة كما هي.
+    var d = b.style && b.style !== 'grid' ? b.style : '', m = b.styleM ? (b.styleM !== 'grid' ? b.styleM : '') : d;
+    setA(g, 'data-sl-d', d); setA(g, 'data-sl-t', d); setA(g, 'data-sl-m', m);
     setA(g, 'data-cm', b.colsM && b.colsM !== '0' ? b.colsM : ''); setA(g, 'data-cd', b.colsD && b.colsD !== '0' ? b.colsD : '');
     setA(g, 'data-gap', b.gap && b.gap !== 'auto' ? b.gap : ''); setA(g, 'data-ratio', b.ratio && b.ratio !== 'auto' ? b.ratio : '');
   }

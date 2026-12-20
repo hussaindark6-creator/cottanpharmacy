@@ -311,6 +311,7 @@ function stuExtrasInput(e) {
   switch (act) {
     case 'bon': b.on = v; stuTouchBlocks(); rerender = true; break;
     case 'bstyle': b.style = v; stuTouchBlocks(); break;
+    case 'bstym': b.styleM = v; stuTouchBlocks(); stuRenderExtras(); break;
     case 'bcolsm': b.colsM = v; stuTouchBlocks(); break;
     case 'bcolsd': b.colsD = v; stuTouchBlocks(); break;
     case 'bgap': b.gap = v; stuTouchBlocks(); break;
