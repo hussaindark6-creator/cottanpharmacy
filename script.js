@@ -634,6 +634,7 @@ function applyLook(rawLook) {
   if (window.BtnLook) window.BtnLook.apply(look.btns);
   if (window.DarkMode && document.body) window.DarkMode.apply(look);
   if (window.SmoothMode) window.SmoothMode.apply(look);
+  if (window.HeaderFit) window.HeaderFit.update(); // خيار عرض الحاوية قد يتغير
   if (window.Splash && !window.__LOOK_PREVIEW && !document.documentElement.classList.contains('ds-ready')) window.Splash.apply(document.getElementById('dsLoader'), look.splash);
   const root = document.documentElement;
   Object.keys(look).forEach(k => root.setAttribute('data-lk-' + k.replace(/_/g, '-'), look[k]));
@@ -647,6 +648,7 @@ function applyLook(rawLook) {
     if (!link) { link = document.createElement('link'); link.id = 'lkFonts'; link.rel = 'stylesheet'; document.head.appendChild(link); }
     if (link.getAttribute('href') !== url) link.setAttribute('href', url);
   } else if (link) { link.remove(); }
+  if (typeof renderHomeCategoryCircles === 'function' && typeof categories !== 'undefined' && Array.isArray(categories) && categories.length) renderHomeCategoryCircles(); // حدّ العدد/الوصف يتبعان الخيارات فوراً
   if (!window.__LOOK_PREVIEW) { try { localStorage.setItem(getStorageKey('look'), JSON.stringify(look)); } catch (e) { /* غير حرج */ } }
   return look;
 }
@@ -886,15 +888,25 @@ function renderHomeCategoryCircles() {
   const wrap = document.getElementById('homeCategoryCircles');
   if (!wrap) return;
 
-  const visibleCats = categories.slice(0, 10);
+  // عدد الأقسام المعروضة بالرئيسية (خيار data-lk-cats-limit: 6/8/10/12/all)
+  const lim = document.documentElement.getAttribute('data-lk-cats-limit') || '10';
+  const visibleCats = lim === 'all' ? categories : categories.slice(0, Math.max(1, parseInt(lim, 10) || 10));
+  // عدد المنتجات لكل قسم (يظهر بخيار «عدد المنتجات بالقسم»)
+  const counts = {};
+  if (typeof products !== 'undefined' && Array.isArray(products)) products.forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
   const circlesHtml = visibleCats.map(c => {
     const cleanImg = sanitizeUrl(c.imageUrl);
+    const icoFn = catIcons[c.icon] || catIcons.jar;
+    const n = counts[c.id] || 0, desc = sanitizeText(c.description || '');
     return `
       <div class="home-cat-circle" onclick="openCategory('${sanitizeText(c.id)}')">
         <div class="home-cat-circle-img">
-          ${cleanImg ? `<img src="${cleanImg}" alt="${sanitizeText(c.label)}" loading="lazy">` : (catIcons[c.icon] || catIcons.jar)('var(--accent, #E85D8A)')}
+          ${cleanImg ? `<img src="${cleanImg}" alt="${sanitizeText(c.label)}" loading="lazy">` : icoFn('var(--accent, #E85D8A)')}
         </div>
+        ${cleanImg ? `<span class="cc-ico" aria-hidden="true">${icoFn('#fff')}</span>` : ''}
         <span class="home-cat-circle-lbl">${sanitizeText(c.label)}</span>
+        <small class="cc-count">${n} منتج</small>
+        ${desc ? `<small class="cc-desc">${desc}</small>` : ''}
       </div>`;
   }).join('');
 
@@ -1185,6 +1197,7 @@ function editAdminCategory(catId) {
   if (!c) return;
   document.getElementById('adminCatKeyId').value = c.id;
   document.getElementById('adminCatLabel').value = c.label;
+  if (document.getElementById('adminCatDesc')) document.getElementById('adminCatDesc').value = c.description || '';
   document.getElementById('adminCatIdInput').value = c.id;
   document.getElementById('adminCatIdInput').disabled = true;
   document.getElementById('adminCatImgUrl').value = c.imageUrl || '';

@@ -143,6 +143,31 @@
     return left > 0;
   }
 
+  // تعريف الصيدلية: DOM موحّد تُرتّبه intro-layouts.css لكل جهاز (نصوص بـtextContent عبر esc، والصور روابط https مُدقَّقة بالووركر)
+  function renderStory(n, b) {
+    var imgs = [b.image].concat(b.images || []).filter(Boolean).slice(0, 3), on = function (k) { return b[k] !== '0'; };
+    // العناصر (مميزات/أرقام) تُرسم فقط عندما يستعملها تخطيط الكمبيوتر أو الجوال (لا تظهر نصوص افتراضية بتخطيط لا يحتاجها)
+    var needItems = ['services', 'stats'].indexOf(b.style) !== -1 || ['services', 'stats'].indexOf(b.styleM) !== -1;
+    var items = needItems ? (b.items || []).filter(function (it) { return it && (it.t || it.s); }) : [];
+    var h = '';
+    if (on('sImg') && imgs.length) h += '<div class="dsx-media" data-n="' + imgs.length + '">' + imgs.map(function (u) { return '<img alt="" loading="lazy" src="' + esc(u) + '">'; }).join('') + '</div>';
+    h += '<div class="dsx-body">' + (on('sTitle') && b.title ? '<h2>' + esc(b.title) + '</h2>' : '') + (b.subtitle ? '<p class="dsx-sub">' + esc(b.subtitle) + '</p>' : '') + (on('sText') && b.text ? '<p class="dsx-txt">' + esc(b.text) + '</p>' : '') +
+      (on('sBtn') && b.btn ? '<button type="button" class="dsx-btn" data-go="' + esc(b.go || 'categories') + '">' + esc(b.btn) + '</button>' : '') + '</div>';
+    if (b.mission || b.vision) h += '<div class="dsx-cards">' + (b.mission ? '<div class="dsx-card"><b>رسالتنا</b><p>' + esc(b.mission) + '</p></div>' : '') + (b.vision ? '<div class="dsx-card"><b>رؤيتنا</b><p>' + esc(b.vision) + '</p></div>' : '') + '</div>';
+    if (items.length) h += '<div class="dsx-items">' + items.map(function (it) { return '<div class="dsx-it"><b>' + esc(it.t) + '</b><span>' + esc(it.s) + '</span></div>'; }).join('') + '</div>';
+    n.innerHTML = h;
+    n.setAttribute('data-ds-style', b.style || 'side'); n.setAttribute('data-ds-style-m', b.styleM || b.style || 'side');
+    n.setAttribute('data-align', b.align || 'auto'); n.setAttribute('data-bg', b.bg || 'card'); n.setAttribute('data-space', b.space || 'm');
+    var btn = n.querySelector('.dsx-btn');
+    if (btn) btn.addEventListener('click', function () {
+      var go = btn.getAttribute('data-go');
+      if ((go === 'categories' || go === 'bundles') && typeof showView === 'function') { showView(go); return; }
+      var t2 = document.querySelector('[data-home-section="' + (go === 'contact' ? 'contact' : 'offers') + '"]');
+      if (t2 && t2.style.display !== 'none') t2.scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (typeof showView === 'function') showView('categories');
+    });
+    show(n, !!(imgs.length || b.text || b.title || b.mission || b.vision || items.length));
+  }
+
   function renderContentBlocks(blocks) {
     var nodes = homeNodes().nodes, p = prof();
     stopCountdown();
@@ -168,10 +193,7 @@
         if (typeof renderHomeBundlesPreview === 'function') renderHomeBundlesPreview();
         var g = $('homeBundlesGrid'); if (g) g.classList.toggle('ds-slider', b.style === 'slider');
       } else if (b.id === 'story') {
-        var img = $('dsStoryImg'), tx = $('dsStoryText');
-        if (tx) tx.textContent = b.text || '';
-        if (img) { img.innerHTML = b.image ? '<img alt="" loading="lazy" src="' + esc(b.image) + '">' : ''; img.style.display = b.image ? '' : 'none'; }
-        show(n, !!(b.text || b.title));
+        renderStory(n, b);
       } else if (b.id === 'contact') {
         var box2 = $('dsContactActions'); if (!box2) return;
         var wa = String(p.socialWhatsapp || '').replace(/[^0-9]/g, ''), tg = R.safeHttpsHost(String(p.socialTelegram || ''), ['t.me']);
@@ -218,9 +240,9 @@
 
   // ---------- إبراز ما تغيّر بالمعاينة الحية ----------
   var FLASH_SELECTORS = {
-    header: 'header', header_brand: '.logo-block', header_logo: '.logo-block', header_sticky: 'header', header_tabs: '#dsTabs', search_style: '.search-bar',
+    header: 'header', header_m: 'header', header_actions: 'header', header_announce_pos: 'header', header_brand: '.logo-block', header_logo: '.logo-block', header_sticky: 'header', header_tabs: '#dsTabs', search_style: '.search-bar',
     announce: '#announcementBar', hero_size: '[data-home-section="hero"]', hero_image: '[data-home-section="hero"]', hero_frame: '[data-home-section="hero"]',
-    cats_home: '[data-home-section="categories"]', trust: '[data-home-section="trust"]', nav: '.bottom-nav',
+    cats_home: '[data-home-section="categories"]', cats_home_m: '[data-home-section="categories"]', cats_shape: '[data-home-section="categories"]', cats_ratio: '[data-home-section="categories"]', cats_title: '[data-home-section="categories"]', cats_count: '[data-home-section="categories"]', cats_desc: '[data-home-section="categories"]', cats_cols: '[data-home-section="categories"]', cats_cols_m: '[data-home-section="categories"]', cats_gap: '[data-home-section="categories"]', cats_hover: '[data-home-section="categories"]', cats_limit: '[data-home-section="categories"]', trust: '[data-home-section="trust"]', nav: '.bottom-nav',
     card: '.product-card', add_btn: '.p-bag-btn', thumb_ratio: '.product-thumb', thumb_fit: '.product-thumb', thumb_tone: '.product-thumb', badge: '.discount-badge',
     card_meta: '.product-card', card_align: '.product-card', card_shadow: '.product-card', price_style: '.p-price', grid_mobile: '.product-grid', grid_wide: '.product-grid',
     card_desc: '.product-card', card_oldprice: '.product-card', card_stock: '.product-card', card_wish: '.product-card', bg_deco: 'main',

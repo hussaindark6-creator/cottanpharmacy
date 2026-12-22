@@ -12,6 +12,7 @@ function resetAdminCatForm() {
   document.getElementById('adminCatIdInput').value = '';
   document.getElementById('adminCatIdInput').disabled = false;
   document.getElementById('adminCatImgUrl').value = '';
+  if (document.getElementById('adminCatDesc')) document.getElementById('adminCatDesc').value = '';
   document.getElementById('adminCatImgPreviewBox').style.display = 'none';
   document.getElementById('adminCatFormTitle').textContent = 'إضافة قسم رئيسي جديد';
   document.getElementById('adminSaveCatBtn').textContent = '💾 حفظ القسم في قاعدة البيانات';
@@ -33,7 +34,8 @@ async function handleAdminCategorySave(e) {
     return;
   }
 
-  const payload = { id: catKey || id, label: sanitizeText(label), imageUrl, icon: sanitizeText(icon) };
+  const descEl = document.getElementById('adminCatDesc');
+  const payload = { id: catKey || id, label: sanitizeText(label), imageUrl, icon: sanitizeText(icon), description: descEl ? sanitizeText(descEl.value.trim().slice(0, 90)) : '' };
   // قسم جديد يُضاف بآخر الترتيب (يمكن تحريكه بالأسهم بعدها)
   if (!categories.some(c => c.id === payload.id)) {
     payload.order = categories.reduce((m, c) => Math.max(m, Number(c.order) || 0), 0) + 10;

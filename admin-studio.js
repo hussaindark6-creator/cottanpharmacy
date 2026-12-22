@@ -218,7 +218,7 @@ async function studioPublish() {
 
 
 // ================= كتل الرئيسية / النصوص / صحة التصميم =================
-const STU_STYLE_LABELS = { grid: 'شبكة', slider: 'شريط أفقي', list: 'قائمة', compact: 'مضغوط', bento: 'Bento', masonry: 'Masonry', showcase: 'بارز', side: 'صورة بجانب النص', center: 'بالمنتصف', card: 'بطاقة', bar: 'شريط ممتد', simple: 'بسيط', columns: 'أعمدة' };
+const STU_STYLE_LABELS = { grid: 'شبكة', slider: 'شريط أفقي', list: 'قائمة', compact: 'مضغوط', bento: 'Bento', masonry: 'Masonry', showcase: 'بارز', side: 'صورة بجانب النص', center: 'بالمنتصف', card: 'بطاقة', bar: 'شريط ممتد', simple: 'بسيط', columns: 'أعمدة', intro: 'صورة بمقدمة قصيرة', mission: 'الرسالة والرؤية', services: 'خدماتنا ومميزاتنا', stats: 'أرقام وإحصاءات', gallery: 'معرض صور تحريري', compact: 'مقدمة مضغوطة' };
 const STU_LINK_LABELS = { categories: 'الأقسام', bundles: 'البكجات', offers: 'العروض', orders: 'طلباتي', account: 'حسابي', cart: 'السلة' };
 const STU_SOCIAL_LABELS = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', snapchat: 'Snapchat', whatsapp: 'WhatsApp (wa.me)', telegram: 'Telegram (t.me)' };
 
@@ -228,10 +228,18 @@ function stuBlockFieldsHtml(b, i) {
   const def = STU_R.BLOCK_DEFS[b.id], f = def.fields, L = STU_R.LIMITS;
   let h = '';
   if (f.indexOf('colsM') !== -1) h += stuBlockLayoutHtml(b, i); else if (def.styles.length) h += '<label class="st-f">نمط العرض<select data-act="bstyle" data-i="' + i + '">' + def.styles.map(function (v) { return '<option value="' + v + '"' + (b.style === v ? ' selected' : '') + '>' + stuEsc(STU_STYLE_LABELS[v] || v) + '</option>'; }).join('') + '</select></label>';
+  if (f.indexOf('styleM') !== -1 && f.indexOf('colsM') === -1) h += '<label class="st-f">التخطيط على الجوال<select data-act="bstym" data-i="' + i + '"><option value="">نفس الكمبيوتر</option>' + def.styles.map(function (v) { return '<option value="' + v + '"' + (b.styleM === v ? ' selected' : '') + '>' + stuEsc(STU_STYLE_LABELS[v] || v) + '</option>'; }).join('') + '</select></label>';
   if (f.indexOf('title') !== -1) h += '<label class="st-f">العنوان (اتركيه فارغاً للافتراضي)<input type="text" maxlength="' + L.title + '" data-act="btitle" data-i="' + i + '" value="' + stuEsc(b.title || '') + '"></label>';
   if (f.indexOf('subtitle') !== -1) h += '<label class="st-f">العنوان الفرعي<input type="text" maxlength="' + L.subtitle + '" data-act="bsub" data-i="' + i + '" value="' + stuEsc(b.subtitle || '') + '"></label>';
   if (f.indexOf('text') !== -1) h += '<label class="st-f">النص (حتى ' + L.text + ' حرفاً)<textarea rows="4" maxlength="' + L.text + '" data-act="btext" data-i="' + i + '">' + stuEsc(b.text || '') + '</textarea></label>';
   if (f.indexOf('image') !== -1) h += '<label class="st-f">رابط صورة مرفوعة من متجركِ (من قسم رفع الصور فقط)<input type="url" dir="ltr" maxlength="' + L.imageUrl + '" data-act="bimage" data-i="' + i + '" value="' + stuEsc(b.image || '') + '" placeholder="https://.../api/images/pharmacy_..."></label>';
+  if (f.indexOf('images') !== -1) h += [0, 1].map(function (k) { return '<label class="st-f">صورة إضافية ' + (k + 1) + ' (رابط من رفع صور متجركِ)<input type="url" dir="ltr" maxlength="' + L.imageUrl + '" data-act="bimages" data-i="' + i + '" data-k="' + k + '" value="' + stuEsc((b.images || [])[k] || '') + '" placeholder="https://.../api/images/pharmacy_..."></label>'; }).join('');
+  if (f.indexOf('mission') !== -1) h += '<label class="st-f">الرسالة (تظهر بتخطيط «الرسالة والرؤية»)<textarea rows="2" maxlength="160" data-act="bmission" data-i="' + i + '">' + stuEsc(b.mission || '') + '</textarea></label><label class="st-f">الرؤية<textarea rows="2" maxlength="160" data-act="bvision" data-i="' + i + '">' + stuEsc(b.vision || '') + '</textarea></label>';
+  if (f.indexOf('btn') !== -1) h += '<label class="st-f">نص الزر (اتركيه فارغاً بلا زر)<input type="text" maxlength="24" data-act="bbtn" data-i="' + i + '" value="' + stuEsc(b.btn || '') + '"></label><label class="st-f">وجهة الزر<select data-act="bgo" data-i="' + i + '">' + [['', 'الأقسام'], ['categories', 'الأقسام'], ['bundles', 'البكجات'], ['offers', 'العروض'], ['contact', 'التواصل']].filter(function (x, n) { return n !== 0; }).map(function (x) { return '<option value="' + x[0] + '"' + ((b.go || 'categories') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>';
+  if (f.indexOf('align') !== -1) h += '<label class="st-f">المحاذاة<select data-act="balign" data-i="' + i + '">' + [['auto', 'حسب التخطيط'], ['start', 'البداية'], ['center', 'الوسط'], ['end', 'النهاية']].map(function (x) { return '<option value="' + x[0] + '"' + (b.align === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="st-f">الخلفية<select data-act="bbg" data-i="' + i + '">' + [['card', 'بطاقة'], ['soft', 'ناعمة بلون المتجر'], ['accent', 'بلون المتجر'], ['none', 'بلا خلفية']].map(function (x) { return '<option value="' + x[0] + '"' + (b.bg === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="st-f">المسافات<select data-act="bspace" data-i="' + i + '">' + [['s', 'ضيقة'], ['m', 'متوسطة'], ['l', 'واسعة']].map(function (x) { return '<option value="' + x[0] + '"' + (b.space === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>';
+  if (f.indexOf('sTitle') !== -1) h += '<div class="st-f">العناصر الظاهرة<div class="st-checks">' + [['sTitle', 'العنوان'], ['sText', 'النص'], ['sImg', 'الصور'], ['sBtn', 'الزر']].map(function (x) { return '<label><input type="checkbox" data-act="bshow" data-i="' + i + '" data-k="' + x[0] + '"' + (b[x[0]] !== '0' ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('') + '</div></div>';
   if (f.indexOf('endAt') !== -1) h += '<label class="st-f">ينتهي العرض (بتوقيت العراق)<input type="datetime-local" data-act="bend" data-i="' + i + '" value="' + stuEsc(b.endAt || '') + '"></label>';
   if (f.indexOf('items') !== -1) h += '<div class="st-f">نصوص المميزات (يمكن تعديلها، ولا تكتبي ادعاءً غير صحيح)' + b.items.map(function (it, k) { return '<div class="st-row2"><input type="text" maxlength="' + L.itemT + '" data-act="bitem-t" data-i="' + i + '" data-k="' + k + '" value="' + stuEsc(it.t) + '"><input type="text" maxlength="' + L.itemS + '" data-act="bitem-s" data-i="' + i + '" data-k="' + k + '" value="' + stuEsc(it.s) + '"></div>'; }).join('') + '</div>';
   if (f.indexOf('links') !== -1) h += '<div class="st-f">روابط سريعة<div class="st-checks">' + STU_R.FOOTER_LINKS.map(function (k) { return '<label><input type="checkbox" data-act="blink" data-i="' + i + '" data-k="' + k + '"' + (b.links.indexOf(k) !== -1 ? ' checked' : '') + '> ' + STU_LINK_LABELS[k] + '</label>'; }).join('') + '</div></div>';
@@ -282,6 +290,7 @@ function stuRenderExtras() {
   stuHeroBind();
   stuSplashBind(host);
   if (window.StudioProductShapes) window.StudioProductShapes.mount(host, keepOpen['x-shapes']);   // أشكال المنتجات (ميزة التعديل على شكل عرض المنتجات)
+  if (window.StudioLibrary) window.StudioLibrary.mount(host, keepOpen['x-library']);   // مكتبة تصاميمي (حفظ/تطبيق/نسخ + استرجاع النشر السابق)
   stuRenderHealth();
 }
 
@@ -321,6 +330,15 @@ function stuExtrasInput(e) {
     case 'btext': b.text = v; stuTouchBlocks(); break;
     case 'bimage': b.image = v; stuTouchBlocks(); break;
     case 'bend': b.endAt = v; stuTouchBlocks(); break;
+    case 'bimages': b.images = (b.images || []).slice(); b.images[+k] = v; b.images = b.images.filter(function (x) { return x; }); stuTouchBlocks(); break;
+    case 'bmission': b.mission = v; stuTouchBlocks(); break;
+    case 'bvision': b.vision = v; stuTouchBlocks(); break;
+    case 'bbtn': b.btn = v; stuTouchBlocks(); break;
+    case 'bgo': b.go = v; stuTouchBlocks(); break;
+    case 'balign': b.align = v; stuTouchBlocks(); break;
+    case 'bbg': b.bg = v; stuTouchBlocks(); break;
+    case 'bspace': b.space = v; stuTouchBlocks(); break;
+    case 'bshow': b[k] = v ? '1' : '0'; stuTouchBlocks(); break;
     case 'bitem-t': b.items[+k].t = v; stuTouchBlocks(); break;
     case 'bitem-s': b.items[+k].s = v; stuTouchBlocks(); break;
     case 'blink': b.links = v ? b.links.concat(k).filter(function (x, n, a) { return a.indexOf(x) === n; }) : b.links.filter(function (x) { return x !== k; }); stuTouchBlocks(); break;

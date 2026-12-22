@@ -18,10 +18,10 @@ const fonts = R.fontsUrl(R.normalizeLook({ font_body: 'tajawal', font_head: 'ami
 ok(/^https:\/\/fonts\.googleapis\.com\/css2\?/.test(fonts) && !/[<>"' ]/.test(fonts), 'رابط الخطوط ثابت من السجل ونظيف');
 
 // كل قيمة غير افتراضية لها CSS
-const css = read('style.css');
+const css = read('style.css') + (fs.existsSync(path.join(__dirname, 'category-layouts.css')) ? read('category-layouts.css') : '') + (fs.existsSync(path.join(__dirname, 'header-layouts.css')) ? read('header-layouts.css') : '');
 const exempt = new Set(['font_body', 'font_head']);
 // خيارات يطبّقها JS لا CSS: نتحقق أن الملف المسؤول يقرأ خاصية data-lk الخاصة بها
-const JS_DRIVEN = { pd_info: 'design-system.js', digits: 'design-system.js', welcome: 'storefront.js' };
+const JS_DRIVEN = { pd_info: 'design-system.js', digits: 'design-system.js', welcome: 'storefront.js', cats_limit: 'script.js' };
 for (const [k, f] of Object.entries(JS_DRIVEN)) { exempt.add(k); ok(read(f).includes('data-lk-' + k.replace(/_/g, '-')), `الخيار ${k} يقرؤه ${f}`); }
 const missing = [];
 for (const g of R.GROUPS) for (const o of g.options) {

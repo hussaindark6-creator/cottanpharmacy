@@ -8,11 +8,33 @@
 (function (root) {
   var G = [
     { id: 'hero', title: 'الترويسة والبنر', icon: '🖼️', options: [
-      { key: 'header', label: 'شكل الترويسة', def: 'classic', values: [
+      { key: 'header', label: 'شكل الترويسة (كمبيوتر وتابلت)', def: 'classic', values: [
         { v: 'classic', l: 'كلاسيكي', d: 'شعار بالمنتصف، خلفية البطاقة' },
         { v: 'bar', l: 'شريط ملوّن', d: 'شريط باللون الأساسي ونص فاتح' },
         { v: 'pill', l: 'كبسولة عائمة', d: 'ترويسة مستديرة تطفو فوق الصفحة' },
-        { v: 'minimal', l: 'بسيط', d: 'بلا خلفية ولا حدود' } ] },
+        { v: 'minimal', l: 'بسيط', d: 'بلا خلفية ولا حدود' },
+        { v: 'split', l: 'شعار وبحث', d: 'الشعار والبحث والأزرار بسطر واحد' },
+        { v: 'searchfirst', l: 'البحث أولاً', d: 'بحث كبير بارز (يعلو الشعار على الجوال)' },
+        { v: 'twolevel', l: 'طابقان', d: 'إعلان ثم شعار كبير ثم تنقل ثم بحث' },
+        { v: 'compact', l: 'مضغوط', d: 'سطر واحد نحيف بلا تنقل' },
+        { v: 'glass', l: 'زجاجي', d: 'شفاف ثابت بتمويه' },
+        { v: 'inline', l: 'تنقل بالسطر', d: 'روابط التنقل بجانب الشعار' },
+        { v: 'sidebar', l: 'شريط جانبي', d: 'قائمة عمودية ثابتة (كمبيوتر)' } ] },
+      { key: 'header_m', label: 'شكل الترويسة على الجوال', def: 'same', values: [
+        { v: 'same', l: 'مثل الكمبيوتر', d: 'بلا ترويسة خاصة بالجوال' },
+        { v: 'classic', l: 'كلاسيكي', d: 'شعار بالمنتصف، خلفية البطاقة' },
+        { v: 'bar', l: 'شريط ملوّن', d: 'شريط باللون الأساسي ونص فاتح' },
+        { v: 'pill', l: 'كبسولة عائمة', d: 'ترويسة مستديرة تطفو فوق الصفحة' },
+        { v: 'minimal', l: 'بسيط', d: 'بلا خلفية ولا حدود' },
+        { v: 'split', l: 'شعار وبحث', d: 'الشعار والبحث والأزرار بسطر واحد' },
+        { v: 'searchfirst', l: 'البحث أولاً', d: 'بحث كبير بارز (يعلو الشعار على الجوال)' },
+        { v: 'twolevel', l: 'طابقان', d: 'إعلان ثم شعار كبير ثم تنقل ثم بحث' },
+        { v: 'compact', l: 'مضغوط', d: 'سطر واحد نحيف بلا تنقل' },
+        { v: 'glass', l: 'زجاجي', d: 'شفاف ثابت بتمويه' },
+        { v: 'inline', l: 'تنقل بالسطر', d: 'روابط التنقل بجانب الشعار' } ] },
+      { key: 'header_actions', label: 'مكان السلة والقائمة', def: 'auto', values: [ { v: 'auto', l: 'حسب التخطيط' }, { v: 'swap', l: 'تبديل المكانين', d: 'تنطبق على التخطيطات الجديدة' } ] },
+      { key: 'header_announce_pos', label: 'موضع شريط الإعلان', def: 'auto', values: [ { v: 'auto', l: 'حسب التخطيط' }, { v: 'top', l: 'أعلى الترويسة' }, { v: 'bottom', l: 'أسفل الترويسة' } ] },
+
       { key: 'announce', label: 'شريط الترحيب', def: 'soft', values: [
         { v: 'soft', l: 'ناعم', d: 'لون السطح الهادئ' },
         { v: 'solid', l: 'بلون أساسي', d: 'شريط بارز' },
@@ -40,13 +62,56 @@
       { key: 'hero_frame', label: 'إطار البنر', def: 'card', values: [
         { v: 'card', l: 'بطاقة مستديرة' }, { v: 'edge', l: 'عرض كامل للحافة' } ] }
     ] },
+    { id: 'cats', title: 'عرض الأقسام', icon: '🗂️', options: [
+      { key: 'cats_home', label: 'تخطيط الأقسام (كمبيوتر وتابلت)', def: 'circle', values: [
+          { v: 'circle', l: 'دوائر', d: 'صورة دائرية واسم تحتها' },
+          { v: 'tile', l: 'بلاطات', d: 'مربعات ناعمة' },
+          { v: 'photo', l: 'صور كاملة', d: 'صورة والاسم فوقها' },
+          { v: 'pastel', l: 'بطاقات ملوّنة', d: 'خلفيات بألوان ناعمة' },
+          { v: 'grid', l: 'شبكة صور', d: 'شبكة منتظمة بصور مربعة' },
+          { v: 'rail', l: 'شريط أقراص', d: 'أقراص صغيرة تُسحب أفقياً' },
+          { v: 'list', l: 'قائمة عمودية', d: 'صف لكل قسم مع سهم' },
+          { v: 'wide', l: 'بطاقات عريضة', d: 'مستطيلات عريضة والاسم عليها' },
+          { v: 'asym', l: 'شبكة غير متماثلة', d: 'بطاقة كبيرة وأخرى صغيرة' },
+          { v: 'featured', l: 'قسم بارز', d: 'قسم كبير ثم أقسام أصغر' },
+          { v: 'editorial', l: 'تحريري', d: 'قسمان كبيران ثم صف صغير' },
+          { v: 'overlay', l: 'صور بطبقة', d: 'صور طولية والاسم داخلها' },
+          { v: 'text', l: 'نصي بسيط', d: 'روابط نصية بلا صور' },
+          { v: 'iconrow', l: 'أيقونة وصورة', d: 'بطاقات بصورة وأيقونة صغيرة' },
+          { v: 'mosaic', l: 'فسيفساء', d: 'قياسات متناوبة بإيقاع ثابت' },
+          { v: 'magazine', l: 'مجلة', d: 'أعمدة متدرّجة الارتفاع' },
+          { v: 'hidden', l: 'مخفية', d: 'بلا شريط أقسام' } ] },
+      { key: 'cats_home_m', label: 'تخطيط الأقسام على الجوال', def: 'same', values: [
+          { v: 'same', l: 'مثل الكمبيوتر', d: 'بلا تخطيط خاص بالجوال' },
+          { v: 'circle', l: 'دوائر', d: 'صورة دائرية واسم تحتها' },
+          { v: 'tile', l: 'بلاطات', d: 'مربعات ناعمة' },
+          { v: 'photo', l: 'صور كاملة', d: 'صورة والاسم فوقها' },
+          { v: 'pastel', l: 'بطاقات ملوّنة', d: 'خلفيات بألوان ناعمة' },
+          { v: 'grid', l: 'شبكة صور', d: 'شبكة منتظمة بصور مربعة' },
+          { v: 'rail', l: 'شريط أقراص', d: 'أقراص صغيرة تُسحب أفقياً' },
+          { v: 'list', l: 'قائمة عمودية', d: 'صف لكل قسم مع سهم' },
+          { v: 'wide', l: 'بطاقات عريضة', d: 'مستطيلات عريضة والاسم عليها' },
+          { v: 'asym', l: 'شبكة غير متماثلة', d: 'بطاقة كبيرة وأخرى صغيرة' },
+          { v: 'featured', l: 'قسم بارز', d: 'قسم كبير ثم أقسام أصغر' },
+          { v: 'editorial', l: 'تحريري', d: 'قسمان كبيران ثم صف صغير' },
+          { v: 'overlay', l: 'صور بطبقة', d: 'صور طولية والاسم داخلها' },
+          { v: 'text', l: 'نصي بسيط', d: 'روابط نصية بلا صور' },
+          { v: 'iconrow', l: 'أيقونة وصورة', d: 'بطاقات بصورة وأيقونة صغيرة' },
+          { v: 'mosaic', l: 'فسيفساء', d: 'قياسات متناوبة بإيقاع ثابت' },
+          { v: 'magazine', l: 'مجلة', d: 'أعمدة متدرّجة الارتفاع' },
+          { v: 'hidden', l: 'مخفية', d: 'بلا شريط أقسام' } ] },
+      { key: 'cats_shape', label: 'شكل صورة القسم', def: 'auto', values: [ { v: 'auto', l: 'حسب التخطيط' }, { v: 'circle', l: 'دائري' }, { v: 'rounded', l: 'زوايا ناعمة' }, { v: 'square', l: 'شبه مربع' }, { v: 'arch', l: 'قوس' } ] },
+      { key: 'cats_ratio', label: 'نسبة الصورة', def: 'auto', values: [ { v: 'auto', l: 'حسب التخطيط' }, { v: 'square', l: 'مربعة' }, { v: 'portrait', l: 'طولية' }, { v: 'wide', l: 'عريضة' } ] },
+      { key: 'cats_title', label: 'موضع اسم القسم', def: 'below', values: [ { v: 'below', l: 'حسب التخطيط' }, { v: 'overlay', l: 'فوق الصورة' }, { v: 'hidden', l: 'مخفي' } ] },
+      { key: 'cats_count', label: 'عدد المنتجات بالقسم', def: 'off', values: [ { v: 'off', l: 'مخفي' }, { v: 'on', l: 'ظاهر' } ] },
+      { key: 'cats_desc', label: 'وصف القسم', def: 'off', values: [ { v: 'off', l: 'مخفي' }, { v: 'on', l: 'ظاهر', d: 'يظهر للأقسام التي كتبتِ لها وصفاً' } ] },
+      { key: 'cats_cols', label: 'عدد الأعمدة (كمبيوتر)', def: 'auto', values: [ { v: 'auto', l: 'تلقائي' }, { v: '2', l: '٢' }, { v: '3', l: '٣' }, { v: '4', l: '٤' }, { v: '5', l: '٥' }, { v: '6', l: '٦' } ] },
+      { key: 'cats_cols_m', label: 'عدد الأعمدة (جوال)', def: 'auto', values: [ { v: 'auto', l: 'تلقائي' }, { v: '2', l: '٢' }, { v: '3', l: '٣' } ] },
+      { key: 'cats_gap', label: 'المسافة بين الأقسام', def: 'auto', values: [ { v: 'auto', l: 'تلقائي' }, { v: 's', l: 'ضيقة' }, { v: 'l', l: 'واسعة' } ] },
+      { key: 'cats_hover', label: 'تأثير المرور على القسم', def: 'lift', values: [ { v: 'lift', l: 'ارتفاع' }, { v: 'none', l: 'بلا' }, { v: 'zoom', l: 'تكبير الصورة' }, { v: 'ring', l: 'إطار' } ] },
+      { key: 'cats_limit', label: 'عدد الأقسام بالرئيسية', def: '10', values: [ { v: '6', l: '٦' }, { v: '8', l: '٨' }, { v: '10', l: '١٠' }, { v: '12', l: '١٢' }, { v: 'all', l: 'الكل' } ] }
+    ] },
     { id: 'catalog', title: 'الأقسام والمنتجات', icon: '🛍️', options: [
-      { key: 'cats_home', label: 'أقسام الصفحة الرئيسية', def: 'circle', values: [
-        { v: 'circle', l: 'دوائر', d: 'صورة دائرية واسم تحتها' },
-        { v: 'tile', l: 'بلاطات', d: 'مربعات ناعمة' },
-        { v: 'photo', l: 'صور كاملة', d: 'صورة والاسم فوقها' },
-        { v: 'pastel', l: 'بطاقات ملوّنة', d: 'خلفيات بألوان ناعمة' },
-        { v: 'hidden', l: 'مخفية', d: 'بلا شريط أقسام' } ] },
       { key: 'card', label: 'شكل بطاقة المنتج', def: 'shop', values: [
         { v: 'shop', l: 'تسوّق', d: 'السعر وزر العربة أسفل البطاقة' },
         { v: 'soft', l: 'ناعمة', d: 'الاسم والسعر بسطر وزر عريض' },
@@ -290,7 +355,7 @@
     'new-arrivals': { label: 'وصل حديثاً', styles: PRODUCT_STYLES, fields: ['title', 'subtitle', 'styleM', 'colsM', 'colsD', 'gap', 'ratio'] },
     'offers':       { label: 'العروض مع عدّاد تنازلي', styles: PRODUCT_STYLES, fields: ['title', 'subtitle', 'endAt', 'styleM', 'colsM', 'colsD', 'gap', 'ratio'] },
     'bundles':      { label: 'البكجات', styles: ['grid', 'slider'], fields: ['title', 'subtitle'] },
-    'story':        { label: 'قصة الصيدلية', styles: ['side', 'center'], fields: ['title', 'text', 'image'] },
+    'story':        { label: 'تعريف الصيدلية', styles: ['side', 'center', 'intro', 'mission', 'services', 'stats', 'gallery', 'compact'], fields: ['title', 'subtitle', 'text', 'image', 'images', 'items', 'mission', 'vision', 'btn', 'go', 'styleM', 'align', 'bg', 'space', 'sTitle', 'sText', 'sImg', 'sBtn'] },
     'contact':      { label: 'دعوة للتواصل', styles: ['card', 'bar'], fields: ['title', 'subtitle'] },
     'footer':       { label: 'التذييل', styles: ['simple', 'columns'], fields: ['text', 'links', 'social'] }
   };
@@ -366,6 +431,16 @@
     if (f.indexOf('text') !== -1) o.text = dsText(b.text, L.text);
     if (f.indexOf('image') !== -1) o.image = dsImageUrl(b.image);
     if (f.indexOf('endAt') !== -1) o.endAt = dsIso(b.endAt);
+    // تعريف الصيدلية: صور إضافية، رسالة/رؤية، زر بوجهة محدّدة، محاذاة وخلفية ومسافات، وإظهار/إخفاء كل عنصر
+    if (f.indexOf('images') !== -1) { var ims = []; (Array.isArray(b.images) ? b.images.slice(0, 8) : []).forEach(function (u) { var x = dsImageUrl(u); if (x && ims.length < 2) ims.push(x); }); o.images = ims; }
+    if (f.indexOf('mission') !== -1) o.mission = dsText(b.mission, 160);
+    if (f.indexOf('vision') !== -1) o.vision = dsText(b.vision, 160);
+    if (f.indexOf('btn') !== -1) o.btn = dsText(b.btn, 24);
+    if (f.indexOf('go') !== -1) o.go = ['categories', 'bundles', 'offers', 'contact'].indexOf(b.go) !== -1 ? b.go : '';
+    if (f.indexOf('align') !== -1) o.align = ['start', 'center', 'end'].indexOf(b.align) !== -1 ? b.align : 'auto';
+    if (f.indexOf('bg') !== -1) o.bg = ['soft', 'accent', 'none'].indexOf(b.bg) !== -1 ? b.bg : 'card';
+    if (f.indexOf('space') !== -1) o.space = ['s', 'l'].indexOf(b.space) !== -1 ? b.space : 'm';
+    ['sTitle', 'sText', 'sImg', 'sBtn'].forEach(function (k) { if (f.indexOf(k) !== -1) o[k] = (b[k] === false || b[k] === 'false' || b[k] === '0' || b[k] === 0) ? '0' : '1'; });
     // عرض المنتجات لكل قسم: '0'/'auto' = يتبع الإعداد العام (توافق خلفي كامل مع المتاجر المنشورة)
     if (f.indexOf('colsM') !== -1) o.colsM = ['1', '2', '3'].indexOf(String(b.colsM)) !== -1 ? String(b.colsM) : '0';
     if (f.indexOf('colsD') !== -1) o.colsD = ['2', '3', '4', '5', '6'].indexOf(String(b.colsD)) !== -1 ? String(b.colsD) : '0';

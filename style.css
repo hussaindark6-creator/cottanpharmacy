@@ -3665,13 +3665,6 @@ html[data-lk-card="row"] .wish-btn { top: 16px; inset-inline-end: auto; inset-in
 @media (min-width: 1100px) { html[data-lk-card="row"] .product-grid { grid-template-columns: repeat(3, 1fr); } }
 
 /* ---- الترويسة وشريط الترحيب ---- */
-html[data-lk-header="bar"] header { background: var(--accent); border-bottom: 0; }
-html[data-lk-header="bar"] header .logo-text { color: var(--on-accent); }
-html[data-lk-header="bar"] header .icon-btn { background: rgba(255,255,255,.18); color: var(--on-accent); }
-html[data-lk-header="pill"] header { background: transparent; border-bottom: 0; }
-html[data-lk-header="pill"] header .wrap > .nav { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 999px; margin-top: 10px; padding: 7px 12px; box-shadow: 0 10px 26px rgba(0,0,0,.08); }
-html[data-lk-header="minimal"] header { background: transparent; border-bottom: 0; }
-html[data-lk-header="minimal"] header .icon-btn { background: transparent; }
 html[data-lk-announce="solid"] .announcement-bar { background: var(--accent); color: var(--on-accent); border-bottom: 0; }
 html[data-lk-announce="dark"] .announcement-bar { background: #1F2937; color: #fff; border-bottom: 0; }
 html[data-lk-announce="hidden"] .announcement-bar { display: none; }
@@ -3701,20 +3694,6 @@ html[data-lk-hero-frame="edge"] .hero-slider-wrapper, html[data-lk-hero-frame="e
 /* ---- أقسام الرئيسية ---- */
 .home-cat-circles-row { margin-top: 12px; }
 @media (min-width: 768px) { .home-cat-circles-row { justify-content: center; flex-wrap: wrap; gap: 22px; } }
-html[data-lk-cats-home="hidden"] .home-cat-circles-row { display: none; }
-html[data-lk-cats-home="tile"] .home-cat-circle { width: 92px; }
-html[data-lk-cats-home="tile"] .home-cat-circle-img, html[data-lk-cats-home="pastel"] .home-cat-circle-img { width: 92px; height: 92px; border-radius: var(--lk-r-media); }
-html[data-lk-cats-home="pastel"] .home-cat-circle { width: 92px; }
-html[data-lk-cats-home="pastel"] .home-cat-circle-img { border: 0; box-shadow: none; }
-html[data-lk-cats-home="pastel"] .home-cat-circle:nth-child(4n+1) .home-cat-circle-img { background: color-mix(in srgb, var(--accent) 14%, var(--card, #fff)); }
-html[data-lk-cats-home="pastel"] .home-cat-circle:nth-child(4n+2) .home-cat-circle-img { background: color-mix(in srgb, var(--accent-2) 22%, var(--card, #fff)); }
-html[data-lk-cats-home="pastel"] .home-cat-circle:nth-child(4n+3) .home-cat-circle-img { background: color-mix(in srgb, var(--accent) 26%, var(--card, #fff)); }
-html[data-lk-cats-home="pastel"] .home-cat-circle:nth-child(4n+4) .home-cat-circle-img { background: color-mix(in srgb, var(--accent-2) 34%, var(--card, #fff)); }
-html[data-lk-cats-home="photo"] .home-cat-circle { width: 112px; position: relative; }
-html[data-lk-cats-home="photo"] .home-cat-circle-img { width: 112px; height: 144px; border-radius: var(--lk-r-media); position: relative; }
-html[data-lk-cats-home="photo"] .home-cat-circle-img img { width: 100%; height: 100%; object-fit: cover; }
-html[data-lk-cats-home="photo"] .home-cat-circle-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.62)); }
-html[data-lk-cats-home="photo"] .home-cat-circle-lbl { position: absolute; bottom: 10px; inset-inline: 8px; max-width: none; color: #fff; z-index: 2; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
 
 /* ---- الشريط السفلي ---- */
 html[data-lk-nav="dock"] .bn-item.active svg, html[data-lk-nav="flat"] .bn-item.active svg, html[data-lk-nav="glass"] .bn-item.active svg { width: 23px; height: 23px; padding: 0; margin: 0; transform: none; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; color: var(--accent); }
@@ -3750,8 +3729,6 @@ html[data-lk-motion="subtle"] .view.active { animation-duration: .2s; }
 html[data-lk-motion="off"] .rv, html[data-lk-motion="off"] .rv.rv-in { opacity: 1 !important; transform: none !important; transition: none !important; }
 html[data-lk-motion="off"] .view.active, html[data-lk-motion="off"] .product-thumb img, html[data-lk-motion="off"] .pd-image img, html[data-lk-motion="off"] .bn-item.active svg, html[data-lk-motion="off"] .p-bag-btn.pop { animation: none !important; }
 html[data-lk-motion="off"] .product-thumb::after, html[data-lk-motion="off"] .pd-image::after { display: none; }
-html[data-lk-header="bar"] header .wrap, html[data-lk-header="pill"] header .wrap:not(.search-wrap), html[data-lk-header="minimal"] header .wrap:not(.search-wrap) { background-color: transparent !important; }
-html[data-lk-header="bar"] header .wrap.search-wrap { background-color: var(--paper) !important; }
 
 /* وضع المعاينة داخل استوديو الأدمن: لا نوافذ ترحيب ولا عناصر تعيق رؤية التصميم */
 html.lk-preview .welcome-modal-overlay, html.lk-preview .fab-whatsapp { display: none !important; }
@@ -3783,12 +3760,6 @@ html[data-lk-card="soft"] .p-oldprice { font-size: 10.5px; }
 .ds-cd-cell small { font-size: 10.5px; color: var(--text-soft); font-weight: 700; }
 
 /* قصة الصيدلية */
-.ds-story { display: grid; gap: 14px; margin: 14px 0; padding: 16px; background: var(--card, #fff); border: 1px solid var(--line); border-radius: var(--lk-r-card, 22px); align-items: center; }
-.ds-story-img img { width: 100%; max-height: 240px; object-fit: cover; border-radius: var(--lk-r-media, 18px); display: block; }
-.ds-story h2 { margin: 0 0 8px; font-size: 17px; font-weight: 900; color: var(--ink); }
-.ds-story p { margin: 0; font-size: 13.5px; line-height: 1.95; color: var(--text-soft); white-space: pre-line; }
-@media (min-width: 768px) { .ds-story[data-ds-style="side"] { grid-template-columns: 1fr 1.2fr; } }
-.ds-story[data-ds-style="center"] { text-align: center; }
 
 /* دعوة للتواصل */
 .ds-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; padding: 16px 18px; border-radius: var(--lk-r-card, 22px); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #000)); color: #fff; }

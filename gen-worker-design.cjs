@@ -59,6 +59,39 @@ function sanitizeLookInput(rawLook) {
   return out;
 }
 
+// ===== مكتبة التصاميم المحفوظة (savedDesigns) + نسخة احتياطية للنشر السابق (designBackup) =====
+// كل عنصر: { id, name, domain: header|cats|hero, look?: خيارات المجال فقط (تمر بنفس المدقّق)، hero?: heroDesign مُدقَّق }.
+const LIB_DOMAINS = ["header", "cats", "hero"];
+const LIB_MAX_ITEMS = 24;
+function libLookKeys(domain) {
+  const keys = Object.keys(DESIGN_LOOK_ALLOWED);
+  if (domain === "header") return keys.filter((k) => k === "header" || k.indexOf("header_") === 0 || k === "announce" || k === "search_style");
+  if (domain === "cats") return keys.filter((k) => k.indexOf("cats_") === 0);
+  return [];
+}
+function normalizeSavedDesigns(raw) {
+  const out = [];
+  (Array.isArray(raw) ? raw : []).slice(0, LIB_MAX_ITEMS).forEach((it) => {
+    if (!it || typeof it !== "object" || LIB_DOMAINS.indexOf(it.domain) === -1) return;
+    const name = String(it.name || "").replace(/[<>]/g, "").trim().slice(0, 30);
+    const id = /^[a-z0-9_-]{4,40}$/i.test(String(it.id || "")) ? String(it.id) : "";
+    if (!name || !id || out.some((x) => x.id === id)) return;
+    const o = { id, name, domain: it.domain };
+    if (it.domain === "hero") {
+      if (!it.hero || typeof it.hero !== "object" || Array.isArray(it.hero)) return;
+      o.hero = normalizeHeroDesign(it.hero);
+    } else {
+      const src = (it.look && typeof it.look === "object") ? it.look : {}, allow = libLookKeys(it.domain), look = {};
+      const clean = sanitizeLookInput(src);
+      allow.forEach((k) => { if (typeof clean[k] === "string") look[k] = clean[k]; });
+      if (!Object.keys(look).length) return;
+      o.look = look;
+    }
+    out.push(o);
+  });
+  return out;
+}
+
 function sanitizeDesignColors(rawColors) {
   const out = {};
   const src = (rawColors && typeof rawColors === "object") ? rawColors : {};
@@ -91,8 +124,10 @@ async function routeAdminLookSave(c) {
     const copy = hasCopy ? normalizeCopy(body.copy) : null;
     const hasHero = !!body.heroDesign && typeof body.heroDesign === "object" && !Array.isArray(body.heroDesign);
     const heroDesign = hasHero ? normalizeHeroDesign(body.heroDesign) : null;
+    const hasLib = Array.isArray(body.library);
+    const savedDesigns = hasLib ? normalizeSavedDesigns(body.library) : null;
 
-    if (!Object.keys(look).length && !Object.keys(colors).length && !hasBlocks && !hasCopy && !hasHero) {
+    if (!Object.keys(look).length && !Object.keys(colors).length && !hasBlocks && !hasCopy && !hasHero && !hasLib) {
       return jsonResponse({ success: false, message: "لا توجد قيم تصميم صالحة" }, 400, request);
     }
     const fields = { ...colors };
@@ -101,6 +136,22 @@ async function routeAdminLookSave(c) {
     if (hasBlocks) { fields.homeBlocks = homeBlocks; mask.push("homeBlocks"); }
     if (hasCopy) { fields.copy = copy; mask.push("copy"); }
     if (hasHero) { fields.heroDesign = heroDesign; mask.push("heroDesign"); }
+    if (hasLib) { fields.savedDesigns = savedDesigns; mask.push("savedDesigns"); }
+    // نسخة احتياطية تلقائية للنشر السابق (تصميم المتجر فقط، لا الألوان ولا المكتبة) لزر «استرجاع النشر السابق»
+    if (Object.keys(look).length || hasBlocks || hasCopy || hasHero) {
+      try {
+        const curDoc = await firestoreAdminRequest("GET", \`pharmacies/\${tenantId}\`, env);
+        const cur = curDoc && curDoc.fields ? parseFirestoreDocument(curDoc.fields) : null;
+        if (cur && (cur.look || cur.homeBlocks || cur.copy || cur.heroDesign)) {
+          const prev = { at: new Date().toISOString() };
+          if (cur.look && typeof cur.look === "object") prev.look = sanitizeLookInput(cur.look);
+          if (Array.isArray(cur.homeBlocks)) prev.homeBlocks = normalizeHomeBlocks(cur.homeBlocks);
+          if (cur.copy && typeof cur.copy === "object") prev.copy = normalizeCopy(cur.copy);
+          if (cur.heroDesign && typeof cur.heroDesign === "object") prev.heroDesign = normalizeHeroDesign(cur.heroDesign);
+          fields.designBackup = prev; mask.push("designBackup");
+        }
+      } catch (e) { /* النسخة الاحتياطية غير حرجة: لا تمنع النشر */ }
+    }
     await firestorePatchFields(env, \`pharmacies/\${tenantId}\`, fields, mask);
 
     // لقطة المتجر والثيم تُحدَّث فوراً (بلا قراءات إضافية للزوار)
@@ -115,7 +166,7 @@ async function routeAdminLookSave(c) {
     pharmacyCache.delete(tenantId);
 
     recordAuditLog(env, ctx, "حفظ تصميم المتجر", \`\${Object.keys(look).length} خيار + \${Object.keys(colors).length} لون\${hasBlocks ? " + كتل" : ""}\${hasHero ? " + هيرو" : ""}\${hasCopy ? " + نصوص" : ""}\`, verifiedUser.email, clientIP, tenantId);
-    return jsonResponse({ success: true, look, colors, homeBlocks, copy, heroDesign, snapshotRebuilt: !!snap, message: "تم نشر التصميم ✓" }, 200, request);
+    return jsonResponse({ success: true, look, colors, homeBlocks, copy, heroDesign, library: savedDesigns, snapshotRebuilt: !!snap, message: "تم نشر التصميم ✓" }, 200, request);
   } catch (err) {
     return jsonResponse({ success: false, message: "تعذر حفظ التصميم: " + err.message }, 500, request);
   }
