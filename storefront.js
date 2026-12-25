@@ -830,7 +830,7 @@ function renderMyOrders() {
         </div>
         <div class="order-pricing-box">
           <div class="order-pricing-row"><span>المجموع الفرعي للمنتجات:</span><span class="mono">${fmtPrice(subtotalVal)}</span></div>
-          ${discountVal > 0 ? `<div class="order-pricing-row discount-row"><span>🎟️ خصم الكوبون (${ord.promoCode || 'كود'}):</span><span class="mono">-${fmtPrice(discountVal)}</span></div>` : ''}
+          ${discountVal > 0 ? `<div class="order-pricing-row discount-row"><span>🎟️ خصم الكوبون (${sanitizeText(ord.promoCode || 'كود')}):</span><span class="mono">-${fmtPrice(discountVal)}</span></div>` : ''}
           <div class="order-pricing-row"><span>أجرة التوصيل:</span><span class="mono">+${fmtPrice(delFee)}</span></div>
         </div>
         <div class="order-card-footer">

@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, transformWithEsbuild } from 'vite';
 import { resolve } from 'path';
 import { copyFileSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'fs';
 import { createHash } from 'crypto';
@@ -27,7 +27,7 @@ function copyClassicScripts(defineMap) {
   return {
     name: 'copy-classic-scripts',
     apply: 'build',
-    closeBundle() {
+    async closeBundle() {
       const outDir = resolve(process.cwd(), 'dist');
       if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
       const hashed = {};
@@ -36,6 +36,8 @@ function copyClassicScripts(defineMap) {
         if (!existsSync(src)) { console.warn(`[copy-classic-scripts] الملف غير موجود: ${file}`); continue; }
         let code = readFileSync(src, 'utf8');
         for (const [token, value] of Object.entries(defineMap)) code = code.split(token).join(value);
+        // ⚡ تصغير المسافات والصياغة فقط: أسماء الدوال تبقى كما هي لأن onclick يعتمد عليها
+        code = (await transformWithEsbuild(code, file, { minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: false, charset: 'utf8', sourcemap: false, target: 'es2020' })).code;
         writeFileSync(resolve(outDir, file), code);
         // 🔖 نسخة مبصومة (assets/c/<اسم>.<بصمة>.js) تُخدَّم بـ immutable، وتُحدَّث إشارات الـHTML إليها فيتجدد الكاش تلقائياً عند أي تغيير
         const hash = createHash('md5').update(code).digest('hex').slice(0, 8);

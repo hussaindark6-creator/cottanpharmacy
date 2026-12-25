@@ -409,7 +409,7 @@ function renderAdminOrdersList(orders) {
         </div>
         <div class="order-pricing-box" style="margin:6px 0; background:#FFF; border:1px dashed var(--line);">
           <div class="order-pricing-row"><span>المجموع الفرعي للمنتجات:</span><span class="mono">${fmtPrice(subtotalVal)}</span></div>
-          ${discountVal > 0 ? `<div class="order-pricing-row discount-row"><span>🎟️ خصم الكوبون (${ord.promoCode || 'كود'}):</span><span class="mono">-${fmtPrice(discountVal)}</span></div>` : ''}
+          ${discountVal > 0 ? `<div class="order-pricing-row discount-row"><span>🎟️ خصم الكوبون (${sanitizeText(ord.promoCode || 'كود')}):</span><span class="mono">-${fmtPrice(discountVal)}</span></div>` : ''}
           <div class="order-pricing-row"><span>أجرة التوصيل:</span><span class="mono">+${fmtPrice(delFee)}</span></div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed var(--line); padding-top:6px; margin-top:6px;">
