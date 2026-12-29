@@ -591,7 +591,7 @@
     }
   }
 
-  var SPLASH_STYLES = ['minimal', 'reveal', 'progress', 'gradient', 'product', 'geometric', 'app', 'pharmacy', 'off'];
+  var SPLASH_STYLES = ['minimal', 'reveal', 'progress', 'gradient', 'product', 'geometric', 'app', 'pharmacy', 'olive', 'arch', 'wave', 'off'];
   var SPLASH_ANIMS = ['fade', 'rise', 'zoom', 'pulse', 'none'];
   var SPLASH_POS = ['center', 'top', 'bottom'];
   var SPLASH_LOGO_R = ['auto', 'none', 'soft', 'round'];
