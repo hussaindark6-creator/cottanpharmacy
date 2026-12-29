@@ -20,7 +20,8 @@
     ['asymmetric', 'غير متماثل', 'أعمدة متدرّجة الارتفاع', [2, 3, 4]],
     ['sidefeat', 'بارز جانبي', 'منتج طويل بجانب شبكة', [2, 3, 3]],
     ['mosaic', 'فسيفساء', 'مقاسات متناوبة بإيقاع ثابت', [2, 4, 4]],
-    ['large', 'عرض كبير', 'بطاقات كبيرة بصورة واسعة', [1, 2, 2]]
+    ['large', 'عرض كبير', 'بطاقات كبيرة بصورة واسعة', [1, 2, 2]],
+    ['circles', 'شريط دائري ملوّن', 'صور دائرية داخل شريط بلون المتجر', [2, 3, 4]]
   ];
   var IDS = LIST.map(function (x) { return x[0]; });
   var DEV = [['m', 'max-width:' + BP.m + 'px', 'm'], ['t', 'min-width:' + (BP.m + 1) + 'px) and (max-width:' + BP.t + 'px', 't'], ['d', 'min-width:' + (BP.t + 1) + 'px', 'd']];
@@ -43,6 +44,7 @@
       case 'asymmetric': return S + '{' + gridCols + ';align-items:start}' + S + '>:nth-child(even){margin-top:clamp(14px,3vw,34px)}';
       case 'sidefeat': return S + '{display:grid;grid-template-columns:' + (dv === 'm' ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1.5fr) repeat(2,minmax(0,1fr))') + ';grid-auto-flow:row dense;gap:' + G + '}' + S + '>:first-child{grid-row:span 2}' + S + '>:first-child .product-thumb{aspect-ratio:3/4}';
       case 'mosaic': return S + '{' + gridCols + ';grid-auto-flow:dense}' + (dv === 'm' ? S + '>:nth-child(5n+1){grid-column:span 2}' : S + '>:nth-child(6n+1),' + S + '>:nth-child(6n+6){grid-column:span 2}');
+      case 'circles': return S + '{display:flex;overflow-x:auto;gap:' + G + ';padding:14px;border-radius:22px;scroll-snap-type:x proximity;scrollbar-width:none;background:color-mix(in srgb,var(--dnc-accent,var(--primary,#5d7f68)) 18%,transparent)}' + S + '>*{flex:0 0 calc((100% - ' + G + '*(' + N + ' - 1))/' + N + ');scroll-snap-align:start;background:transparent!important;box-shadow:none!important;border:0!important;text-align:center}' + S + ' :is(.dnc-stage,.product-thumb){background:transparent!important;box-shadow:none!important}' + S + ' :is(.dnc-stage,.product-thumb) img{border-radius:50%!important;aspect-ratio:1/1;object-fit:contain;background:#fff}';
       case 'large': return S + '{' + gridCols + ';gap:calc(' + G + '*1.8)}' + S + ' .product-thumb{aspect-ratio:4/3}' + S + ' .p-name{font-size:1.05em}';
     }
     return '';
@@ -100,6 +102,7 @@
       case 'asymmetric': b = r(4, 4, 34, 28) + r(4, 36, 34, 28, B) + r(42, 14, 34, 28, B) + r(42, 46, 34, 20) + r(80, 4, 34, 28) + r(80, 36, 34, 28, B); break;
       case 'sidefeat': b = r(4, 4, 52, 62, A) + r(60, 4, 26, 30) + r(90, 4, 26, 30) + r(60, 38, 26, 28, B) + r(90, 38, 26, 28, B); break;
       case 'mosaic': b = r(4, 4, 56, 30, A) + r(64, 4, 24, 30) + r(92, 4, 24, 30, B) + r(4, 38, 24, 28, B) + r(32, 38, 24, 28) + r(60, 38, 56, 28, A); break;
+      case 'circles': b = r(2, 6, 116, 58, G) + r(10, 14, 28, 28, B) + r(46, 14, 28, 28, B) + r(82, 14, 28, 28, B) + r(14, 50, 20, 4, A) + r(50, 50, 20, 4, A) + r(86, 50, 20, 4, A); break;
       case 'large': b = r(4, 4, 54, 44, A) + r(62, 4, 54, 44, A) + r(4, 52, 40, 4, G) + r(62, 52, 40, 4, G) + r(4, 60, 20, 4, B) + r(62, 60, 20, 4, B); break;
     }
     return '<svg viewBox="0 0 120 70" class="stk-thumb" aria-hidden="true">' + b + '</svg>';

@@ -344,7 +344,7 @@
   var SOCIAL_HOSTS = { instagram: ['instagram.com'], facebook: ['facebook.com', 'fb.com'], tiktok: ['tiktok.com'], youtube: ['youtube.com', 'youtu.be'], snapchat: ['snapchat.com'], whatsapp: ['wa.me'], telegram: ['t.me'] };
   var FOOTER_LINKS = ['categories', 'bundles', 'offers', 'orders', 'account', 'cart'];
   // تخطيطات قسم المنتجات (مطابقة لـ section-layouts.js — اختبار يفرض التطابق). الأول هو الافتراضي (شبكة المتجر العامة).
-  var PRODUCT_STYLES = ['grid', 'slider', 'multirow', 'list', 'compact', 'bento', 'masonry', 'showcase', 'editorial', 'asymmetric', 'sidefeat', 'mosaic', 'large'];
+  var PRODUCT_STYLES = ['grid', 'slider', 'multirow', 'list', 'compact', 'bento', 'masonry', 'showcase', 'editorial', 'asymmetric', 'sidefeat', 'mosaic', 'large', 'circles'];
   var BLOCK_DEFS = {
     'hero':         { label: 'البنر الرئيسي', styles: [], fields: [] },
     'trust':        { label: 'شريط المميزات', styles: [], fields: ['items'] },

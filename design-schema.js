@@ -73,7 +73,7 @@
     function TX(max) { return { t: 'text', max: max }; }
     function RS(def) { var o = {}; Object.keys(def).forEach(function (k) { o[k] = def[k]; }); o.rs = true; return o; }
     // تخطيطات قسم المنتجات (تطابق section-layouts.js): كل قسم/جهاز يختار تخطيطه مستقلاً عن تصميم البطاقة
-    var SECTION_LAYOUTS = ['grid', 'slider', 'multirow', 'list', 'compact', 'bento', 'masonry', 'showcase', 'editorial', 'asymmetric', 'sidefeat', 'mosaic', 'large'];
+    var SECTION_LAYOUTS = ['grid', 'slider', 'multirow', 'list', 'compact', 'bento', 'masonry', 'showcase', 'editorial', 'asymmetric', 'sidefeat', 'mosaic', 'large', 'circles'];
     var SORTS = ['default', 'newest', 'price-asc', 'price-desc', 'discount'];
     var BIND_SOURCES = ['all', 'bestsellers', 'new', 'offers', 'bundles', 'brand', 'category', 'selected', 'related', 'search'];
 
@@ -112,27 +112,13 @@
     // تصاميم بطاقة المنتج: كل واحد ببنية HTML/CSS مختلفة فعلياً (design-cards.js يرسمها). تصميم جديد = إضافته هنا + مُصيِّره في design-cards.js (اختبار يفرض التطابق).
     var CARD_LAYOUTS = {
       classic: { label: 'الحالي (من القالب)', comps: ['wishlist', 'discount', 'badge', 'image', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
-      'minimal-lux': { label: 'فخامة بسيطة', comps: ['image', 'badge', 'wishlist', 'name', 'brand', 'price', 'oldPrice', 'addToCart'] },
-      'editorial-row': { label: 'تحريري (مجلة)', comps: ['image', 'badge', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
-      'modern-shop': { label: 'متجر عصري', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'rating', 'price', 'oldPrice', 'addToCart'] },
-      'compact-slider': { label: 'مدمجة للشريط', comps: ['image', 'badge', 'discount', 'wishlist', 'addToCart', 'brand', 'name', 'rating', 'price', 'oldPrice'] },
-      'horizontal-list': { label: 'قائمة أفقية', comps: ['image', 'name', 'brand', 'size', 'discount', 'price', 'oldPrice', 'addToCart', 'wishlist'] },
-      floating: { label: 'عناصر عائمة', comps: ['image', 'discount', 'rating', 'addToCart', 'name', 'price', 'oldPrice'] },
-      'promo-banner': { label: 'بانر ترويجي', comps: ['image', 'badge', 'name', 'desc', 'oldPrice', 'price', 'discount', 'addToCart'] },
-      'grid-lines': { label: 'شبكة خطوط', comps: ['image', 'wishlist', 'name', 'price', 'oldPrice', 'addToCart'] },
-      asymmetric: { label: 'غير متماثل', comps: ['image', 'name', 'brand', 'price', 'oldPrice', 'wishlist'] },
-      'boutique-center': { label: 'بوتيك مركزي', comps: ['image', 'wishlist', 'name', 'price', 'oldPrice', 'desc', 'addToCart'] },
-      'bento-feature': { label: 'بينتو (بطاقة مميزة)', comps: ['image', 'badge', 'wishlist', 'name', 'price', 'oldPrice', 'addToCart'] },
-      'glass-layered': { label: 'زجاجي متراكب', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'price', 'oldPrice', 'addToCart'] },
-      'bordered-action': { label: 'مربع بحد وزر مقسوم', comps: ['image', 'name', 'price', 'oldPrice', 'wishlist', 'addToCart'] },
-      'panel-footer': { label: 'لوحة سفلية بأيقونات', comps: ['image', 'badge', 'discount', 'brand', 'name', 'price', 'oldPrice', 'wishlist', 'addToCart'] },
-      'image-actions': { label: 'أيقونات جانبية على الصورة', comps: ['image', 'discount', 'wishlist', 'addToCart', 'brand', 'rating', 'name', 'price', 'oldPrice'] },
-      'fade-tag': { label: 'صورة متلاشية بشارة', comps: ['image', 'badge', 'wishlist', 'name', 'price', 'oldPrice'] },
-      'overlay-info': { label: 'نص فوق الصورة', comps: ['image', 'badge', 'discount', 'wishlist', 'brand', 'name', 'price', 'oldPrice', 'addToCart'] },
-      'line-price': { label: 'سطر الاسم والسعر', comps: ['image', 'badge', 'wishlist', 'name', 'brand', 'size', 'price', 'oldPrice', 'addToCart'] },
-      'catalog-plain': { label: 'كتالوج بسيط', comps: ['image', 'badge', 'wishlist', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
-      'ticket-dotted': { label: 'تذكرة منقّطة', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'price', 'oldPrice', 'addToCart'] },
-      'price-focus': { label: 'سعر بارز', comps: ['image', 'badge', 'discount', 'wishlist', 'name', 'rating', 'price', 'oldPrice', 'stock', 'addToCart'] }
+      'clean': { label: 'النظيفة', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'rating', 'desc', 'price', 'oldPrice', 'addToCart'] },
+      'quiet': { label: 'الهادئة', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
+      'ticket-wave': { label: 'التذكرة المتموّجة', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
+      'side': { label: 'الأفقية', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
+      'compact': { label: 'المدمجة', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
+      'price-button': { label: 'السعر داخل الزر', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
+      'spec-chips': { label: 'شرائح المواصفات', comps: ['image', 'badge', 'wishlist', 'brand', 'name', 'desc', 'price', 'oldPrice', 'addToCart'] },
     };
     // أدوار عرض المنتجات بالمتجر (كل دور يأخذ تصميم بطاقة مستقلاً): تقابل شبكات المتجر الفعلية
     var CARD_ROLES = ['best-sellers', 'new-arrivals', 'offers', 'related', 'listing', 'search', 'wishlist'];
