@@ -34,6 +34,9 @@
     [['--bg', c.bg], ['--pr', c.primary], ['--mo', c.motion], ['--tx', c.text], ['--br', c.bar], ['--ms', (c.ms || 300) + 'ms'], ['--lw', lw + 'px'], ['--lr', lr]].forEach(function (v) { el.style.setProperty(v[0], v[1]); });
     el.innerHTML = '<div class="spx-deco"><i></i><i></i></div><div class="spx-logo"></div><div class="spx-name"></div><div class="spx-bar"></div>';
     el.querySelector('.spx-name').textContent = name;
+    [['tagline', 'margin-top:-8px;font-size:13px;letter-spacing:.06em;opacity:.85;z-index:1', '.spx-name'], ['footer', 'position:absolute;bottom:14%;inset-inline:24px;font-size:12px;opacity:.8;z-index:1', '.spx-bar']].forEach(function (f) {
+      if (!c[f[0]]) return; var d = document.createElement('div'); d.className = 'spx-' + f[0]; d.style.cssText = f[1]; d.textContent = c[f[0]]; el.querySelector(f[2]).insertAdjacentElement('afterend', d);
+    });
     var box = el.querySelector('.spx-logo');
     var letter = String(name).replace(/^صيدلية\s*(ال)?/, '').charAt(0);
     if (hasImg) {

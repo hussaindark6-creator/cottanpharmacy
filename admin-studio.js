@@ -426,7 +426,8 @@ function stuSplashHtml() {
       '</div><small style="display:block;margin-top:6px;color:var(--text-soft);font-size:11px">PNG أو JPG أو WebP حتى 5 ميجا. يُعرض بنسبته الأصلية دون قصّ، والشفافية محفوظة.</small>' +
       sel('logoW', 'حجم الشعار', [['0', 'تلقائي'], ['64', 'صغير جداً'], ['96', 'صغير'], ['128', 'متوسط'], ['168', 'كبير'], ['220', 'كبير جداً']]) +
       sel('logoR', 'شكل الحواف', [['auto', 'تلقائي'], ['none', 'بدون تدوير'], ['soft', 'حواف ناعمة'], ['round', 'دائري']]) +
-      sel('pos', 'موضع الشعار', [['center', 'وسط الشاشة'], ['top', 'أعلى'], ['bottom', 'أسفل']]));
+      sel('pos', 'موضع الشعار', [['center', 'وسط الشاشة'], ['top', 'أعلى'], ['bottom', 'أسفل']]) +
+      [['tagline', 'العبارة تحت الاسم'], ['footer', 'العبارة السفلية']].map(function (f) { return '<label class="stu-spl-f"><span>' + f[1] + '</span><input type="text" maxlength="60" data-spl="' + f[0] + '" value="' + String((stuLook.splash || {})[f[0]] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></label>'; }).join(''));
     h += box('3) المظهر', sel('style', 'التصميم', [['olive', 'الزيتوني الفاخر'], ['arch', 'القوس'], ['wave', 'الموجة'], ['minimal', 'اسم هادئ'], ['reveal', 'ظهور الشعار'], ['progress', 'شريط تقدم'], ['gradient', 'تدرج أنيق'], ['product', 'عبوة منتج'], ['geometric', 'حركة هندسية'], ['app', 'أيقونة تطبيق'], ['pharmacy', 'هوية صيدلية']]) +
       '<div>' + col('bg', 'الخلفية') + col('primary', 'الأساسي') + col('motion', 'المتحرك') + col('text', 'النص') + col('bar', 'المؤشر') + '</div>');
     h += box('4) الحركة والمدة', sel('anim', 'حركة الشعار', [['fade', 'تلاشٍ'], ['rise', 'صعود'], ['zoom', 'تكبير'], ['pulse', 'نبض'], ['none', 'بلا']]) +

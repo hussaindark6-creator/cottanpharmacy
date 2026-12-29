@@ -21,7 +21,7 @@ const CLASSIC_SCRIPTS = ['app-config.js', 'splash.js', 'btn-look.js', 'dark-mode
   'admin-page.js', 'palettes.js', 'section-layouts.js', 'admin-design-library.js',
   'delivery-zones.js', 'smart-search.js', 'stock-alerts.js', 'reorder.js',
   'platform-host.js', 'template-contract.js', 'template-engine.js', 'super-admin-templates.js', 'super-admin-onboarding.js',
-  'image-compress.js', 'admin-inventory-badges.js', 'admin-calm.js', 'look-registry.js', 'design-schema.js', 'builder-core.js', 'design-renderer.js', 'design-cards.js', 'design-storefront.js', 'admin-product-shapes.js', 'admin-studio.js',
+  'image-compress.js', 'bg-remove.js', 'admin-inventory-badges.js', 'admin-calm.js', 'look-registry.js', 'design-schema.js', 'builder-core.js', 'design-renderer.js', 'design-cards.js', 'design-storefront.js', 'admin-product-shapes.js', 'admin-studio.js',
   'super-admin-core.js', 'super-admin-pharmacies.js', 'super-admin-catalog.js', 'super-admin-billing.js', 'super-admin-reports.js', 'super-admin-platform.js'];
 function copyClassicScripts(defineMap) {
   return {

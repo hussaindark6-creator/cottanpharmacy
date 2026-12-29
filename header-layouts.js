@@ -18,7 +18,8 @@
     ['compact', 'مضغوط', 'سطر واحد نحيف بلا تنقل'],
     ['glass', 'زجاجي', 'شفاف ثابت بتمويه'],
     ['inline', 'تنقل بالسطر', 'روابط التنقل بجانب الشعار'],
-    ['sidebar', 'شريط جانبي', 'قائمة عمودية ثابتة بالكمبيوتر']
+    ['sidebar', 'شريط جانبي', 'قائمة عمودية ثابتة بالكمبيوتر'],
+    ['duo', 'دائرتان مدمجتان', 'أزرار دائرية تطفو فوق البنر']
   ];
   var IDS = LIST.map(function (x) { return x[0]; });
   var GRID = ['split', 'searchfirst', 'twolevel', 'compact', 'glass', 'inline', 'sidebar'];
@@ -57,6 +58,7 @@
         classic: function (S) { return S + '{}'; }, // الأساس: يثبّت العودة إليه عند اختلاف ترويسة الجهازين
         bar: function (S) { return S + '{background:var(--accent);border-bottom:0}' + S + ' .logo-text{color:var(--on-accent)}' + S + ' .icon-btn{background:rgba(255,255,255,.18);color:var(--on-accent)}' + S + ' .wrap{background-color:transparent!important}' + S + ' .wrap.search-wrap{background-color:var(--paper)!important}'; },
         pill: function (S) { return S + '{background:transparent;border-bottom:0}' + S + ' .wrap>.nav{background:var(--card,#fff);border:1px solid var(--line);border-radius:999px;margin-top:10px;padding:7px 12px;box-shadow:0 10px 26px rgba(0,0,0,.08)}' + S + ' .wrap:not(.search-wrap){background-color:transparent!important}'; },
+        duo: function (S) { var H = S.replace(/ header$/, ''); return S + '{background:transparent;border-bottom:0;box-shadow:none;position:relative;z-index:20}' + S + ' .icon-btn{background:var(--card,#fff);border-radius:50%;width:44px;height:44px;box-shadow:0 6px 18px rgba(0,0,0,.14)}' + S + ' .wrap:not(.search-wrap){background-color:transparent!important}' + S + ' :is(.ds-tabs,.search-wrap){display:none!important}' + H + ' body:has(#view-home.active .hero-wrap) header{margin-bottom:-76px}' + H + ' body:has(#view-home.active .hero-wrap) .hero-wrap{padding-top:0;margin-top:0}'; },
         minimal: function (S) { return S + '{background:transparent;border-bottom:0}' + S + ' .icon-btn{background:transparent}' + S + ' .wrap:not(.search-wrap){background-color:transparent!important}'; }
       };
       Object.keys(skins).forEach(function (id) {

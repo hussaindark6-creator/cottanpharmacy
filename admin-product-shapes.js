@@ -207,7 +207,7 @@
       }
       var cl = e.target.closest('[data-clr-cp],[data-clr-cf]');
       if (cl) { var cid = cardIdOf(area); if (cl.hasAttribute('data-clr-cp')) core.resetCardProp(cid, cl.getAttribute('data-clr-cp'), dev); else { var pr = cl.getAttribute('data-clr-cf').split(':'); core.setCardCompProp(cid, pr[0], pr[1], ''); } changed(true); return; }
-      if (l) { undoClear = false; var ub = bodyEl.querySelector('[data-sps=undo]'); if (ub) ub.remove(); var r2 = core.setRoleLayout(area, l.getAttribute('data-lay')); if (!r2.ok) { toast('تعذر تطبيق الشكل'); return; } refreshSel(); push(); scheduleSave(); markStudio(); }
+      if (l) { undoClear = false; var ub = bodyEl.querySelector('[data-sps=undo]'); if (ub) ub.remove(); var r2 = core.setRoleLayout(area, l.getAttribute('data-lay')); if (!r2.ok) { toast('تعذر تطبيق الشكل [رمز: ' + r2.error + ' | ' + l.getAttribute('data-lay') + ']'); return; } refreshSel(); push(); scheduleSave(); markStudio(); }
     };
     bodyEl.onchange = function (e) {
       var el = e.target, cid = cardIdOf(area); if (!cid) return;
