@@ -427,7 +427,9 @@
       var d = work(); d.roles = d.roles || {}; var cid = null;
       if (layout !== 'classic') {
         d.cards.forEach(function (c) { if (!cid && c.layout === layout) cid = c.id; });
-        if (!cid) { cid = freshId('card', allIds(d)); d.cards.push({ id: cid, name: S.CARD_LAYOUTS[layout].label, layout: layout, p: {}, comps: S.CARD_LAYOUTS[layout].comps.map(function (c) { return { c: c, on: true, p: {} }; }) }); }
+        if (!cid) { if (d.cards.length >= 24) { var used = JSON.stringify(Object.assign({}, d, { cards: null })), ref = function (c) { return used.indexOf('"' + c.id + '"') !== -1; };
+          var kept = d.cards.filter(function (c) { return ref(c) || c.layout !== 'classic'; }); d.cards = kept.length < 24 ? kept : d.cards.filter(ref); }
+        cid = freshId('card', allIds(d)); d.cards.push({ id: cid, name: S.CARD_LAYOUTS[layout].label, layout: layout, p: {}, comps: S.CARD_LAYOUTS[layout].comps.map(function (c) { return { c: c, on: true, p: {} }; }) }); }
       }
       roles.forEach(function (r) { if (cid) d.roles[r] = cid; else delete d.roles[r]; });
       return commit(d, 'card-role', null, { ids: roles });

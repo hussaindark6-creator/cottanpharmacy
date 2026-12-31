@@ -4389,3 +4389,14 @@ html[data-lk-hero-layout="airy"] .qutn-hybrid-banner,html[data-lk-hero-layout="a
 html[data-lk-hero-layout="curve"] .qutn-hybrid-banner,html[data-lk-hero-layout="curve"] .hero-promo-slide{border-radius:28px;overflow:hidden}html[data-lk-hero-layout="curve"] .banner-model-col{overflow:hidden;border-radius:46% 24px 24px 38%/38% 24px 24px 52%;margin:10px}html[data-lk-hero-layout="curve"] .banner-model-col img{width:100%;height:100%;object-fit:cover;-webkit-mask-image:none;mask-image:none}
 html[data-lk-hero-layout="dark"] .qutn-hybrid-banner,html[data-lk-hero-layout="dark"] .hero-promo-slide{background:color-mix(in srgb,var(--primary) 55%,#000)!important;color:#fff;border-radius:24px}html[data-lk-hero-layout="dark"] .banner-text-col *:not(.hero-cta-btn):not(.hero-cta-btn *){color:#fff}html[data-lk-hero-layout="dark"] .hero-cta-btn{background:#fff;color:color-mix(in srgb,var(--primary) 55%,#000)}
 html[data-lk-hero-layout="offer"] .qutn-hybrid-banner,html[data-lk-hero-layout="offer"] .hero-promo-slide{min-height:170px;border-radius:20px}html[data-lk-hero-layout="offer"] .hero-promo-badge{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:1.1rem;font-weight:900;background:var(--primary);color:#fff}
+
+/* خلفية الصور وأبعاد صفحة المنتج */
+html[data-lk-img-bg="white"] :is(.pd-image,.dnc-stage,.product-thumb){background:#fff!important}
+html[data-lk-img-bg="beige"] :is(.pd-image,.dnc-stage,.product-thumb){background:#f1e9da!important}
+html[data-lk-img-bg="mint"] :is(.pd-image,.dnc-stage,.product-thumb){background:#e6efe6!important}
+html[data-lk-img-bg="rose"] :is(.pd-image,.dnc-stage,.product-thumb){background:#f7e9ec!important}
+html[data-lk-img-bg="grey"] :is(.pd-image,.dnc-stage,.product-thumb){background:#f0f0f0!important}
+html[data-lk-pdp-imgh="s"] #view-product .pd-image{height:32vh!important;max-height:none!important;aspect-ratio:auto!important}
+html[data-lk-pdp-imgh="m"] #view-product .pd-image{height:48vh!important;max-height:none!important;aspect-ratio:auto!important}
+html[data-lk-pdp-imgh="l"] #view-product .pd-image{height:65vh!important;max-height:none!important;aspect-ratio:auto!important}
+html[data-lk-pdp-order="price"] #view-product .pd-info-col{display:flex;flex-direction:column}html[data-lk-pdp-order="price"] #view-product .pd-price-row{order:-1}

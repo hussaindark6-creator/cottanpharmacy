@@ -427,6 +427,7 @@ function stuSplashHtml() {
       sel('logoW', 'حجم الشعار', [['0', 'تلقائي'], ['64', 'صغير جداً'], ['96', 'صغير'], ['128', 'متوسط'], ['168', 'كبير'], ['220', 'كبير جداً']]) +
       sel('logoR', 'شكل الحواف', [['auto', 'تلقائي'], ['none', 'بدون تدوير'], ['soft', 'حواف ناعمة'], ['round', 'دائري']]) +
       sel('pos', 'موضع الشعار', [['center', 'وسط الشاشة'], ['top', 'أعلى'], ['bottom', 'أسفل']]) +
+      [].join('') + '<label class="stu-spl-f"><span>صورة خلفية (اختياري)</span><input type="file" accept="image/png,image/jpeg,image/webp" data-spl="bgimg"></label>' + ((stuLook.splash || {}).bgimg ? '<button type="button" class="st-chip" data-spl="rmbg">إزالة صورة الخلفية</button>' : '') +
       [['tagline', 'العبارة تحت الاسم'], ['footer', 'العبارة السفلية']].map(function (f) { return '<label class="stu-spl-f"><span>' + f[1] + '</span><input type="text" maxlength="60" data-spl="' + f[0] + '" value="' + String((stuLook.splash || {})[f[0]] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></label>'; }).join(''));
     h += box('3) المظهر', sel('style', 'التصميم', [['olive', 'الزيتوني الفاخر'], ['arch', 'القوس'], ['wave', 'الموجة'], ['minimal', 'اسم هادئ'], ['reveal', 'ظهور الشعار'], ['progress', 'شريط تقدم'], ['gradient', 'تدرج أنيق'], ['product', 'عبوة منتج'], ['geometric', 'حركة هندسية'], ['app', 'أيقونة تطبيق'], ['pharmacy', 'هوية صيدلية']]) +
       '<div>' + col('bg', 'الخلفية') + col('primary', 'الأساسي') + col('motion', 'المتحرك') + col('text', 'النص') + col('bar', 'المؤشر') + '</div>');
@@ -447,6 +448,7 @@ function stuSplashBind(host) {
   if (host.__splBound) return; host.__splBound = true;
   host.addEventListener('click', function (e) {
     const b = e.target.closest ? e.target.closest('button[data-spl]') : null; if (!b || !stuLook.splash) return;
+    if (b.getAttribute('data-spl') === 'rmbg') stuSplashSet(Object.assign({}, stuLook.splash, { bgimg: '' }));
     if (b.getAttribute('data-spl') === 'rmlogo') stuSplashSet(Object.assign({}, stuLook.splash, { logo: '' }));
   });
   host.addEventListener('change', async function (e) {
@@ -461,7 +463,7 @@ function stuSplashBind(host) {
     if (!stuLook.splash) return;
     try {
       let v = e.target.value;
-      if (k === 'logo') {
+      if (k === 'logo' || k === 'bgimg') {
         const f = e.target.files && e.target.files[0]; if (!f) return;
         if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { showToast('صيغة الشعار غير مدعومة: استخدمي PNG أو JPG أو WebP'); e.target.value = ''; return; }
         if (f.size > 5 * 1024 * 1024) { showToast('حجم الشعار كبير: الحد الأقصى 5 ميجا'); e.target.value = ''; return; }
